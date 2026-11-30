@@ -43,6 +43,7 @@
             Assisted alpha for macOS arm64 with Codex. Your agent installs Daedlo,
             connects your project, verifies one real flow and leaves its launch
             commands.
+            Linux and Windows onboarding are unverified.
           </p>
         </div>
       </div>
@@ -70,16 +71,25 @@
         <li>
           <span class="section-number">03 / CHECK THE EVIDENCE</span>
           <p>
-            Watch your first flow, review its result and keep the local launch
-            and update commands.
+            Watch the flow, check the evidence and keep the command to run it again.
           </p>
         </li>
       </ol>
       <section class="onboarding-card" id="agent" aria-labelledby="agent-title">
         <div class="prompt-heading">
           <div>
-            <p class="eyebrow">YOUR CODEX HANDOFF</p>
-            <h2 id="agent-title">From install to a repeatable flow.</h2>
+            <h2 id="agent-title">What do you want to verify?</h2>
+            <dl class="onboarding-routes">
+              <div>
+                <dt>A flow in your app</dt>
+                <dd>Codex connects your browser actions and checks what the app kept. You get a managed viewer you can reopen and update.</dd>
+              </div>
+              <div>
+                <dt>An API operation in Swagger UI</dt>
+                <dd>Codex prepares a profile of allowed operations and a standalone command to run it again. Writes need explicit permission.</dd>
+              </div>
+            </dl>
+            <p class="prompt-intro">For managed setup on macOS arm64, have Node.js 22+ with npm, Rust and Cargo 1.96+, and Python 3. Playwright fetches its matching Chromium separately.</p>
           </div>
           <button
             class="button primary"
@@ -90,10 +100,6 @@
             Copy Codex prompt
           </button>
         </div>
-        <p class="prompt-intro">
-          No paths to fill in. Paste it with your project open. Codex may need
-          your choice of flow or access to a test environment.
-        </p>
         <p
           id="copy-status"
           class="copy-status"
@@ -133,67 +139,32 @@ Set up Daedlo end to end for the application repository open in this Codex chat:
         </p>
       </section>
       <section class="guide-block" id="run" aria-labelledby="run-title">
-        <h2 id="run-title">What you should have at the end</h2>
+        <h2 id="run-title">How to tell the flow worked</h2>
+        <p>In the recorded Roots Journal run, one keyboard save added one row.
+          An independent API read found it, and a browser reload showed the same
+          row with zero new writes. <a href="/demo.html#roots-recording">See the
+          9 November recording and evidence.</a></p>
         <ul class="onboarding-outcomes">
-          <li>
-            <strong>A verified install.</strong> The release and its checksums
-            recorded outside your application dependencies.
-          </li>
-          <li>
-            <strong>Your first repeatable flow.</strong> A visible run, a real
-            outcome, a relevant negative case and saved evidence.
-          </li>
-          <li>
-            <strong>A supported launch route.</strong> The standalone Swagger
-            CLI, or a managed application integration with signed updates.
-          </li>
-          <li>
-            <strong>A clear handoff.</strong> Launch commands, exact versions
-            and an honest record of anything blocked or not run.
-          </li>
+          <li><strong>What happened?</strong> Keep the viewer result and the independent check for the same operation. For a save, read back the record and check it after reload.</li>
+          <li><strong>What was refused?</strong> Try a relevant negative case. If the app should reject a write, check that its write count stayed the same.</li>
+          <li><strong>Can you repeat it?</strong> Keep the project-specific launch command, fixture instructions and saved report. Rerun the flow and compare the evidence.</li>
         </ul>
-        <p>
-          Swagger reuses the shipped generic model and adapter with your request
-          policy and persistence checks. For other flows, your agent does the
-          application-specific Rust model and JavaScript adapter work. Your
-          project states, flows, adapter and data remain yours. A verified
-          download alone does not establish that your application behaves
-          correctly.
-        </p>
-        <p>
-          Managed application updates use
-          <strong>Check for updates → Install update → Restart Daedlo</strong>.
-          Revert selects a previous verified installation when one exists; it
-          does not undo application writes.
-          <a href="/updates.html">How updates and rollback work →</a>
-        </p>
+        <p><a href="https://github.com/givtaj/daedlo/blob/main/docs/agent-onboarding.md#worked-first-flow-handoff">Read a worked handoff and rerun its example →</a></p>
+        <p>Codex records installation, first-flow acceptance, managed registration,
+          and upgrade or rollback rehearsal separately. Check the status of each
+          before using it. <a href="/updates.html">Managed updates and rollback →</a></p>
         <p class="install-note">
           The default controlled browser is headless Chromium streamed into the
           visible local viewer. Authored checks run without an AI agent or model
           API key; assisted setup uses your own Codex access.
         </p>
       </section>
-      <section class="requirements" aria-label="Before you begin">
-        <div>
-          <span class="section-number">TOOLCHAIN</span>
-          <p>Node.js 22+<br />Rust &amp; Cargo 1.96+</p>
-        </div>
-        <div>
-          <span class="section-number">BROWSER</span>
-          <p>
-            Playwright and its matching<br />Chromium are fetched separately.
-          </p>
-        </div>
-        <div>
-          <span class="section-number">PLATFORMS</span>
-          <p>Assisted macOS arm64 + Codex.<br />Linux / Windows unverified.</p>
-        </div>
-      </section>
       <details class="onboarding-details" id="manual">
         <summary>Manual download and installation</summary>
         <p class="install-note">
-          These are reference instructions for the same kit. The Codex prompt
-          above handles them for assisted setup.
+          These instructions install the same kit as the Codex prompt. For a
+          managed browser flow, Codex builds the application-specific Rust model
+          and JavaScript adapter that connect it to your app.
         </p>
         <section class="download-card" aria-labelledby="download-title">
           <div class="download-card-heading">

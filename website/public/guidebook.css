@@ -167,6 +167,25 @@
   background: #eeece4;
   color: var(--ink);
 }
+.onboarding-card .prompt-heading {
+  align-items: end;
+}
+.onboarding-card .prompt-heading > div {
+  flex: 1 1 36rem;
+}
+.onboarding-routes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 1rem 0 0;
+}
+.onboarding-routes dt {
+  font-weight: 700;
+}
+.onboarding-routes dd {
+  margin: 0.25rem 0 0;
+  line-height: 1.5;
+}
 .onboarding-details {
   border: 0;
   border-block: 1px solid var(--line);

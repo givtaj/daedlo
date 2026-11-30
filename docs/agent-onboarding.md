@@ -268,6 +268,63 @@ and tools receipt for artifact provenance. Repository examples and docs/verifica
 are not included in portable tools. Customer acceptance still requires running
 the chosen package, model and adapter combination.
 
+## Worked first-flow handoff
+
+Save a note in the managed starter's disposable browser app. The
+starter checks how a managed integration reports a write. For product context,
+the [recorded Roots keyboard save](https://daedlo.com/demo.html#roots-recording)
+shows how an independent readback and browser reload were used in a real app.
+
+| What to inspect | Evidence from the starter |
+| --- | --- |
+| Viewer result | Saving `Managed native proof` reached the saved editor state. The viewer showed `Application effect: Saved`. |
+| Independent readback | A separate `GET /api/notes` returned exactly one note with that text. The selected app recorded one write and the second app recorded zero. |
+| Negative case | With Save excluded from the local policy, the viewer command returned HTTP 409. Its effect was `not_attempted` and the app's write count stayed unchanged. |
+| Reopen | Restarting the managed owner preserved the write count and prior reports. The runner then stopped its owners and disposed of the fixtures. |
+
+**Rerun from a Daedlo contributor checkout.** Use the source setup in
+[CONTRIBUTING.md](https://github.com/givtaj/daedlo/blob/main/CONTRIBUTING.md),
+including the matching Chromium and the Rust dependencies for the starter.
+From the repository root, run the block below. Each invocation creates a fresh
+fixture and a private directory for its evidence.
+
+```sh
+mkdir -p artifacts &&
+  handoff_dir="$(mktemp -d "$(pwd -P)/artifacts/first-flow.XXXXXX")" &&
+  printf 'Evidence directory: %s\n' "$handoff_dir/run" &&
+  DAEDLO_MANAGED_OUTPUT="$handoff_dir/run" npm run test:managed-starter
+```
+
+In the printed evidence directory, check `status` and `cleanup` in
+`result.json`, then open `native-saved.png`. The first app's immutable reports
+are in `first/store/supervisor/run-reports/`. Match the run ID in the screenshot
+to `report.runId` inside the JSON files. Check that `report.lastResult.command`
+is `save` and `report.lastResult.effect.status` is `saved`. Keep the folder path with
+the handoff so a returning contributor can compare both runs. This source
+rehearsal exercises a prepared installation. Mark the public kit install and
+upgrade/rollback rehearsal **NOT RUN** when this command is their only evidence.
+
+**For your own app**, leave its actual working directory, fixture setup and
+tested launch command in its private project instructions. For example, from
+the extracted alpha.12 kit directory, start the viewer with the fixture running
+and `project_config` set to the accepted configuration's absolute path.
+
+```sh
+node installed-tools/node_modules/@daedlo/release-tools/lib/native.mjs start --config "$project_config"
+```
+
+Open the returned viewer URL. Use `status` in a second terminal to recover the
+URL and `stop` for guarded shutdown. Reopening the managed viewer leaves the
+flow waiting for an explicit action. In the disposable installed starter,
+**Save an example note** added one record, restarting kept the count at one,
+and choosing the recipe again added the second record.
+For standalone Swagger, include the CLI command and allowed-operation profile
+from the [Swagger guide](../integrations/swagger/README.md#start-from-the-verified-installed-kit).
+Record installation, first-flow acceptance, managed registration and
+upgrade/rollback separately as **PASS**, **FAIL**, **BLOCKED** or **NOT RUN**.
+For standalone Swagger, mark the two managed checks **NOT RUN** and name the
+standalone route as the reason.
+
 ## Swagger API integration
 
 The alpha.13 candidate tools ship `integrations/swagger/README.md`, a generic Rust

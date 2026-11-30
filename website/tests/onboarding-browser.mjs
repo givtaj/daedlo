@@ -150,8 +150,37 @@ export async function checkOnboardingBrowser({
         ...widths,
       });
     }
+    async function inspectCopyGuidance(page) {
+      const card = page.locator("#agent");
+      const visibleText = await card.innerText();
+      const copyLabel = await card
+        .getByRole("button", { name: "Copy Codex prompt" })
+        .innerText();
+      const copyPosition = visibleText.indexOf(copyLabel);
+      assert.ok(
+        copyPosition >= 0,
+        "The agent handoff must show the copy action.",
+      );
+      const guidance = visibleText.slice(0, copyPosition).toLowerCase();
+      for (const term of [
+        "Swagger",
+        "standalone",
+        "managed",
+        "Node.js",
+        "npm",
+        "Cargo",
+        "Python 3",
+        "Chromium",
+      ]) {
+        assert.ok(
+          guidance.includes(term.toLowerCase()),
+          `Show ${term} before Copy in the agent handoff.`,
+        );
+      }
+    }
     const desktop = await context();
     await open(desktop.page);
+    await inspectCopyGuidance(desktop.page);
     await screenshot(desktop.page, "desktop-initial.png");
     const prompt = desktop.page.locator("#onboarding-prompt");
     assert.equal(
@@ -233,6 +262,7 @@ export async function checkOnboardingBrowser({
 
     const narrow = await context({ width: 390, height: 844 });
     await open(narrow.page);
+    await inspectCopyGuidance(narrow.page);
     await noOverflow(narrow.page, "narrow");
     assert.equal(
       await narrow.page
