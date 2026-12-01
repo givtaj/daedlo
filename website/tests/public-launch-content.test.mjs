@@ -40,6 +40,36 @@ function linked(html, href) {
   return links(html).find((link) => link.href.replace(/\/$/, "") === href);
 }
 
+test("the integration guide pairs a write and a read with their actual evidence", async () => {
+  const guide = await read("public/guide.html");
+  const result = section(guide, "read-a-result");
+  assert.ok(result, "Readers need a worked result in the integration guide.");
+  assert.ok(linked(result, "/demo.html#roots-recording"));
+  assert.ok(linked(result, "/demo-roots-evidence.json"));
+  assert.match(text(result), /independent/i);
+  assert.match(text(result), /reload/i);
+  assert.match(text(result), /uncertain/i);
+
+  const swagger = section(guide, "swagger");
+  assert.ok(
+    swagger,
+    "The standalone API route needs its own setup and limits.",
+  );
+  assert.ok(linked(swagger, "/demo.html#current-viewer"));
+  assert.ok(
+    linked(
+      swagger,
+      `${repository}/blob/main/integrations/swagger/README.md#compatibility`,
+    ),
+  );
+  assert.ok(
+    linked(
+      swagger,
+      `${repository}/blob/main/integrations/swagger/README.md#start-from-the-verified-installed-kit`,
+    ),
+  );
+});
+
 test("every current page carries the homepage navigation and local theme", async () => {
   const pages = [...PUBLIC_FILES].filter(
     (name) => name.endsWith(".html") && name !== "demo-2026-10-11.html",

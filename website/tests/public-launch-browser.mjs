@@ -103,6 +103,7 @@ export async function checkPublicLaunchBrowser({
         receipt.screenshots.push(filename);
       }
       async function activate(locator, expected) {
+        const requestUrl = expected.split("#", 1)[0];
         assert.equal(
           await locator.isVisible(),
           true,
@@ -116,15 +117,99 @@ export async function checkPublicLaunchBrowser({
         await locator.focus();
         const response = context.waitForEvent("response", {
           predicate: (value) =>
-            value.url() === expected && value.request().isNavigationRequest(),
+            value.url() === requestUrl && value.request().isNavigationRequest(),
         });
         await locator.press("Enter");
         await response;
+        await page.waitForURL(expected);
         assert.ok(
-          activated.includes(expected),
+          activated.includes(requestUrl),
           `${label}: link must activate the intended public destination.`,
         );
       }
+
+      await open("/");
+      const guide = "/guide.html";
+      const entry = page.locator('a[href="/guide.html#first-flow"]').first();
+      assert.equal(
+        await entry.isVisible(),
+        true,
+        `${label}: readers need a visible homepage link to the first-flow guide.`,
+      );
+      await entry.focus();
+      await entry.press("Enter");
+      await page.waitForURL(origin + guide + "#first-flow");
+      assert.equal(await page.locator("#first-flow:target").isVisible(), true);
+      await layout("first-flow guide");
+      await screenshot("first-flow", false);
+
+      async function follow(section, href) {
+        const destination = new URL(href, page.url());
+        const link = page.locator(`${section} a[href="${href}"]`).first();
+        assert.equal(
+          await link.isVisible(),
+          true,
+          `${label}: ${section} must link to ${href}`,
+        );
+        await link.click();
+        await page.waitForURL(destination.href);
+        if (destination.hash) {
+          assert.equal(
+            await page.locator(":target").isVisible(),
+            true,
+            `${label}: ${href} must land on visible content`,
+          );
+        }
+      }
+
+      await follow("#first-flow", "/install.html#agent");
+      assert.equal(await page.locator("#onboarding-prompt").isVisible(), true);
+      await open(guide + "#first-flow");
+      await follow("#first-flow", "/compose.html");
+      assert.match(await page.locator("main h1").innerText(), /service/i);
+      await open(guide + "#first-flow");
+      await follow("#first-flow", "#swagger");
+      for (const fragment of [
+        "compatibility",
+        "start-from-the-verified-installed-kit",
+      ]) {
+        const url = `${sourceUrl}/blob/main/integrations/swagger/README.md#${fragment}`;
+        await activate(page.locator(`#swagger a[href="${url}"]`), url);
+        await open(guide + "#swagger");
+      }
+      await follow("#swagger", "/demo.html#current-viewer");
+      assert.equal(
+        await page
+          .locator(':target img[src="/viewer-alpha11-workspace.webp"]')
+          .isVisible(),
+        true,
+      );
+      await open(guide + "#first-flow");
+      await follow("#first-flow", "#read-a-result");
+      await screenshot("read-a-result", false);
+      await follow("#read-a-result", "/demo.html#roots-recording");
+      assert.equal(
+        await page
+          .locator(':target img[src="/demo-roots-save.png"]')
+          .isVisible(),
+        true,
+      );
+      await open(guide + "#read-a-result");
+      const [guideEvidence] = await Promise.all([
+        page.waitForResponse(origin + "/demo-roots-evidence.json"),
+        follow("#read-a-result", "/demo-roots-evidence.json"),
+      ]);
+      assert.equal(guideEvidence.status(), 200);
+      const recorded = await guideEvidence.json();
+      assert.equal(recorded.application, "Roots");
+      assert.equal(
+        recorded.independentEvidence.sameSavedRowAfterBrowserReload,
+        true,
+      );
+      receipt.checks.push({
+        name: `${label} first-flow guide reaches installation, Compose, Swagger capture, Roots recording and readback evidence`,
+        status: "PASS",
+      });
 
       await open("/");
       await layout("homepage");

@@ -1,5 +1,24 @@
 # Verification record
 
+## First-flow integration guide · 2026-12-01
+
+Against the November 30 onboarding source (`0380e9c`), desktop Chromium
+could not find a homepage link to the first-flow guide. The content regression
+also found no worked result in the guide. Both passed after the guide and
+homepage changes. The guide uses the published November 9 Roots save and
+November 18 Swagger capture as historical examples.
+
+On the local site staged with the alpha.12 installer, all 100 website tests
+passed. The site acceptance check verified 11 pages and 11 curated archives.
+Chromium followed the new guide on desktop and phone to the Codex prompt,
+Compose instructions, Swagger capture, Roots recording and its evidence JSON.
+The JSON confirmed the same saved row after browser reload. The browser test
+intercepts GitHub navigation and checks the requested documentation URLs.
+The onboarding clipboard and manual fallback checks passed, as did layout at
+1440, 390 and 320 pixels. The desktop and phone guide screenshots were inspected.
+These checks covered local documentation and navigation. The recorded
+application runs retain their original dates and scope.
+
 ## First-flow onboarding handoff · 2026-11-30
 
 The source change was tested against the staged public alpha.12 installer.
