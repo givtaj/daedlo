@@ -13,6 +13,29 @@ These checks exercised the documentation journey. The application recordings
 retain their original dates and release identities.
 
 
+### Production readback
+
+[PR #68](https://github.com/givtaj/daedlo/pull/68) merged as `a451adf`
+after all five PR checks passed. The [production publisher](https://github.com/givtaj/daedlo/actions/runs/46716189995)
+confirmed 100% activation of Worker version `1350d45c-dedd-4295-bf01-32a7beabfffb`
+at 18:34:58 UTC. Its immediate live check failed with “Renewal response exceeds
+bounded size.” The job did not identify a path.
+
+At 18:35:18 UTC, a separate browser still received a 404 for `/docs`, and an
+independent read found three older HTML files. By 18:35:55 UTC all 70 served
+assets matched the staged manifest and the reviewed source or frozen release
+hashes, including all 33 versioned download files. The signed catalog advanced
+from generation 59 to 60 with the same releases and the alpha.12 installer.
+At 18:37 UTC, the public catalog matched the signed Actions checkpoint byte
+for byte. All 70 files returned `nosniff`, the 34 immutable assets and catalog
+had their expected cache policies, and all nine private boundary checks returned
+404.
+
+Desktop (1365 px) and mobile (390 px) Chromium then followed the homepage and
+recorded Roots save to the worked result, setup, the full selectable installer
+prompt and missing-report recovery. Both journeys stayed on `daedlo.com` and
+completed with zero browser or network errors. [Public docs](https://daedlo.com/docs)
+
 ## Technical documentation index · 2026-12-01
 
 At `7bdf6f3`, the repository README and the staged integration guide lacked
