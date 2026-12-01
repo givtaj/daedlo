@@ -103,10 +103,11 @@ export async function checkPublicLaunchBrowser({
         receipt.screenshots.push(filename);
       }
       async function activate(locator, expected) {
+        const requestUrl = expected.split("#", 1)[0];
         assert.equal(
           await locator.isVisible(),
           true,
-          `${label}: public navigation must be visible.`,
+          `${label}: public navigation to ${expected} must be visible.`,
         );
         assert.match(
           (await locator.innerText()).trim(),
@@ -116,36 +117,175 @@ export async function checkPublicLaunchBrowser({
         await locator.focus();
         const response = context.waitForEvent("response", {
           predicate: (value) =>
-            value.url() === expected && value.request().isNavigationRequest(),
+            value.url() === requestUrl && value.request().isNavigationRequest(),
         });
         await locator.press("Enter");
         await response;
+        await page.waitForURL(expected);
         assert.ok(
-          activated.includes(expected),
+          activated.includes(requestUrl),
           `${label}: link must activate the intended public destination.`,
         );
       }
 
+      const docs = "/docs";
+      await open(docs);
+      assert.equal(page.url(), origin + docs);
+      await layout("documentation");
+      await screenshot("docs", false);
+      await follow("main", "#first-example");
+
+      await open("/");
+      await follow("header nav", docs);
+      await open("/");
+      const guide = "/guide.html";
+      const title = page.getByRole("heading", { level: 1 });
+      const hero = page.locator("section").filter({ has: title }).first();
+      const inspect = hero.getByRole("link", {
+        name: /inspect the recorded run/i,
+      });
+      const entry = hero.locator('a[href="/guide.html#first-flow"]');
+      assert.equal(
+        await entry.isVisible(),
+        true,
+        `${label}: the hero needs a visible route for visitors trying Daedlo on their own app.`,
+      );
+      for (const link of [inspect, entry]) {
+        const box = await link.boundingBox();
+        assert.ok(
+          box &&
+            box.x >= 0 &&
+            box.x + box.width <= viewport.width &&
+            box.y >= 0 &&
+            box.y + box.height <= viewport.height,
+          `${label}: both hero actions must fit in the first screen.`,
+        );
+      }
+      await inspect.focus();
+      await page.keyboard.press("Tab");
+      assert.equal(
+        await entry.evaluate((link) => document.activeElement === link),
+        true,
+        `${label}: the first-flow link must follow the recording action in keyboard order.`,
+      );
+      await page.keyboard.press("Enter");
+      await page.waitForURL(origin + guide + "#first-flow");
+      assert.equal(await page.locator("#first-flow:target").isVisible(), true);
+      await layout("first-flow guide");
+      await screenshot("first-flow", false);
+
+      async function follow(section, href) {
+        const destination = new URL(href, page.url());
+        const link = page.locator(`${section} a[href="${href}"]`).first();
+        assert.equal(
+          await link.isVisible(),
+          true,
+          `${label}: ${section} must link to ${href}`,
+        );
+        await link.click();
+        await page.waitForURL(destination.href);
+        if (destination.hash) {
+          assert.equal(
+            await page.locator(":target").isVisible(),
+            true,
+            `${label}: ${href} must land on visible content`,
+          );
+        }
+      }
+
+      await follow("#first-flow", "/install.html#agent");
+      assert.equal(await page.locator("#onboarding-prompt").isVisible(), true);
+      await open(guide);
+      await screenshot("guide-intro", false);
+      await follow(".reference-summary", docs);
+      await open(guide + "#first-flow");
+      await follow("#first-flow", "/compose.html");
+      assert.match(await page.locator("main h1").innerText(), /service/i);
+      await open(guide + "#first-flow");
+      await follow("#first-flow", "#swagger");
+      await follow("#swagger", "/docs#swagger");
+      await open(guide + "#swagger");
+      for (const fragment of [
+        "compatibility",
+        "start-from-the-verified-installed-kit",
+      ]) {
+        const url = `${sourceUrl}/blob/main/integrations/swagger/README.md#${fragment}`;
+        await activate(page.locator(`#swagger a[href="${url}"]`), url);
+        await open(guide + "#swagger");
+      }
+      await follow("#swagger", "/demo.html#current-viewer");
+      assert.equal(
+        await page
+          .locator(':target img[src="/viewer-alpha11-workspace.webp"]')
+          .isVisible(),
+        true,
+      );
+      await open(guide + "#first-flow");
+      await follow("#first-flow", "#read-a-result");
+      await screenshot("read-a-result", false);
+      await follow("#read-a-result", "/demo.html#architecture-recording");
+      assert.equal(
+        await page.locator(':target a[href="/demo-evidence.json"]').isVisible(),
+        true,
+      );
+      await open(guide + "#read-a-result");
+      await follow("#read-a-result", "/demo.html#roots-recording");
+      assert.equal(
+        await page
+          .locator(':target img[src="/demo-roots-save.png"]')
+          .isVisible(),
+        true,
+      );
+      await follow("#roots-recording", "/docs#first-example");
+      await follow("#first-example", "#setup");
+      await follow("#setup", "/install.html#agent");
+      assert.equal(await page.locator("#onboarding-prompt").isVisible(), true);
+      await follow("main", "/docs#first-example");
+      await follow("#first-example", "#setup");
+      await follow("#setup", "#troubleshooting");
+      const recovery = await page.locator("#troubleshooting").innerText();
+      assert.match(recovery, /retry-evidence/);
+      assert.match(recovery, /supervisor\/run-reports/);
+      await screenshot("docs-troubleshooting", false);
+      receipt.checks.push({
+        name: `${label} recorded save leads through on-site documentation, assisted setup and report recovery`,
+        status: "PASS",
+      });
+      await open(guide + "#read-a-result");
+      const [guideEvidence] = await Promise.all([
+        page.waitForResponse(origin + "/demo-roots-evidence.json"),
+        follow("#read-a-result", "/demo-roots-evidence.json"),
+      ]);
+      assert.equal(guideEvidence.status(), 200);
+      const recorded = await guideEvidence.json();
+      assert.equal(recorded.application, "Roots");
+      assert.equal(
+        recorded.independentEvidence.sameSavedRowAfterBrowserReload,
+        true,
+      );
+      receipt.checks.push({
+        name: `${label} first-flow guide reaches the documentation index, installation, Compose, Swagger capture, Roots readback and Architecture Studio rejection evidence`,
+        status: "PASS",
+      });
+
       await open("/");
       await layout("homepage");
-      const title = page.getByRole("heading", { level: 1 });
       assert.equal(
         (await title.innerText()).replace(/\s+/g, " ").trim(),
         "Did it save?",
         "The homepage must lead with the recorded save question.",
       );
-      const hero = page.locator("section").filter({ has: title }).first();
-      const inspect = hero.getByRole("link", {
-        name: /inspect the recorded run/i,
-      });
       assert.equal(await inspect.getAttribute("href"), "#record");
-      const action = await inspect.boundingBox();
-      assert.ok(
-        action && action.y >= 0 && action.y + action.height <= viewport.height,
-        `${label}: the recorded-run action must fit in the first screen.`,
-      );
-      assert.match(await hero.innerText(), /one new row/i);
-      assert.match(await hero.innerText(), /reload/i);
+      const intro = await hero.innerText();
+      for (const fact of [
+        /QA/i,
+        /coding agents/i,
+        /independent API/i,
+        /one new row/i,
+        /reload/i,
+      ]) {
+        assert.match(intro, fact);
+      }
       const illustration = hero.locator("img");
       const art = await illustration.evaluate((image) => ({
         origin: new URL(image.currentSrc).origin,

@@ -30,6 +30,13 @@ and evidence summary preserve the Architecture Studio recording from 11 October
 their own identities. The separate sketches on `/workflow.html` are labelled
 as illustrations. Private traces and customer source must never enter this tree.
 
+## Technical docs
+
+The masthead opens `/docs` on desktop and mobile. The recorded Roots run links
+to its worked example there. Readers can continue to browser, Swagger UI or
+Compose setup and troubleshoot a missing report or uncertain save on the site.
+The native setup links to the versioned prompt on the installation page.
+
 ## One onboarding entrypoint
 
 `/install` is the canonical journey: open the customer project in Codex, copy one

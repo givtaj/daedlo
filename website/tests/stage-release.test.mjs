@@ -298,7 +298,10 @@ test("website acceptance checks real download links and refuses a stale installa
   await stageRelease({ releaseDirectory: kit, websiteRoot: site });
   const result = await checkWebsite({ websiteRoot: site });
   assert.equal(result.archives, 1);
-  assert.equal(result.pages, 11); // Includes the standalone workflow illustration and the archived October 11 demo.
+  const expectedPages = [...PUBLIC_FILES].filter((name) =>
+    name.endsWith(".html"),
+  );
+  assert.equal(result.pages, expectedPages.length);
   const path = join(site, "public/install.html");
   await writeFile(
     path,

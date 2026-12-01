@@ -27,6 +27,8 @@ export const PUBLIC_FILES = new Set([
   "instrument-serif-license.txt",
   "workflow.html",
   "guide.html",
+  "docs.html",
+  "docs.css",
   "compose.html",
   "privacy.html",
   "install.html",
@@ -52,6 +54,11 @@ export const PUBLIC_FILES = new Set([
   ".assetsignore",
 ]);
 export const CONTROL_FILES = new Set(["_headers", ".assetsignore"]);
+
+export function publicAssetPath(pathname) {
+  const name = pathname.slice(1) || "index.html";
+  return PUBLIC_FILES.has(name + ".html") ? name + ".html" : name;
+}
 
 export async function createWebsiteManifest({
   websiteRoot = DEFAULT_WEBSITE_ROOT,

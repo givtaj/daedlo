@@ -3,139 +3,48 @@
 **Make “it works” something you can show.**
 
 Daedlo is a local browser QA workbench for teams building with coding agents.
-Bring one existing application flow: your agent connects its behavior to a typed
-Rust model and guarded Node/Playwright actions. Watch the controlled browser,
-choose valid commands, pause or stop execution, and inspect evidence of the
-application outcome. Authored flows run without an AI agent or model API key.
+You can watch a browser flow run, see what the application reported, and check
+what it kept. Authored flows run without an AI agent or model API key.
+For setup, evidence and troubleshooting, see the [Technical docs](https://daedlo.com/docs).
+
+**See a recorded run.** In Roots Journal, one keyboard save added one row. An
+independent API read found it, and reloading the browser returned the same row
+with zero new writes. [Inspect the recorded save](https://daedlo.com/demo.html#roots-recording).
+
+<a id="the-first-alpha-journey"></a>
+
+## Verify your first flow
+
+Open your application repository in Codex on macOS arm64. Choose one existing
+flow, the outcome you want to check and a relevant negative case. Codex verifies
+the release kit and connects the flow in a separate QA directory.
+[Copy the setup prompt](https://daedlo.com/install#agent).
+
+| What you want to verify | What Codex connects | What you can run again |
+| --- | --- | --- |
+| A journey through your app | Your app’s Rust model, JavaScript browser adapter, disposable fixture and outcome checks | The [managed viewer](docs/native-setup.md) for your project |
+| An API operation in Swagger UI | The shipped model and adapter, your schema and an explicit list of allowed operations. Writes need separate permission. | The [standalone Swagger CLI](integrations/swagger/README.md#start-from-the-verified-installed-kit) with your project profile |
+
+Watch the flow in the viewer. For a save, read the record back independently and
+check it after reload. For a rejected save, check that the write count stayed
+the same. Keep the report, fixture instructions and launch command, then reopen
+and repeat. The [worked handoff](docs/agent-onboarding.md#worked-first-flow-handoff)
+shows what to inspect and how to rehearse it from source.
+
+For managed setup, have Node 22+, npm, Rust/Cargo 1.96+, Python 3 and the
+runtime’s matching Playwright Chromium. Docker is needed only for a fixture that
+uses it. The verified kit includes version-specific instructions in
+`START_HERE.md` and `AGENT_START.md`. The [onboarding guide](docs/agent-onboarding.md)
+covers managed registration, separate acceptance results and upgrade/rollback
+prerequisites. Linux, Windows, Claude Code and independent self-service
+onboarding remain unverified.
+
+To develop Daedlo itself, [run the independent notebook from source](#contribute-from-source).
+For product scope and tested environments, see [alpha delivery](docs/alpha-release.md)
+and the [verification record](docs/verification.md).
 
 [Contribute](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Get help](SUPPORT.md) ·
 [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
-
-**Assisted macOS arm64 onboarding with Codex.**
-[Start with one Codex prompt](https://daedlo.com/install).
-The [verification record](docs/verification.md) owns current publication status,
-measured acceptance and limits; [alpha delivery](docs/alpha-release.md) owns the
-product scope. Use the exact verified release kit and its installation instructions.
-
-Alpha.13 adds opt-in fresh-fixture preflight to the native release tools.
-A project selector prepares separate inputs for acceptance, health and live use.
-Daedlo checks the request and registered source again before consuming each
-input. Prepare the fixture before setup or launch, then issue the save explicitly.
-[Prepare a fresh fixture](docs/native-setup.md#prepare-a-fresh-fixture)
-
-Alpha.12 added shared native status polling, phase timings for slow reads, and
-private setup diagnostics for the runtime permissions and selected Chromium.
-Its managed starter shows how to measure draft and write safety independently
-when the application observer fails. Existing integrations supply those facts
-from their own application. Install the verified release tools in a new
-directory and reopen the accepted installation after a guarded stop. See
-[native setup](docs/native-setup.md) and the [managed starter](docs/managed-integration.md).
-
-Alpha.11 added reviewed abandonment when model observation fails and
-explicit review of model descriptor migrations. Recovery preserves original run
-reports and requires fresh independent draft and pending-effect safety. Model
-migration retains the accepted runtime, store, reports and rollback history.
-These commands require new release tools; a runtime-only update cannot deliver
-them or change an already running older controller. Follow
-[native setup](docs/native-setup.md), [reviewed abandonment](docs/managed-abandonment.md)
-and [model migration](docs/model-migration.md). Publication and the exact upgrade
-results belong in the verification record linked above.
-
-The alpha.10 kit combines the live application/flow/results grid, bounded large
-state maps and explicit pending/stalled finalization with reusable Swagger API
-driving and masked password parameters. Existing integrations require the
-reviewed QA dependency migration and retain their accepted installation for
-recovery. Customer incident recovery and independent application acceptance
-remain separate from the release's technical checks.
-
-Alpha.7 separates native observation failures from stopped ownership, reports
-unknown draft safety explicitly and documents guarded recovery. The supervisor
-fix requires a separately verified tools bootstrap; a runtime-only update retains
-the old tools. Use the same registration, configuration, store and publisher trust
-after a safe stop; retain the accepted tools and installation for recovery.
-Customer incident recovery and application acceptance remain unconfirmed.
-
-Alpha.6 introduced groups for recipes with identical authored starting steps and complete
-ordered previews. Viewing a path is read-only; every recipe keeps its own
-availability and executes its full guarded sequence. Existing model, protocol,
-public API and managed configuration contracts remain unchanged. Published
-alpha.5 tools passed the live update, restart and rollback drill unchanged.
-
-Alpha.5 adds a complete [managed custom-runner reference](docs/managed-integration.md)
-and [persistence/reporting guide](docs/evidence-reporting.md). Keep the injected
-native session intact, connect independent proof before finalization, and archive
-each completed canonical report. Reports retain their explicit 200-event bound;
-archiving cannot restore truncated history.
-
-[Operation Ninja-Update](docs/ninja-update.md) prepares a separate installation,
-validates the existing project, restarts at a safe boundary and supports complete
-rollback. One-time managed registration and a pinned publisher key are required.
-The [signed preview feed](https://daedlo.com/updates/preview.json) and
-[setup guide](https://daedlo.com/updates) are live. Daily catalog renewal remains
-scheduled at 04:23 UTC; execution can be delayed. Expiry blocks new checks/downloads
-while accepted local use and rollback remain available. Customer registration and business-flow acceptance
-remain separate; everyday Roots dependencies are unchanged.
-
-## Licensing and package names
-
-From **0.1.4-alpha.4**, Daedlo-owned code,
-documentation, examples and website source use **Apache-2.0**, subject to the
-[licensing scope](docs/licensing.md) and preserved notices. The complete legacy
-MIT grant and third-party notices remain in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and `licenses/`. Published alpha.3
-downloads retain their original `MIT AND Apache-2.0` terms. Customer applications
-and their independently authored integrations remain separate.
-
-Current source uses `@daedlo/runtime`, the `daedlo` CLI, `daedlo-engine`
-(`daedlo_engine` in Rust), `@daedlo/release-tools` and `skills/daedlo`. Older
-published kits keep their original `browser-driver` names and instructions.
-Wire/report identifiers remain compatible. Read the [naming migration guide](docs/rename.md)
-for CLI aliases, package imports and the required new-tools bootstrap before an
-alpha.3 installation can use the renamed tools. Source naming does not imply a new
-registry publication or customer dependency promotion. The repository is public
-and welcomes community contributions. The [public-launch record](docs/public-launch.md)
-records the retained-history decision, exposure review and repository protections.
-
-Alpha.5 retains [safe validation diagnostics](docs/contracts.md), a
-[small tested starter](examples/starter/README.md), and named frontend startup
-with isolated lifecycle.
-
-It also includes the [native setup workflow](docs/native-setup.md):
-one managed setup, read-only doctor, reusable foreground runner and exact Codex
-Browser viewer handoff. It extends Ninja-Update with source refresh at the accepted
-version and immediate durable run reports. The published alpha.3 instructions and
-existing integrations remain supported. Exact installed and production HTTPS
-checks belong in verification. Immutable alpha.3 tools report `migration_required`
-before downloading alpha.4 or later; independently verified new tools support both families.
-
-## The first alpha journey
-
-Start with one agreed, existing feature and a relevant negative case. An agent
-performs the integration work in a separate QA directory, preserving the
-application's dependencies, data and working tools. The application keeps its own
-language; its integration supplies a native Rust model, a JavaScript adapter,
-fixture instructions and assertions for the outcome that matters.
-
-1. Open your application repository in Codex.
-2. Copy the single prompt from [Get started](https://daedlo.com/install#agent).
-   The agent verifies and installs the kit, reads its complete skill, connects the
-   first flow and prepares the project's managed-update registration.
-3. Inspect the visible flow, independent outcome/persistence evidence, negative
-   case and repeat run. Keep the project-specific launch/update commands and the
-   separate PASS/FAIL/BLOCKED/NOT RUN handoff. Compatible published versions and
-   a verified previous installation are required for an upgrade/rollback drill.
-
-The [onboarding guide](docs/agent-onboarding.md) describes this handoff. The kit's
-`START_HERE.md` and `AGENT_START.md` contain version-specific installation steps.
-Use existing Node 22+, npm, Rust/Cargo 1.96.0 and the runtime's matching Playwright
-Chromium. Docker is needed only when the chosen application fixture requires it.
-
-This alpha targets assisted use on macOS arm64 with Codex. Linux, Windows, Claude
-Code onboarding, fresh OS/toolchain installation and independent self-service
-onboarding remain outside its acceptance claim. Supporting another application's
-language is an integration boundary, not verified coverage of every framework.
-Billing, a hosted QA service and everyday Roots dependency promotion are separate
-work. Read the included `LICENSE` and `THIRD_PARTY_NOTICES.md` for component terms.
 
 ## Product evidence and development
 
@@ -207,3 +116,99 @@ guided practice and independent attempts, beginning with Roots Journal draft
 retention. Teaching mode is not included in the current release. The plan links
 the historical workflow evidence, new learner-observation requirements and
 isolated acceptance gates.
+
+## Version notes
+
+The [public installation page](https://daedlo.com/install) identifies the kit
+available to download. These notes also cover changes in the source checkout.
+
+Alpha.13 adds opt-in fresh-fixture preflight to the native release tools.
+A project selector prepares separate inputs for acceptance, health and live use.
+Daedlo checks the request and registered source again before consuming each
+input. Prepare the fixture before setup or launch, then issue the save explicitly.
+[Prepare a fresh fixture](docs/native-setup.md#prepare-a-fresh-fixture)
+
+Alpha.12 added shared native status polling, phase timings for slow reads, and
+private setup diagnostics for the runtime permissions and selected Chromium.
+Its managed starter shows how to measure draft and write safety independently
+when the application observer fails. Existing integrations supply those facts
+from their own application. Install the verified release tools in a new
+directory and reopen the accepted installation after a guarded stop. See
+[native setup](docs/native-setup.md) and the [managed starter](docs/managed-integration.md).
+
+Alpha.11 added reviewed abandonment when model observation fails and
+explicit review of model descriptor migrations. Recovery preserves original run
+reports and requires fresh independent draft and pending-effect safety. Model
+migration retains the accepted runtime, store, reports and rollback history.
+These commands require new release tools; a runtime-only update cannot deliver
+them or change an already running older controller. Follow
+[native setup](docs/native-setup.md), [reviewed abandonment](docs/managed-abandonment.md)
+and [model migration](docs/model-migration.md). Publication and the exact upgrade
+results belong in the verification record linked above.
+
+The alpha.10 kit combines the live application/flow/results grid, bounded large
+state maps and explicit pending/stalled finalization with reusable Swagger API
+driving and masked password parameters. Existing integrations require the
+reviewed QA dependency migration and retain their accepted installation for
+recovery. Customer incident recovery and independent application acceptance
+remain separate from the release's technical checks.
+
+Alpha.7 separates native observation failures from stopped ownership, reports
+unknown draft safety explicitly and documents guarded recovery. The supervisor
+fix requires a separately verified tools bootstrap; a runtime-only update retains
+the old tools. Use the same registration, configuration, store and publisher trust
+after a safe stop; retain the accepted tools and installation for recovery.
+Customer incident recovery and application acceptance remain unconfirmed.
+
+Alpha.6 introduced groups for recipes with identical authored starting steps and complete
+ordered previews. Viewing a path is read-only; every recipe keeps its own
+availability and executes its full guarded sequence. Existing model, protocol,
+public API and managed configuration contracts remain unchanged. Published
+alpha.5 tools passed the live update, restart and rollback drill unchanged.
+
+Alpha.5 adds a complete [managed custom-runner reference](docs/managed-integration.md)
+and [persistence/reporting guide](docs/evidence-reporting.md). Keep the injected
+native session intact, connect independent proof before finalization, and archive
+each completed canonical report. Reports retain their explicit 200-event bound;
+archiving cannot restore truncated history.
+
+[Operation Ninja-Update](docs/ninja-update.md) prepares a separate installation,
+validates the existing project, restarts at a safe boundary and supports complete
+rollback. One-time managed registration and a pinned publisher key are required.
+The [signed preview feed](https://daedlo.com/updates/preview.json) and
+[setup guide](https://daedlo.com/updates) are live. Daily catalog renewal remains
+scheduled at 04:23 UTC; execution can be delayed. Expiry blocks new checks/downloads
+while accepted local use and rollback remain available. Customer registration and business-flow acceptance
+remain separate; everyday Roots dependencies are unchanged.
+
+Alpha.5 retains [safe validation diagnostics](docs/contracts.md), a
+[small tested starter](examples/starter/README.md), and named frontend startup
+with isolated lifecycle.
+
+It also includes the [native setup workflow](docs/native-setup.md):
+one managed setup, read-only doctor, reusable foreground runner and exact Codex
+Browser viewer handoff. It extends Ninja-Update with source refresh at the accepted
+version and immediate durable run reports. The published alpha.3 instructions and
+existing integrations remain supported. Exact installed and production HTTPS
+checks belong in verification. Immutable alpha.3 tools report `migration_required`
+before downloading alpha.4 or later; independently verified new tools support both families.
+
+## Licensing and package names
+
+From **0.1.4-alpha.4**, Daedlo-owned code,
+documentation, examples and website source use **Apache-2.0**, subject to the
+[licensing scope](docs/licensing.md) and preserved notices. The complete legacy
+MIT grant and third-party notices remain in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and `licenses/`. Published alpha.3
+downloads retain their original `MIT AND Apache-2.0` terms. Customer applications
+and their independently authored integrations remain separate.
+
+Current source uses `@daedlo/runtime`, the `daedlo` CLI, `daedlo-engine`
+(`daedlo_engine` in Rust), `@daedlo/release-tools` and `skills/daedlo`. Older
+published kits keep their original `browser-driver` names and instructions.
+Wire/report identifiers remain compatible. Read the [naming migration guide](docs/rename.md)
+for CLI aliases, package imports and the required new-tools bootstrap before an
+alpha.3 installation can use the renamed tools. Source naming does not imply a new
+registry publication or customer dependency promotion. The repository is public
+and welcomes community contributions. The [public-launch record](docs/public-launch.md)
+records the retained-history decision, exposure review and repository protections.

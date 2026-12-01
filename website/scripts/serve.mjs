@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { basename, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CONTROL_FILES, PUBLIC_FILES } from "./manifest.mjs";
+import { CONTROL_FILES, PUBLIC_FILES, publicAssetPath } from "./manifest.mjs";
 import {
   DEFAULT_WEBSITE_ROOT,
   VERSION_PATTERN,
@@ -35,7 +35,7 @@ export async function readPreviewResponse(
     const pathname = decodeURIComponent(
       new URL(requestUrl, "http://127.0.0.1").pathname,
     );
-    const relative = pathname === "/" ? "index.html" : pathname.slice(1);
+    const relative = publicAssetPath(pathname);
     let body;
     if (PUBLIC_FILES.has(relative) && !CONTROL_FILES.has(relative)) {
       body = await readRegularFile(join(publicRoot, relative));

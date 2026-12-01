@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="How Daedlo connects one agreed feature to a state model, guarded browser actions, and inspectable outcomes."
+      content="Choose a browser or Swagger flow, connect it to Daedlo, and read the evidence. Follow a recorded Roots save through an independent read and a browser reload."
     />
     <meta name="theme-color" content="#f6f3eb" />
     <link rel="canonical" href="https://daedlo.com/guide.html" />
@@ -25,9 +25,7 @@
       >
       <nav aria-label="Main navigation">
         <a class="wide-link" href="/demo.html">Recorded runs</a>
-        <a class="wide-link" aria-current="page" href="/guide.html"
-          >Integration guide</a
-        >
+        <a class="docs-link" href="/docs">Docs</a>
         <a href="https://github.com/givtaj/daedlo">GitHub</a>
         <a class="install-link" href="/install.html"
           >Start with Codex <span aria-hidden="true">↗</span></a
@@ -38,41 +36,41 @@
       <div class="reference-hero">
         <div>
           <p class="kicker">Integration guide / Assisted alpha</p>
-          <h1>
-            One feature. <i class="editorial">A shared definition of working.</i>
-          </h1>
+          <h1>Verify one <i class="editorial">application flow.</i></h1>
         </div>
         <div class="reference-summary">
           <p class="guide-intro">
-            Assisted alpha for macOS arm64 with Codex. Start with one existing flow
-            and a relevant negative case. Your agent connects the model and browser
-            actions; your application keeps its own language and architecture.
+            Pick one thing your application should do. Decide what you expect
+            to see when it works and what you can check independently. A save,
+            for example, leaves a record you can read back.
+          </p>
+          <p class="guide-demo-link">
+            <a href="/docs"
+              >Technical docs and troubleshooting</a>
           </p>
         </div>
       </div>
-      <div class="guide-download">
-        <div>
-          <p class="eyebrow">One Codex prompt, from install to a first flow</p>
-          <p>
-            Open your project in Codex. The guided setup includes your first
-            flow and its supported launch route.
-          </p>
-        </div>
-        <a class="button primary" href="/install.html"
-          >Start with Codex <span aria-hidden="true">→</span></a
-        >
-      </div>
-      <p class="guide-demo-link">
-        Already use Docker Compose?
-        <a href="/compose.html"
-          >Build Daedlo locally and add it to your stack →</a
-        >
-      </p>
-      <p class="guide-demo-link">
-        <a href="/demo.html"
-          >See this process in a real recorded application flow →</a
-        >
-      </p>
+      <section class="guide-index" id="first-flow" aria-labelledby="first-flow-title">
+        <h2 id="first-flow-title">Choose a starting point</h2>
+        <ul class="guide-routes">
+          <li>
+            <a href="#read-a-result">Inspect a recorded save</a>
+            <p>Follow a Roots Journal entry from a keyboard save to the row that survived reload. You can read the evidence without installing Daedlo.</p>
+          </li>
+          <li>
+            <a href="/install.html#agent">Connect your browser flow</a>
+            <p>On macOS arm64, open your project in Codex. Use the setup prompt to run one existing flow in the local viewer and check its outcome.</p>
+          </li>
+          <li>
+            <a href="#swagger">Check a Swagger response</a>
+            <p>Use the standalone CLI and your Swagger UI to send one allowed request. Compare the response with your API’s documented status and schema.</p>
+          </li>
+          <li>
+            <a href="/compose.html">Run a flow in Docker Compose</a>
+            <p>Already have a model and adapter? Build Daedlo from source and open its local viewer alongside your running application.</p>
+          </li>
+        </ul>
+      </section>
       <section class="guide-block">
         <h2>1. Agree on the behavior</h2>
         <p>
@@ -89,25 +87,7 @@
       </section>
       <section class="guide-block">
         <h2>2. Connect your application</h2>
-        <p>
-          For Swagger UI, reuse the shipped generic model and adapter. The
-          installed <code>integrations/swagger/README.md</code> connects your
-          schema, allowed operations and explicit write policy through the
-          standalone CLI. It supports a bounded subset of OpenAPI 3.0, 3.1 and
-          3.2 JSON; unsupported assertions and encodings fail closed. Native
-          managed Swagger onboarding and updates are unsupported.
-        </p>
-        <p>
-          The frozen alpha.11 Swagger guide names alpha.10 files. Read the
-          runtime and engine filenames from your verified
-          <code>bundle/manifest.json</code> and use the matching extracted
-          crate.
-          <a
-            href="https://github.com/givtaj/daedlo/blob/main/integrations/swagger/README.md#start-from-the-verified-installed-kit"
-            >Use the corrected Swagger setup commands →</a
-          >
-        </p>
-        <p>Other application flows have two application-specific parts:</p>
+        <p>For a managed browser flow, Codex connects two parts in your project.</p>
         <ul>
           <li>
             <strong>A Rust state model</strong> describes observed facts,
@@ -119,9 +99,10 @@
           </li>
         </ul>
         <p>
-          Daedlo supplies the shared execution runtime and local viewer.
-          Application behavior, test data, fixtures, and the meaning of a
-          successful outcome remain part of your integration.
+          Daedlo supplies the runtime and local viewer. Your integration supplies
+          the fixture and the check that establishes success. The
+          <a href="https://github.com/givtaj/daedlo/blob/main/examples/managed-starter/README.md#run-acceptance">managed starter’s acceptance run</a>
+          shows how to exercise that contract with disposable data.
         </p>
         <p>
           When migrating legacy QA dependencies, use the installed
@@ -130,6 +111,31 @@
           previous installation, and repeat your application acceptance before
           activation. Changing a runtime alone does not migrate authored source
           or normal application dependencies.
+        </p>
+      </section>
+      <section class="guide-block" id="swagger" aria-labelledby="swagger-title">
+        <h2 id="swagger-title">Working with Swagger UI?</h2>
+        <p>
+          Start with a read-only operation. In the
+          <a href="/demo.html#current-viewer">recorded Swagger run</a>, Daedlo
+          selected <code>GET /hello</code>, sent it through Swagger UI, and
+          verified the documented HTTP 200 response. For a write, add an
+          independent check that reads back the intended change.
+        </p>
+        <p>
+          The installed <code>integrations/swagger/README.md</code> uses the
+          shipped model and adapter with the standalone CLI. Your project
+          supplies the schema, allowed operations and explicit write policy.
+          It supports a bounded subset of OpenAPI 3.0, 3.1 and 3.2 JSON.
+          <a href="https://github.com/givtaj/daedlo/blob/main/integrations/swagger/README.md#compatibility">Check the supported inputs and assertions.</a>
+          Native managed Swagger onboarding and updates are unsupported.
+        </p>
+        <p>
+          <a href="/install.html#agent">Get the verified kit with Codex.</a>
+          For an existing kit, <a href="/docs#swagger">set up one allowed request</a>.
+          The <a href="https://github.com/givtaj/daedlo/blob/main/integrations/swagger/README.md#start-from-the-verified-installed-kit">full CLI reference on GitHub</a> covers additional launch options.
+          The frozen alpha.11 Swagger guide names alpha.10 files. Use the runtime
+          and engine filenames in your verified <code>bundle/manifest.json</code>.
         </p>
       </section>
       <section class="guide-block">
@@ -156,18 +162,29 @@
           A coding agent can help author and maintain them.
         </p>
       </section>
-      <section class="guide-block">
-        <h2>4. Keep the result honest</h2>
+      <section class="guide-block" id="read-a-result" aria-labelledby="result-title">
+        <h2 id="result-title">4. Read a result</h2>
         <p>
-          Inspect three distinct things: whether execution completed, what the
-          application reported, and what the persistence evidence establishes. A
-          completed action can still lead to validation, recovery, or an
-          uncertain outcome.
+          In the <a href="/demo.html#roots-recording">9 November Roots Journal recording</a>,
+          a keyboard save ran against synthetic data on an alpha.9 candidate.
+          Read the <a href="/demo-roots-evidence.json">evidence JSON</a> alongside the viewer capture.
+        </p>
+        <ul>
+          <li><strong>Did the flow finish?</strong> The viewer showed all ten steps complete.</li>
+          <li><strong>What did the application show?</strong> The Journal displayed the saved entry for the selected day.</li>
+          <li><strong>What persisted?</strong> An independent API read found one new row. The same row survived a browser reload with zero additional writes. This check covered a browser reload only.</li>
+        </ul>
+        <p>
+          What should happen when a save is invalid? In the
+          <a href="/demo.html#architecture-recording">recorded Architecture Studio edit</a>,
+          an empty model name disabled Save and Reload. The workspace received
+          zero PUT requests and its revision stayed unchanged.
         </p>
         <p>
-          Missing evidence does not become success. A click, a screenshot, or a
-          successful HTTP status alone is not a generic proof that the intended
-          data persisted.
+          If your own save loses its response, check the exact operation before
+          retrying. Keep the effect uncertain while evidence is missing. If proof
+          arrives later, link it to the original run.
+          <a href="https://github.com/givtaj/daedlo/blob/main/docs/evidence-reporting.md">How to record persistence evidence.</a>
         </p>
         <p>
           The managed integration keeps one session for execution, the viewer
@@ -175,8 +192,7 @@
           immediately. Reports remain bounded: memory keeps 16 completed runs,
           and each report retains at most 200 events. Check the truncation
           indicator; archiving cannot recover events already omitted from a long
-          run. A later persistence check stays separate from the original
-          report.
+          run.
         </p>
       </section>
       <section class="guide-block">
@@ -209,11 +225,9 @@
           flow.
         </p>
         <div class="guide-callout">
-          <p>
-            <strong>Bring your own application.</strong> The homepage
-            interaction is an authored illustration, not a live test. It does
-            not connect to your browser, repository, or application.
-          </p>
+          <p>To explore a draft or an uncertain save step by step, try the
+            <a href="/workflow.html">workflow illustrations</a>. For observed
+            outcomes and their test conditions, open the <a href="/demo.html">recorded runs</a>.</p>
         </div>
       </section>
       <div class="guide-download">

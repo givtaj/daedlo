@@ -1,5 +1,88 @@
 # Verification record
 
+## On-site documentation and onboarding · 2026-12-01
+
+Before the route was added, the preview returned HTTP 404 for `/docs`.
+After staging the signed generation-59 alpha.12 feed, Chromium followed the
+Roots recording into the worked result, setup, the Codex installer and report
+recovery at desktop and phone widths. The docs opened directly at `/docs`.
+The clipboard check read back the complete 7,134-character installer prompt.
+Navigation and layout passed at 1440, 390 and 320 pixels. The staged site
+passed 102 website tests and its link check covered 12 pages and 11 archives.
+These checks exercised the documentation journey. The application recordings
+retain their original dates and release identities.
+
+
+## Technical documentation index · 2026-12-01
+
+At `7bdf6f3`, the repository README and the staged integration guide lacked
+an entry point to the technical docs index. Both entry-point checks passed
+after adding it. All 50 local links in the two READMEs resolved, including
+their section anchors. The worked examples matched the existing Roots and
+Architecture Studio evidence JSON.
+
+On the staged site, Chromium activated the guide’s documentation link by
+keyboard and followed the invalid-save example to the Architecture Studio
+recording and its evidence link. The test intercepted the GitHub request
+and verified its destination. Desktop and phone screenshots were inspected.
+All 100 website tests, staged site acceptance and layout at 1440, 390 and
+320 pixels passed. The application examples retain their original test dates.
+
+## Homepage routes to a first flow · 2026-12-01
+
+At `d1fbfe7`, Chromium found no link in the homepage hero for a visitor
+who wanted to try a flow on their own application. On the revised staged
+homepage, both the recorded-run action and the first-flow guide link fit
+on the first screen at 1365 × 900 and 390 × 844. Tab moved between them
+and Enter opened the guide at its route choices. Desktop and phone screenshots
+were inspected. The site-wide layout check passed at 1440, 390 and 320 pixels.
+All 100 website tests and staged site acceptance passed. This exercise
+covered discoverability in Chromium. Human adoption and conversion remain
+unmeasured here.
+
+## First-flow integration guide · 2026-12-01
+
+Against the November 30 onboarding source (`0380e9c`), desktop Chromium
+could not find a homepage link to the first-flow guide. The content regression
+also found no worked result in the guide. Both passed after the guide and
+homepage changes. The guide uses the published November 9 Roots save and
+November 18 Swagger capture as historical examples.
+
+On the local site staged with the alpha.12 installer, all 100 website tests
+passed. The site acceptance check verified 11 pages and 11 curated archives.
+Chromium followed the new guide on desktop and phone to the Codex prompt,
+Compose instructions, Swagger capture, Roots recording and its evidence JSON.
+The JSON confirmed the same saved row after browser reload. The browser test
+intercepts GitHub navigation and checks the requested documentation URLs.
+The onboarding clipboard and manual fallback checks passed, as did layout at
+1440, 390 and 320 pixels. The desktop and phone guide screenshots were inspected.
+These checks covered local documentation and navigation. The recorded
+application runs retain their original dates and scope.
+
+## First-flow onboarding handoff · 2026-11-30
+
+The source change was tested against the staged public alpha.12 installer.
+Before the edit, Chromium failed the assertion that Swagger guidance appears
+before Copy. A second assertion found no link from the handoff to the recorded
+Roots evidence. The updated page passed all 99 website tests, the staged public
+site check and the desktop and phone Chromium onboarding checks, including exact
+clipboard content, keyboard/manual fallback and the version-specific installer.
+
+| Disposable check | Observed result |
+| --- | --- |
+| Managed, published alpha.12 | The installed managed reference passed eight checks. In a separate native CLI walkthrough, setup made zero live writes. A draft disabled the save recipe. Dispatch returned HTTP 409, retained the draft and made zero writes. One explicit save added one independently matched record. A guarded stop and restart preserved it and its archive. A second explicit run added one more record. Final cleanup passed. |
+| Standalone Swagger, published alpha.12 | All 19 installed checks passed with cleanup. The read-only profile sent one explicit GET through Swagger UI. A denied POST added zero requests. The separate installed helper classified an allowed write as uncertain until independent readback confirmed it. |
+| Fresh reader of the source handoff | A same-day Codex contributor independently reran the managed example from the revised instructions with existing dependencies. All eight checks and cleanup passed. The reader matched the saved screenshot's run ID with the archived save and found the rejected run with no attempted write. |
+
+The reader's initial attempts exposed two issues. The default macOS temporary
+directory resolved through a symlink, and a trailing file display masked the test exit status.
+The revised block uses a fresh physical path under ignored artifacts and
+returns the runner's exit status. The installed route checks ran on macOS
+arm64 with Node 24.22.2, Rust 1.96.0 and Chromium 158.0.8127.18. The exercise
+covered synthetic fixtures and local staged pages. Later-day human use and
+public website deployment are outside this result.
+[Worked handoff](agent-onboarding.md#worked-first-flow-handoff)
+
 ## Installed model migration waits for Revert · 2026-11-25
 
 On the first Node 22.23.4 run at merge commit `11561f6`, the Update page
