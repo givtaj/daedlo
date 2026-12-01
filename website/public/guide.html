@@ -46,6 +46,10 @@
             to see when it works and what you can check independently. A save,
             for example, leaves a record you can read back.
           </p>
+          <p class="guide-demo-link">
+            <a href="https://github.com/givtaj/daedlo/blob/main/docs/README.md"
+              >Technical docs and troubleshooting</a>
+          </p>
         </div>
       </div>
       <section class="guide-index" id="first-flow" aria-labelledby="first-flow-title">
@@ -172,6 +176,12 @@
           <li><strong>What did the application show?</strong> The Journal displayed the saved entry for the selected day.</li>
           <li><strong>What persisted?</strong> An independent API read found one new row. The same row survived a browser reload with zero additional writes. This check covered a browser reload only.</li>
         </ul>
+        <p>
+          What should happen when a save is invalid? In the
+          <a href="/demo.html#architecture-recording">recorded Architecture Studio edit</a>,
+          an empty model name disabled Save and Reload. The workspace received
+          zero PUT requests and its revision stayed unchanged.
+        </p>
         <p>
           If your own save loses its response, check the exact operation before
           retrying. Keep the effect uncertain while evidence is missing. If proof

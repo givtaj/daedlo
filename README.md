@@ -5,6 +5,7 @@
 Daedlo is a local browser QA workbench for teams building with coding agents.
 You can watch a browser flow run, see what the application reported, and check
 what it kept. Authored flows run without an AI agent or model API key.
+For setup, evidence and troubleshooting, see the [Technical docs](docs/README.md).
 
 **See a recorded run.** In Roots Journal, one keyboard save added one row. An
 independent API read found it, and reloading the browser returned the same row

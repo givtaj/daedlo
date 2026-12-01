@@ -1,5 +1,20 @@
 # Verification record
 
+## Technical documentation index · 2026-12-01
+
+At `7bdf6f3`, the repository README and the staged integration guide lacked
+an entry point to the technical docs index. Both entry-point checks passed
+after adding it. All 50 local links in the two READMEs resolved, including
+their section anchors. The worked examples matched the existing Roots and
+Architecture Studio evidence JSON.
+
+On the staged site, Chromium activated the guide’s documentation link by
+keyboard and followed the invalid-save example to the Architecture Studio
+recording and its evidence link. The test intercepted the GitHub request
+and verified its destination. Desktop and phone screenshots were inspected.
+All 100 website tests, staged site acceptance and layout at 1440, 390 and
+320 pixels passed. The application examples retain their original test dates.
+
 ## Homepage routes to a first flow · 2026-12-01
 
 At `d1fbfe7`, Chromium found no link in the homepage hero for a visitor

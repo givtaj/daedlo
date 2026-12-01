@@ -107,7 +107,7 @@ export async function checkPublicLaunchBrowser({
         assert.equal(
           await locator.isVisible(),
           true,
-          `${label}: public navigation must be visible.`,
+          `${label}: public navigation to ${expected} must be visible.`,
         );
         assert.match(
           (await locator.innerText()).trim(),
@@ -186,6 +186,13 @@ export async function checkPublicLaunchBrowser({
 
       await follow("#first-flow", "/install.html#agent");
       assert.equal(await page.locator("#onboarding-prompt").isVisible(), true);
+      await open(guide);
+      const docsIndex = `${sourceUrl}/blob/main/docs/README.md`;
+      await screenshot("guide-intro", false);
+      await activate(
+        page.locator(`.reference-summary a[href="${docsIndex}"]`),
+        docsIndex,
+      );
       await open(guide + "#first-flow");
       await follow("#first-flow", "/compose.html");
       assert.match(await page.locator("main h1").innerText(), /service/i);
@@ -209,6 +216,12 @@ export async function checkPublicLaunchBrowser({
       await open(guide + "#first-flow");
       await follow("#first-flow", "#read-a-result");
       await screenshot("read-a-result", false);
+      await follow("#read-a-result", "/demo.html#architecture-recording");
+      assert.equal(
+        await page.locator(':target a[href="/demo-evidence.json"]').isVisible(),
+        true,
+      );
+      await open(guide + "#read-a-result");
       await follow("#read-a-result", "/demo.html#roots-recording");
       assert.equal(
         await page
@@ -229,7 +242,7 @@ export async function checkPublicLaunchBrowser({
         true,
       );
       receipt.checks.push({
-        name: `${label} first-flow guide reaches installation, Compose, Swagger capture, Roots recording and readback evidence`,
+        name: `${label} first-flow guide reaches the documentation index, installation, Compose, Swagger capture, Roots readback and Architecture Studio rejection evidence`,
         status: "PASS",
       });
 
