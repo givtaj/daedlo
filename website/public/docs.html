@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Read a Daedlo result, set up one browser or API flow, and troubleshoot uncertain saves and missing reports." />
+    <meta name="theme-color" content="#f6f3eb" />
+    <link rel="canonical" href="https://daedlo.com/docs" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/docs.css" />
+    <title>Technical docs — Daedlo</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="masthead wrap">
+      <a class="brand" aria-label="Daedlo home" href="/index.html"
+        ><img src="/mark.svg" alt="" width="32" height="32" /><span
+          >daedlo<b>.</b></span
+        ></a
+      >
+      <nav aria-label="Main navigation">
+        <a class="wide-link" href="/demo.html">Recorded runs</a>
+        <a class="docs-link" aria-current="page" href="/docs">Docs</a>
+        <a href="https://github.com/givtaj/daedlo">GitHub</a>
+        <a class="install-link" href="/install.html"
+          >Start with Codex <span aria-hidden="true">↗</span></a
+        >
+      </nav>
+    </header>
+    <main id="main" class="docs-main wrap">
+      <header class="docs-heading">
+        <h1>Technical <i class="editorial">docs.</i></h1>
+        <p>Read a recorded result, connect a flow in your own application, or investigate an uncertain save.</p>
+      </header>
+      <div class="docs-layout">
+        <nav class="docs-contents" aria-label="On this page">
+          <h2>On this page</h2>
+          <a href="#first-example">Read a result</a>
+          <a href="#setup">Set up a flow</a>
+          <a href="#troubleshooting">Troubleshoot a run</a>
+        </nav>
+        <div class="docs-body">
+          <section id="first-example" aria-labelledby="example-title">
+            <h2 id="example-title">What proves a save worked?</h2>
+            <p>On 9 November 2026, a keyboard save added a Journal entry in an isolated Roots application. The alpha.9 candidate recording shows three things you can check separately.</p>
+            <dl class="docs-evidence">
+              <div><dt>Execution</dt><dd>All ten browser steps completed.</dd></div>
+              <div><dt>Application outcome</dt><dd>The Journal showed the saved entry.</dd></div>
+              <div><dt>Persistence</dt><dd>An independent API read found one new row. Reloading the browser showed the same row with zero additional writes.</dd></div>
+            </dl>
+            <p><a href="/demo.html#roots-recording">Inspect the Roots viewer capture</a> · <a href="/demo-roots-evidence.json">Read the recorded values</a></p>
+            <h3>What should happen when a save is invalid?</h3>
+            <p>In the 11 October 2026 Architecture Studio recording, an empty model name made Save and Reload unavailable. The workspace received zero PUT requests and its revision stayed unchanged. This check measured validation in the editor before a request reached the server.</p>
+            <p><a href="/demo.html#architecture-recording">Inspect the editor recording</a> · <a href="/demo-evidence.json">Read its negative case</a></p>
+            <p class="docs-next"><a href="#setup">Set up this kind of check in your project →</a></p>
+          </section>
+          <section id="setup" aria-labelledby="setup-title">
+            <h2 id="setup-title">Set up one flow</h2>
+            <p>Choose an existing flow, disposable data, and an outcome you can observe independently. Pick the route that matches your project.</p>
+            <ul class="docs-jumps" aria-label="Setup routes">
+              <li><a href="#browser-flow">Browser app</a></li>
+              <li><a href="#swagger">Swagger UI</a></li>
+              <li><a href="#compose">Docker Compose</a></li>
+            </ul>
+            <h3 id="browser-flow">Browser app with Codex</h3>
+            <p>Open your application repository in Codex on macOS arm64. Have Node.js 22+ with npm, Rust and Cargo 1.96+, and Python 3 available. <a href="/install.html#agent">Copy the setup prompt</a>. Codex verifies the kit, installs the matching Playwright Chromium, and connects your project’s Rust model, browser adapter and fixture.</p>
+            <p>Open the viewer URL returned by your project’s launcher. Run the agreed flow, check its independent evidence, then try the negative case. Keep the report and the tested launch command. Close the owned session, relaunch with that command and repeat. <a href="/guide.html#read-a-result">Read the integration guide</a>.</p>
+            <h3 id="swagger">One allowed request in Swagger UI</h3>
+            <p>Open your project in Codex and use the <a href="/install.html#agent">same setup prompt</a> with your Swagger UI and schema URLs. It uses the installed kit’s standalone CLI and generic model. This POSIX route supports Swagger UI 5 and a subset of OpenAPI 3.0, 3.1 and 3.2 JSON. Managed native registration and updates apply only to the browser-app route above.</p>
+            <p>Start with one documented GET. Your private <code>profile.json</code> names <code>docsUrl</code>, <code>schemaUrl</code>, the matching installed <code>runtimeRoot</code> and built model’s <code>enginePath</code>. List the exact method and path in <code>allowOperations</code> and leave <code>allowWrites</code> empty for a read. Use the verified manifest’s runtime and engine archives. The installed <code>integrations/swagger/README.md</code> includes the build and profile instructions.</p>
+            <p>To reopen an accepted profile, set <code>qa_root</code> to the absolute QA directory containing it and its installed runtime, and <code>tools_root</code> to the matching installed <code>@daedlo/release-tools</code> directory.</p>
+            <pre><code>DAEDLO_SWAGGER_PROFILE="$qa_root/profile.json" \
+  node "$qa_root/node_modules/@daedlo/runtime/src/cli.mjs" \
+  --project "$tools_root/integrations/swagger/project.mjs"</code></pre>
+            <p>Open the printed viewer URL, select the allowed operation, prepare it and execute it. Compare the observed response with the documented status and schema. In the <a href="/demo.html#current-viewer">recorded GET /hello</a>, the API returned the expected HTTP 200. A write also requires explicit permission and its own persistence check.</p>
+            <h3 id="compose">An existing Docker Compose stack</h3>
+            <p>Bring your app’s accepted model and adapter and a healthy application service. Follow the <a href="/compose.html#prerequisites">local image and Compose setup</a> to build the runtime and matching model SDK and add <code>app-daedlo</code> to your project. Then <a href="/compose.html#run">start just that service and open the loopback viewer</a>.</p>
+            <p>For exact kit details, see <a href="/install.html#kit">what ships in the release</a>. A managed runtime update keeps your installed tools. The <a href="/updates.html#alpha12-tools-title">alpha.12 upgrade guide</a> explains how to preserve the accepted installation when replacing them.</p>
+            <p class="docs-next"><a href="#troubleshooting">Troubleshoot a run →</a></p>
+          </section>
+          <section id="troubleshooting" aria-labelledby="troubleshooting-title">
+            <h2 id="troubleshooting-title">Troubleshoot a run</h2>
+            <ul class="docs-jumps" aria-label="Troubleshooting topics">
+              <li><a href="#uncertain-save">Uncertain save</a></li>
+              <li><a href="#lost-observation">Lost observation</a></li>
+              <li><a href="#missing-report">Missing report</a></li>
+            </ul>
+            <h3 id="uncertain-save">The save completed with an uncertain effect</h3>
+            <p>Keep the original report and pause before trying Save again. Read the expected record through an independent API or storage check for that exact operation. Check the identity, expected fields and number of matching writes. A lost response can follow a successful write.</p>
+            <p>If proof arrives after the report is finalized, keep a separate private record with its <code>runId</code>, check time, method and conclusion. For future runs, the adapter can await that proof in <code>evidence()</code> or <code>effectStatus()</code> before finalization.</p>
+            <h3 id="lost-observation">The managed viewer lost observation</h3>
+            <p>Use the tools and configuration that started the current owner. For an alpha.12 managed installation, set <code>native</code> to the absolute path of <code>lib/native.mjs</code> in its installed <code>@daedlo/release-tools</code>, and <code>project_config</code> to the absolute path of its accepted Ninja JSON configuration. Ask the same owner for fresh status.</p>
+            <pre><code>node "$native" status --config "$project_config"</code></pre>
+            <p>If it reports <code>observation_failed</code> or <code>unreachable</code>, retain the session and its reports. Use the owner’s returned viewer URL when available. Resolve the reported observation or connection problem and request status again. Wait for fresh draft, pending-operation and readiness checks before resuming. <a href="/install.html#managed-recovery-title">Review the managed recovery options</a>.</p>
+            <h3 id="missing-report">The managed archive could not write a report</h3>
+            <p>With the same alpha.12 owner, check status for an incomplete archive. Inspect local storage for <code>store/supervisor/run-reports/</code> and correct the reported problem. Using that owner’s <a href="#lost-observation">tools and configuration paths</a>, retry the archive.</p>
+            <pre><code>node "$native" retry-evidence --config "$project_config"
+node "$native" status --config "$project_config"</code></pre>
+            <p>This writes the pending report without replaying the flow. Verify the archive is complete before starting another run. The standalone Swagger CLI and Compose each use their own reporting path.</p>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer class="site-footer-links wrap">
+      <p>Daedlo · Make “it works” something you can show.</p>
+      <nav aria-label="Footer navigation">
+        <ul aria-label="Product and guides">
+          <li><a href="/demo.html">Recorded runs</a></li>
+          <li><a href="/workflow.html">Workflow illustrations</a></li>
+          <li><a href="/teaching.html">Teaching plan</a></li>
+          <li><a href="/index.html#story">Our story</a></li>
+          <li><a href="/guide.html">Integration guide</a></li>
+          <li><a href="/compose.html">Docker Compose</a></li>
+          <li><a href="/updates.html">Updates</a></li>
+        </ul>
+        <ul aria-label="Project and support">
+          <li><a href="https://github.com/givtaj/daedlo">GitHub</a></li>
+          <li>
+            <a href="https://github.com/givtaj/daedlo/releases">Releases</a>
+          </li>
+          <li>
+            <a href="https://github.com/givtaj/daedlo/blob/main/CONTRIBUTING.md"
+              >Contribute</a
+            >
+          </li>
+          <li>
+            <a href="https://github.com/givtaj/daedlo/blob/main/SUPPORT.md"
+              >Support</a
+            >
+          </li>
+          <li>
+            <a href="https://github.com/givtaj/daedlo/blob/main/docs/licensing.md"
+              >Apache-2.0 core</a
+            >
+          </li>
+          <li><a href="/privacy.html">Privacy &amp; contact</a></li>
+        </ul>
+      </nav>
+    </footer>
+  </body>
+</html>

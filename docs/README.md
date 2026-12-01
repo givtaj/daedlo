@@ -1,5 +1,7 @@
 # Daedlo technical docs
 
+Read the [on-site guide](https://daedlo.com/docs) to follow a recorded example through setup and troubleshooting. This index also links to the detailed source references.
+
 ## How do I run one flow in my project?
 
 - **Browser journey.** On macOS arm64, open your app in Codex and choose one existing flow. Your project supplies its model, browser adapter and fixture. Keep the tested viewer command and report so a teammate can repeat the run. [Assisted setup](https://daedlo.com/install#agent) · [Worked handoff](agent-onboarding.md#worked-first-flow-handoff)

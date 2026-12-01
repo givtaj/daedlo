@@ -1,5 +1,18 @@
 # Verification record
 
+## On-site documentation and onboarding · 2026-12-01
+
+Before the route was added, the preview returned HTTP 404 for `/docs`.
+After staging the signed generation-59 alpha.12 feed, Chromium followed the
+Roots recording into the worked result, setup, the Codex installer and report
+recovery at desktop and phone widths. The docs opened directly at `/docs`.
+The clipboard check read back the complete 7,134-character installer prompt.
+Navigation and layout passed at 1440, 390 and 320 pixels. The staged site
+passed 102 website tests and its link check covered 12 pages and 11 archives.
+These checks exercised the documentation journey. The application recordings
+retain their original dates and release identities.
+
+
 ## Technical documentation index · 2026-12-01
 
 At `7bdf6f3`, the repository README and the staged integration guide lacked

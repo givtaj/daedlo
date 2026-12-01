@@ -128,6 +128,15 @@ export async function checkPublicLaunchBrowser({
         );
       }
 
+      const docs = "/docs";
+      await open(docs);
+      assert.equal(page.url(), origin + docs);
+      await layout("documentation");
+      await screenshot("docs", false);
+      await follow("main", "#first-example");
+
+      await open("/");
+      await follow("header nav", docs);
       await open("/");
       const guide = "/guide.html";
       const title = page.getByRole("heading", { level: 1 });
@@ -187,17 +196,15 @@ export async function checkPublicLaunchBrowser({
       await follow("#first-flow", "/install.html#agent");
       assert.equal(await page.locator("#onboarding-prompt").isVisible(), true);
       await open(guide);
-      const docsIndex = `${sourceUrl}/blob/main/docs/README.md`;
       await screenshot("guide-intro", false);
-      await activate(
-        page.locator(`.reference-summary a[href="${docsIndex}"]`),
-        docsIndex,
-      );
+      await follow(".reference-summary", docs);
       await open(guide + "#first-flow");
       await follow("#first-flow", "/compose.html");
       assert.match(await page.locator("main h1").innerText(), /service/i);
       await open(guide + "#first-flow");
       await follow("#first-flow", "#swagger");
+      await follow("#swagger", "/docs#swagger");
+      await open(guide + "#swagger");
       for (const fragment of [
         "compatibility",
         "start-from-the-verified-installed-kit",
@@ -229,6 +236,21 @@ export async function checkPublicLaunchBrowser({
           .isVisible(),
         true,
       );
+      await follow("#roots-recording", "/docs#first-example");
+      await follow("#first-example", "#setup");
+      await follow("#setup", "/install.html#agent");
+      assert.equal(await page.locator("#onboarding-prompt").isVisible(), true);
+      await follow("main", "/docs#first-example");
+      await follow("#first-example", "#setup");
+      await follow("#setup", "#troubleshooting");
+      const recovery = await page.locator("#troubleshooting").innerText();
+      assert.match(recovery, /retry-evidence/);
+      assert.match(recovery, /supervisor\/run-reports/);
+      await screenshot("docs-troubleshooting", false);
+      receipt.checks.push({
+        name: `${label} recorded save leads through on-site documentation, assisted setup and report recovery`,
+        status: "PASS",
+      });
       await open(guide + "#read-a-result");
       const [guideEvidence] = await Promise.all([
         page.waitForResponse(origin + "/demo-roots-evidence.json"),

@@ -82,7 +82,7 @@ test("every current page carries the homepage navigation and local theme", async
       html.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i)?.[1] ?? "";
     assert.deepEqual(
       links(header).map(({ href }) => href),
-      ["/index.html", "/demo.html", "/guide.html", repository, "/install.html"],
+      ["/index.html", "/demo.html", "/docs", repository, "/install.html"],
       name + " must expose the same masthead destinations as the homepage",
     );
     assert.ok(
