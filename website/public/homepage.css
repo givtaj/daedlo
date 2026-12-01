@@ -37,6 +37,10 @@ h1 i {
 .hero figure {
   margin: 0;
 }
+.hero .actions {
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
 .hero-art {
   width: 100%;
   height: auto;

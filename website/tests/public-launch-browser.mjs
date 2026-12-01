@@ -130,14 +130,36 @@ export async function checkPublicLaunchBrowser({
 
       await open("/");
       const guide = "/guide.html";
-      const entry = page.locator('a[href="/guide.html#first-flow"]').first();
+      const title = page.getByRole("heading", { level: 1 });
+      const hero = page.locator("section").filter({ has: title }).first();
+      const inspect = hero.getByRole("link", {
+        name: /inspect the recorded run/i,
+      });
+      const entry = hero.locator('a[href="/guide.html#first-flow"]');
       assert.equal(
         await entry.isVisible(),
         true,
-        `${label}: readers need a visible homepage link to the first-flow guide.`,
+        `${label}: the hero needs a visible route for visitors trying Daedlo on their own app.`,
       );
-      await entry.focus();
-      await entry.press("Enter");
+      for (const link of [inspect, entry]) {
+        const box = await link.boundingBox();
+        assert.ok(
+          box &&
+            box.x >= 0 &&
+            box.x + box.width <= viewport.width &&
+            box.y >= 0 &&
+            box.y + box.height <= viewport.height,
+          `${label}: both hero actions must fit in the first screen.`,
+        );
+      }
+      await inspect.focus();
+      await page.keyboard.press("Tab");
+      assert.equal(
+        await entry.evaluate((link) => document.activeElement === link),
+        true,
+        `${label}: the first-flow link must follow the recording action in keyboard order.`,
+      );
+      await page.keyboard.press("Enter");
       await page.waitForURL(origin + guide + "#first-flow");
       assert.equal(await page.locator("#first-flow:target").isVisible(), true);
       await layout("first-flow guide");
@@ -213,24 +235,22 @@ export async function checkPublicLaunchBrowser({
 
       await open("/");
       await layout("homepage");
-      const title = page.getByRole("heading", { level: 1 });
       assert.equal(
         (await title.innerText()).replace(/\s+/g, " ").trim(),
         "Did it save?",
         "The homepage must lead with the recorded save question.",
       );
-      const hero = page.locator("section").filter({ has: title }).first();
-      const inspect = hero.getByRole("link", {
-        name: /inspect the recorded run/i,
-      });
       assert.equal(await inspect.getAttribute("href"), "#record");
-      const action = await inspect.boundingBox();
-      assert.ok(
-        action && action.y >= 0 && action.y + action.height <= viewport.height,
-        `${label}: the recorded-run action must fit in the first screen.`,
-      );
-      assert.match(await hero.innerText(), /one new row/i);
-      assert.match(await hero.innerText(), /reload/i);
+      const intro = await hero.innerText();
+      for (const fact of [
+        /QA/i,
+        /coding agents/i,
+        /independent API/i,
+        /one new row/i,
+        /reload/i,
+      ]) {
+        assert.match(intro, fact);
+      }
       const illustration = hero.locator("img");
       const art = await illustration.evaluate((image) => ({
         origin: new URL(image.currentSrc).origin,

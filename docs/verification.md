@@ -1,5 +1,17 @@
 # Verification record
 
+## Homepage routes to a first flow · 2026-12-01
+
+At `d1fbfe7`, Chromium found no link in the homepage hero for a visitor
+who wanted to try a flow on their own application. On the revised staged
+homepage, both the recorded-run action and the first-flow guide link fit
+on the first screen at 1365 × 900 and 390 × 844. Tab moved between them
+and Enter opened the guide at its route choices. Desktop and phone screenshots
+were inspected. The site-wide layout check passed at 1440, 390 and 320 pixels.
+All 100 website tests and staged site acceptance passed. This exercise
+covered discoverability in Chromium. Human adoption and conversion remain
+unmeasured here.
+
 ## First-flow integration guide · 2026-12-01
 
 Against the November 30 onboarding source (`0380e9c`), desktop Chromium
