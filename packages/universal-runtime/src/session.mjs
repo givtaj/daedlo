@@ -878,7 +878,7 @@ export async function createDriverSession({
           else if (!runResult.ok || runResult.outcome.kind !== "success")
             finishPresentation(
               "halted",
-              runResult.error ?? runResult.outcome.label,
+              runResult.error ?? runResult.outcome?.label,
             );
           else finishPresentation("completed");
           runResult.presentation = structuredClone(presentation);
@@ -898,7 +898,7 @@ export async function createDriverSession({
           emit("run_finished", {
             execution: runResult.execution,
             error_code:
-              runResult.error_code ?? runResult.cleanupError.error_code,
+              runResult.error_code ?? runResult.cleanupError?.error_code,
           });
         if (runResult.cleanupFailed)
           emit("cleanup_failed", { error_code: "cleanup_incomplete" });

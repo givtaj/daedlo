@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { DriverError } from "../packages/universal-runtime/src/errors.mjs";
 import { createDriverSession } from "../packages/universal-runtime/src/session.mjs";
 
 const enginePath = fileURLToPath(
@@ -8,6 +9,62 @@ const enginePath = fileURLToPath(
 );
 const terminal = (events) =>
   events.filter(({ type }) => ["run_completed", "run_finished"].includes(type));
+
+for (const missing of ["code", "presentation message"]) {
+  test(`Universal retains a rejected run with a missing adapter error ${missing}`, async (t) => {
+    const failure = new DriverError(null, "Declined");
+    if (missing === "presentation message") {
+      failure.code = "fixture_refusal";
+      failure.message = undefined;
+    }
+    let attempts = 0;
+    const session = await createDriverSession({
+      enginePath,
+      page: { isClosed: () => false },
+      presentations: [
+        {
+          id: "show-save",
+          title: "Save",
+          command: "save",
+          stages: [{ title: "Save" }],
+        },
+      ],
+      adapter: {
+        model: { id: "test", version: "1" },
+        observe: () => ({
+          connected: true,
+          session: "recorder-fixture",
+          facts: { saved: false },
+        }),
+        handlers: { edit() {}, save() {} },
+        beginRun() {
+          if (++attempts === 1) throw failure;
+        },
+      },
+    });
+    t.after(() => session.close());
+    const revision = (await session.snapshot()).revision;
+    const result =
+      missing === "code"
+        ? await session.execute("save", {}, revision)
+        : await session.startPresentation("show-save", revision);
+    assert.equal(result.ok, false);
+    assert.equal(result.execution, "rejected");
+    assert.equal(result.error_code, failure.code);
+    assert.equal(result.effect.status, "not_attempted");
+    if (missing === "presentation message")
+      assert.equal(result.presentation.status, "halted");
+    const report = session.report({ runId: result.runId });
+    assert.deepEqual(report.lastResult, result);
+    assert.deepEqual(
+      terminal(report.events).map(({ type }) => type),
+      ["run_finished"],
+    );
+    assert.equal((await session.snapshot()).busy, false);
+    const next = await session.execute("edit", { text: "next" }, revision);
+    assert.equal(next.ok, true);
+  });
+}
 
 for (const scenario of ["pause", "stop", "failed presentation cleanup"]) {
   test(`Universal publishes one settled report after ${scenario}`, async (t) => {
