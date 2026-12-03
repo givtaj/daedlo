@@ -1,5 +1,33 @@
 # Verification record
 
+## Disposable note sample for first-time readers · 2026-12-03
+
+Before implementation the stock starter produced a connected viewer in the Ready
+state with zero notes. The visitor check expected one saved note and a refused
+second attempt. The website check also found no sample link beside the recorded
+Roots save. The starter guide named engine alpha.8 while its actual source
+manifest pins alpha.13.
+
+On macOS arm64, Chromium followed the staged homepage link and downloaded
+the GitHub source ZIP for `6fb9fecea563058298417d3f0c16754b5376e57d`.
+In the extracted ZIP, with empty npm, Chromium and Cargo caches, the three
+documented commands completed using the installed Node 24.22.2, npm 11.21.2
+and Rust 1.96.0 toolchain. The viewer connected to the browser and the fixture.
+An independent API read found one plain note with text `Starter note`.
+The two canonical reports had distinct run IDs. The first showed
+`completed / success / saved`; the second showed `rejected / recipe_disabled /
+not_attempted`. The viewer displayed the preserved `Pending draft`.
+Terminal Ctrl+C closed both loopback endpoints, removed the temporary build and
+left only `saved.json` and `rejected.json` in the run directory.
+
+An empty Chromium cache reproduced the missing-executable diagnostic before a
+viewer URL was emitted. Interrupting compilation initially left a compiler
+active; the targeted test now checks cancellation of the sample's owned
+compiler group before its build directory is removed. All 103 staged website
+tests passed. Desktop and phone checks reached the sample from both Roots
+links, and layout checks passed at 1440, 390 and 320 px. These are local
+source and staged-site results. Production rollout requires separate approval.
+
 ## On-site documentation and onboarding · 2026-12-01
 
 Before the route was added, the preview returned HTTP 404 for `/docs`.

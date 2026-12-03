@@ -135,6 +135,36 @@ export async function checkPublicLaunchBrowser({
       await screenshot("docs", false);
       await follow("main", "#first-example");
 
+      const sampleLabel = "Run a sample save";
+      for (const [path, section] of [
+        ["/#record", "#record"],
+        ["/demo.html#roots-recording", "#roots-recording"],
+      ]) {
+        await open(path);
+        const link = page
+          .locator(section)
+          .getByRole("link", { name: sampleLabel, exact: true });
+        assert.ok(
+          await link.isVisible(),
+          `${label}: readers need “${sampleLabel}” beside the recording on ${path}`,
+        );
+        assert.equal(await link.getAttribute("href"), "/docs#sample-save");
+        await link.scrollIntoViewIfNeeded();
+        await screenshot(`sample-link-${section.slice(1)}`, false);
+        await follow(section, "/docs#sample-save");
+        assert.ok(
+          await page
+            .locator(":target")
+            .getByRole("heading", { name: sampleLabel, exact: true })
+            .isVisible(),
+        );
+      }
+      await screenshot("sample-save", false);
+      receipt.checks.push({
+        name: `${label} both Roots recording links reach the runnable sample instructions`,
+        status: "PASS",
+      });
+
       await open("/");
       await follow("header nav", docs);
       await open("/");

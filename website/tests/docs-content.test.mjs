@@ -57,3 +57,21 @@ test("recovery commands address the existing managed owner and preserve the orig
   assert.match(recovery, /supervisor\/run-reports/);
   assert.doesNotMatch(recovery, /"\$native" (?:start|abandon|restart|stop) /);
 });
+
+test("a visitor can run the disposable save before connecting an application", async () => {
+  const html = await docs();
+  const sample = html.match(/<section id="sample-save"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(sample, "The on-site guide must offer a runnable disposable sample.");
+  assert.match(sample, /npm ci[\s\S]*playwright install chromium[\s\S]*npm run sample:save/);
+  assert.match(
+    sample,
+    /href="https:\/\/github\.com\/givtaj\/daedlo\/archive\/[0-9a-f]{40}\.zip"/,
+    "The sample download must identify the reviewed source revision.",
+  );
+  assert.match(sample, /saved\.json/);
+  assert.match(sample, /rejected\.json/);
+  assert.match(sample, /not_attempted/);
+  assert.match(sample, /no viewer URL/i);
+  assert.ok(html.indexOf('id="first-example"') < html.indexOf('id="sample-save"'));
+  assert.ok(html.indexOf('id="sample-save"') < html.indexOf('id="setup"'));
+});
