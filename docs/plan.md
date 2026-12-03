@@ -3,9 +3,9 @@
 ## Runtime Foundations · December 2026
 
 The proposed Universal release follows one saved run from execution to reopened
-history. Milestone 1 covers terminal publication after cleanup. The remaining
-milestones cover Stop during observation loss, the existing sample save in a
-target-scoped journal, and isolated canary and exact-package acceptance.
+history. Local candidates cover terminal publication after cleanup and run-bound
+Stop during observation loss. The remaining milestones cover the existing sample
+save in a target-scoped journal, isolated canary and exact-package acceptance.
 The [verification record](verification.md) identifies which source checks have run.
 
 ### Later acceptance gate for a Fargate runner

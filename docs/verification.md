@@ -1,5 +1,28 @@
 # Verification record
 
+## Runtime Foundations · run-bound Stop · local source · 2026-12-03
+
+Chromium reproduced four failures on Basic A1 `58a054c`. Loss of application
+observation disabled Stop both before and after the write. A Stop sent from
+one viewer for run A arrived after run B started in another viewer and stopped
+B. A held status poll left the old Stop enabled until the request timed out.
+
+On the Basic A2 source, seven synthetic CLI/viewer scenarios passed. A healthy
+Stop and a Stop during observation loss before dispatch recorded `not_attempted`.
+Stop after a saved write returned `stopped` with effect `saved`. One independent
+application GET per scenario found zero rows before dispatch and exactly one
+row after the write. The CLI's saved report agreed with the command result and
+all owned resources closed on exit. Save and Resume stayed disabled in the
+viewer through observation loss. A healthy Pause/Resume finished one save.
+
+Taking the viewer offline and holding an unanswered status poll each disabled
+Stop. A fresh status restored it. Delayed delivery of A's Stop received HTTP
+409 with `run_not_active` while B completed. Both intended writes appeared in
+one independent readback. A separate loopback check held application
+observation indefinitely and verified that an accepted Stop returned its run ID
+immediately. The 107 focused runtime and viewer HTTP cases passed on Node
+24.22.2. Run `npm run test:cli` to repeat the CLI browser checks.
+
 ## Runtime Foundations milestone 1 · local source · 2026-12-03
 
 The basic runtime and browser checks started from main `cfd7811`. Eight

@@ -32,6 +32,8 @@ let latest,
   lastStreamRetry = 0,
   connectionIssue = null,
   statusFresh = false,
+  stopExpiresAt = 0,
+  stopExpiryTimer,
   refreshPending = null,
   lifecycleEvents = null;
 const endedLifecycles = new Set();
@@ -596,6 +598,19 @@ function buildDescriptor(descriptor) {
     $("recipes").append(node("p", "empty-state", "No authored recipes."));
 }
 
+function currentStopRunId() {
+  const runId = latest?.controls?.stopRunId;
+  return statusFresh &&
+    performance.now() < stopExpiresAt &&
+    latest?.driver?.busy === true &&
+    typeof runId === "string" &&
+    runId.length > 0 &&
+    runId.length <= 256 &&
+    runId === latest.driver.runId
+    ? runId
+    : null;
+}
+
 function updateAvailability() {
   const driver = latest?.driver;
   const blocked =
@@ -645,7 +660,7 @@ function updateAvailability() {
   $("pause").hidden = Boolean(driver?.paused);
   $("resume").hidden = !driver?.paused;
   $("resume").disabled = !latest?.connected;
-  $("stop").disabled = !latest?.connected || !driver?.busy;
+  $("stop").disabled = !currentStopRunId();
   $("speed").disabled = !latest?.connected;
 }
 
@@ -1032,6 +1047,8 @@ function renderConnection() {
 
 function staleObservation() {
   statusFresh = false;
+  clearTimeout(stopExpiryTimer);
+  stopExpiresAt = 0;
   if (latest) latest = { ...latest, connected: false };
   const driver = latest?.driver || {};
   renderPresentation(driver, false);
@@ -1252,6 +1269,7 @@ function subscribeLifecycle() {
 function refresh() {
   if (refreshPending) return refreshPending;
   refreshPending = (async () => {
+    const requestedAt = performance.now();
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), STATUS_TIMEOUT_MS);
     let snapshot;
@@ -1295,7 +1313,18 @@ function refresh() {
       const previous = latest;
       connectionIssue = null;
       try {
+        clearTimeout(stopExpiryTimer);
+        stopExpiresAt = requestedAt + STATUS_TIMEOUT_MS;
         render(snapshot);
+        if (currentStopRunId()) {
+          stopExpiryTimer = setTimeout(
+            () => {
+              stopExpiresAt = 0;
+              $("stop").disabled = true;
+            },
+            Math.max(0, stopExpiresAt - performance.now()),
+          );
+        }
         subscribeLifecycle();
       } catch {
         latest = previous;
@@ -1319,7 +1348,7 @@ function refresh() {
 
 $("check-connection").addEventListener("click", () => void refresh());
 
-for (const action of ["pause", "resume", "stop"])
+for (const action of ["pause", "resume"])
   $("" + action).addEventListener("click", async () => {
     try {
       await mutate("/control", { action });
@@ -1328,6 +1357,17 @@ for (const action of ["pause", "resume", "stop"])
       message(error.message, true);
     }
   });
+$("stop").addEventListener("click", async () => {
+  const runId = currentStopRunId();
+  if (!runId) return;
+  try {
+    await mutate("/control", { action: "stop", runId });
+  } catch (error) {
+    message(error.message, true);
+  } finally {
+    await refresh();
+  }
+});
 $("advance").addEventListener("click", async () => {
   const presentation = latest?.driver?.presentation;
   if (

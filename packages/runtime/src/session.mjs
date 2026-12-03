@@ -937,6 +937,17 @@ export async function createDriverSession({
       emit("resumed");
       return { ok: true, paused };
     },
+    stopRun(expectedRunId) {
+      if (!busy || expectedRunId !== runId)
+        return {
+          ok: false,
+          error_code: "run_not_active",
+          error: "The requested run is no longer active.",
+        };
+      // Check ownership and signal the same run without yielding to a replacement.
+      if (!stopping) api.stop();
+      return { ok: true };
+    },
     stop() {
       tickHold();
       stopping = true;

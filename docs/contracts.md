@@ -132,6 +132,26 @@ it does not replay an action or rewrite completed results/effect evidence. A lat
 successful read restores current observation using the same adapter/session.
 It does not establish that a previously submitted operation was reconciled.
 
+### Viewer Stop during observation loss
+
+The viewer's `GET /status` advertises `controls.stopRunId` when its browser is
+reachable, the named frontend matches and its session can interrupt the current
+busy run by ID. The value is `null` otherwise. A failed application observation
+can still identify a live run. The viewer enables Stop for up to three seconds
+from the start of that status request, checks freshness again on click, and
+disables Stop on status failure or viewer closure. Save and Resume retain their
+existing observation and availability checks in the viewer.
+
+A viewer submits `POST /control` with `{"action":"stop","runId":"<observed ID>"}`.
+The session compares the ID and signals that run synchronously. Success returns
+`{"ok":true,"runId":"<observed ID>"}` immediately. The completed report later
+records the terminal execution and any observed effect. Missing or malformed IDs
+receive HTTP 400. A settled or replaced run receives HTTP 409 with
+`run_not_active`. A custom session without the optional `stopRun(runId)`
+capability receives HTTP 409 with `stop_unavailable`. Repeated requests for
+the same active run signal it once. Session owners can still call `stop()`
+during shutdown.
+
 Native managed status separately reports
 `observation:{status,error?:{code,message}}`, where status is
 `available|failed|unreachable|not_running|starting`. Failure reasons use static,
