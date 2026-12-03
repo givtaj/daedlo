@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdir, mkdtemp, readFile, readdir, stat } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  stat,
+  writeFile,
+} from "node:fs/promises";
+import { createServer } from "node:net";
 import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import test from "node:test";
@@ -24,6 +32,99 @@ async function within(promise, ms, message) {
     clearTimeout(timer);
   }
 }
+
+test("SIGTERM to the CLI cancels the sample compiler during startup", async (t) => {
+  const artifacts = join(root, "artifacts");
+  await mkdir(artifacts, { recursive: true });
+  const bin = await mkdtemp(join(artifacts, "sample-save-cancel-"));
+  const server = createServer();
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  let compiler;
+  t.after(() => {
+    compiler?.destroy();
+    server.close();
+  });
+  // Cargo starts another process, just as a real build starts rustc. Hold
+  // that compiler after TERM until the test has inspected its build directory.
+  await writeFile(
+    join(bin, "cargo"),
+    `#!/usr/bin/env node
+import net from "node:net";
+import { spawn } from "node:child_process";
+if (process.argv[2] !== "rustc") {
+  spawn(process.execPath, [process.argv[1], "rustc", ...process.argv.slice(2)], {stdio: "ignore"});
+} else {
+const socket = net.connect(${server.address().port}, "127.0.0.1");
+process.once("SIGTERM", () => socket.write("SIGTERM\\n"));
+socket.once("connect", () => socket.write(process.argv[process.argv.indexOf("--target-dir") + 1] + "\\n"));
+socket.on("error", () => socket.destroy());
+socket.once("close", () => process.exit(1));
+}
+`,
+    { mode: 0o700 },
+  );
+  const connected = once(server, "connection").then(([socket]) => {
+    compiler = socket;
+    return socket;
+  });
+  const owner = spawn(
+    process.execPath,
+    [
+      "packages/runtime/src/cli.mjs",
+      "--project",
+      "examples/sample-save/project.mjs",
+    ],
+    {
+      cwd: root,
+      env: { ...process.env, PATH: bin + ":" + process.env.PATH },
+      stdio: ["ignore", "ignore", "inherit"],
+    },
+  );
+  const exited = once(owner, "close");
+  t.after(async () => {
+    compiler?.destroy();
+    if (owner.exitCode === null && owner.signalCode === null)
+      owner.kill("SIGTERM");
+    await within(exited, 12000, "Sample CLI failed to close");
+  });
+  const socket = await within(
+    connected,
+    15000,
+    "Sample failed to launch Cargo",
+  );
+  const lines = createInterface({ input: socket })[Symbol.asyncIterator]();
+  const { value: target } = await within(
+    lines.next(),
+    5000,
+    "Compiler failed to identify its build",
+  );
+  const build = dirname(target);
+  const evidence = dirname(build);
+  assert.equal(dirname(evidence), join(artifacts, "sample-save"));
+  owner.kill("SIGTERM");
+  assert.equal(
+    (
+      await within(
+        lines.next(),
+        5000,
+        "CLI cancellation never reached the running compiler",
+      )
+    ).value,
+    "SIGTERM",
+  );
+  assert.ok((await stat(build)).isDirectory());
+  socket.end();
+  assert.deepEqual(
+    await within(exited, 10000, "Cancelled sample failed to shut down"),
+    [0, null],
+  );
+  assert.deepEqual(
+    await readdir(evidence),
+    [],
+    "Cancellation must dispose of temporary build files without publishing run reports.",
+  );
+});
 
 test("npm sample:save leaves the verified result and guarded refusal inspectable after shutdown", async (t) => {
   const artifacts = join(root, "artifacts");

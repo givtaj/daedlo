@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { link, lstat, mkdir, mkdtemp, rm, unlink } from "node:fs/promises";
 import { join } from "node:path";
+import { text } from "node:stream/consumers";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { createDriverSession } from "../../packages/runtime/src/index.mjs";
 import { createStarterAdapter } from "../starter/adapter.mjs";
@@ -8,7 +12,7 @@ import { buildStarterModel } from "../starter/build-model.mjs";
 import { createStarterFixture } from "../starter/fixture.mjs";
 import { createReportArchive } from "../starter/report-archive.mjs";
 
-async function buildEngine(directory, resources) {
+async function buildEngine(directory, resources, signal) {
   const build = await mkdtemp(join(directory, ".build-"));
   const owned = await lstat(build);
   resources.own(build, {
@@ -24,7 +28,70 @@ async function buildEngine(directory, resources) {
     },
   });
   console.log("Building the disposable note model…");
-  return buildStarterModel({ output: build });
+  signal.throwIfAborted();
+  if (process.platform === "win32") return buildStarterModel({ output: build });
+  // Give this POSIX sample its own process group. Cargo can exit on TERM
+  // before rustc or its wrapper, which may still be writing to the target.
+  const tool = fileURLToPath(
+    new URL("../starter/build-model.mjs", import.meta.url),
+  );
+  const builder = spawn(process.execPath, [tool, "--output", build], {
+    detached: true,
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  function signalGroup(value) {
+    if (!builder.pid) return false;
+    try {
+      return process.kill(-builder.pid, value);
+    } catch (error) {
+      if (error.code === "ESRCH") return false;
+      // Darwin may report EPERM to a presence probe while the group is
+      // exiting. Keep its temporary files until the OS reports ESRCH.
+      if (value === 0 && error.code === "EPERM") return true;
+      throw Object.assign(error, { cleanupPending: true });
+    }
+  }
+  const stop = () => signalGroup("SIGTERM");
+  let cancelled = false;
+  let forced = false;
+  resources.own(builder, {
+    label: "starter compiler process group",
+    close: async () => {
+      if (!cancelled) return;
+      const start = performance.now();
+      while (signalGroup(0)) {
+        const elapsed = performance.now() - start;
+        if (elapsed > 5000) {
+          throw Object.assign(
+            Error("Starter compiler group has not finished."),
+            { cleanupPending: true },
+          );
+        }
+        if (!forced && elapsed > 2000) {
+          signalGroup("SIGKILL");
+          forced = true;
+        }
+        await delay(25);
+      }
+      cancelled = false;
+    },
+  });
+  signal.addEventListener("abort", stop, { once: true });
+  try {
+    const [[code], output] = await Promise.all([
+      once(builder, "close"),
+      text(builder.stdout),
+    ]);
+    signal.throwIfAborted();
+    if (code !== 0)
+      throw Error(
+        "The starter model build failed; see the compiler output above.",
+      );
+    return JSON.parse(output);
+  } finally {
+    cancelled = signal.aborted;
+    signal.removeEventListener("abort", stop);
+  }
 }
 
 async function runSample({ session, fixture, page, directory, signal }) {
@@ -123,7 +190,7 @@ export async function createProject({ resources }) {
       ownership: { browser: "owned", context: "owned", application: "owned" },
     },
     async createSession({ page, context, signal, ownSession }) {
-      const { enginePath } = await buildEngine(directory, resources);
+      const { enginePath } = await buildEngine(directory, resources, signal);
       signal.throwIfAborted();
       const adapter = createStarterAdapter(page);
       let session;
