@@ -116,6 +116,7 @@ jobs:
           npm run test:ninja:ui
           npm run test:starter:unit
           npm run test:starter
+          node tests/sample-save-browser.mjs
           node --test tests/managed-starter-*.test.mjs
           npm run test:managed-starter
           npm run test:evidence

@@ -75,11 +75,11 @@ node /absolute/path/to/starter/build-model.mjs \
 ```
 
 The builder copies the model into that output, rewrites only the shared crate path
-in the copy, and creates a separate Cargo lockfile/target tree. The example pins
-`daedlo-engine = 0.1.4-alpha.8`; an incompatible selected crate fails rather than
-silently upgrading. Preserve the generated lockfile, build log and selected
-release manifest for repeatable verification. No model lock or build output is
-written back into this starter directory.
+in the copy, and creates a separate Cargo lockfile/target tree. Use the exact
+`daedlo-engine` version in this starter’s [model/Cargo.toml](model/Cargo.toml).
+Cargo rejects a selected crate with a different version. Preserve the generated
+lockfile, build log and selected release manifest for repeatable verification.
+The generated model lockfile and build output stay in the selected output directory.
 
 Set these absolute paths and execute the **copied** `acceptance.mjs`:
 
