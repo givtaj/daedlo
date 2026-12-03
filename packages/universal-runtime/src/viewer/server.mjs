@@ -289,15 +289,23 @@ export async function createViewer({
       };
     }
     const frontend = frontendStatus(driver);
+    const browserConnected = !closed && !disconnected && !page.isClosed();
+    const frontendMatches =
+      frontend?.matchesTarget !== false && frontend?.matchesModel !== false;
     return {
       frontend,
       connected:
-        frontend?.matchesTarget !== false &&
-        frontend?.matchesModel !== false &&
-        !closed &&
-        !disconnected &&
-        !page.isClosed() &&
-        driver.connected !== false,
+        frontendMatches && browserConnected && driver.connected !== false,
+      controls: {
+        stopRunId:
+          browserConnected &&
+          frontendMatches &&
+          driver.busy === true &&
+          validId(driver.runId) &&
+          typeof session.stopRun === "function"
+            ? driver.runId
+            : null,
+      },
       frames,
       updatedAt,
       viewers: clients.size,
@@ -473,6 +481,32 @@ export async function createViewer({
               result.execution === "rejected" ||
               (!result.execution && result.ok === false);
             json(res, rejected ? 409 : 200, result);
+          } else if (body.action === "stop") {
+            if (
+              !validId(body.runId) ||
+              Object.keys(body).some(
+                (key) => !["action", "runId"].includes(key),
+              )
+            )
+              return json(res, 400, {
+                ok: false,
+                error: "Stop requires the current run ID.",
+              });
+            // The session compares and interrupts in one call. Observation may
+            // be unavailable and cannot authorize an interrupt of a later run.
+            if (typeof session.stopRun !== "function")
+              return json(res, 409, {
+                ok: false,
+                error_code: "stop_unavailable",
+                error: "Run-bound Stop is unavailable.",
+              });
+            if ((await session.stopRun(body.runId))?.ok !== true)
+              return json(res, 409, {
+                ok: false,
+                error_code: "run_not_active",
+                error: "The requested run is no longer active.",
+              });
+            json(res, 200, { ok: true, runId: body.runId });
           } else {
             if (
               Object.keys(body).some(
@@ -492,7 +526,7 @@ export async function createViewer({
               const result = await session.advancePresentation(body.value);
               if (!result.ok) return json(res, 409, result);
             } else if (
-              ["pause", "resume", "stop"].includes(body.action) &&
+              ["pause", "resume"].includes(body.action) &&
               body.value === undefined
             )
               await session[body.action]();

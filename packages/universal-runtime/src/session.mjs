@@ -1014,6 +1014,16 @@ export async function createDriverSession({
       emit("stop_requested");
       return { ok: true };
     },
+    stopRun(expectedRunId) {
+      if (!busy || runId !== expectedRunId)
+        return {
+          ok: false,
+          error_code: "run_not_active",
+          error: "The requested run is no longer active.",
+        };
+      if (!stopping) api.stop();
+      return { ok: true };
+    },
     setSpeed(value) {
       if (!Object.hasOwn(speeds, value))
         reject("invalid_speed", "Speed must be slow, normal or fast.");

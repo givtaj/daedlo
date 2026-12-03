@@ -27,6 +27,10 @@ let latest,
   streamFailed = false,
   awaitingStream = false,
   lastStreamRetry = 0;
+const stopStatusMaxAgeMs = 3000;
+let refreshSequence = 0;
+let stopDeadline = 0;
+let stopExpiryTimer;
 const commandViews = new Map(),
   recipeViews = new Map(),
   presentationViews = new Map(),
@@ -586,6 +590,18 @@ function buildDescriptor(descriptor) {
     $("recipes").append(node("p", "empty-state", "No authored recipes."));
 }
 
+function currentStopRunId() {
+  const id = latest?.controls?.stopRunId;
+  return performance.now() < stopDeadline &&
+    latest?.driver?.busy === true &&
+    typeof id === "string" &&
+    id.length > 0 &&
+    id.length <= 256 &&
+    id === latest.driver.runId
+    ? id
+    : null;
+}
+
 function updateAvailability() {
   const driver = latest?.driver;
   const blocked =
@@ -635,7 +651,7 @@ function updateAvailability() {
   $("pause").hidden = Boolean(driver?.paused);
   $("resume").hidden = !driver?.paused;
   $("resume").disabled = !latest?.connected;
-  $("stop").disabled = !latest?.connected || !driver?.busy;
+  $("stop").disabled = !currentStopRunId();
   $("speed").disabled = !latest?.connected;
 }
 
@@ -992,11 +1008,33 @@ function reconnectImage() {
 }
 
 async function refresh() {
+  const sequence = ++refreshSequence;
+  const deadline = performance.now() + stopStatusMaxAgeMs;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), stopStatusMaxAgeMs);
   try {
-    const response = await fetch("/status", { cache: "no-store" });
+    const response = await fetch("/status", {
+      cache: "no-store",
+      signal: controller.signal,
+    });
     if (!response.ok) throw Error("Viewer status unavailable");
-    render(await response.json());
+    const snapshot = await response.json();
+    if (sequence !== refreshSequence) return;
+    clearTimeout(stopExpiryTimer);
+    stopDeadline = deadline;
+    render(snapshot);
+    if (currentStopRunId())
+      stopExpiryTimer = setTimeout(
+        () => {
+          stopDeadline = 0;
+          updateAvailability();
+        },
+        Math.ceil(deadline - performance.now()),
+      );
   } catch {
+    if (sequence !== refreshSequence) return;
+    clearTimeout(stopExpiryTimer);
+    stopDeadline = 0;
     if (latest) latest = { ...latest, connected: false };
     $("connection").textContent = "Disconnected";
     $("connection").classList.remove("connected");
@@ -1014,10 +1052,12 @@ async function refresh() {
       $("active-outcome-label").textContent =
         "Connection unavailable; final application outcome unknown";
     updateAvailability();
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
-for (const action of ["pause", "resume", "stop"])
+for (const action of ["pause", "resume"])
   $("" + action).addEventListener("click", async () => {
     try {
       await mutate("/control", { action });
@@ -1026,6 +1066,17 @@ for (const action of ["pause", "resume", "stop"])
       message(error.message, true);
     }
   });
+$("stop").addEventListener("click", async () => {
+  const runId = currentStopRunId();
+  if (!runId) return;
+  try {
+    await mutate("/control", { action: "stop", runId });
+  } catch (error) {
+    message(error.message, true);
+  } finally {
+    await refresh();
+  }
+});
 $("advance").addEventListener("click", async () => {
   const presentation = latest?.driver?.presentation;
   if (

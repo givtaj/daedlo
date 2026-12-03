@@ -1,5 +1,50 @@
 # Verification record
 
+## Universal recorder run-bound Stop · 2026-12-03
+
+On recorder commit `07bc992`, Chromium kept Stop disabled
+when a fresh viewer status identified an active run but the adapter could no
+longer observe the application. The same source accepted an HTTP Stop without
+a run ID. During development, a held observation also delayed acknowledgement
+of a Stop that had already reached the session.
+
+The revised recorder sends the active run ID with Stop. The session compares it
+at dispatch and acknowledges an accepted request immediately. A later run
+refuses the old ID with HTTP 409. Repeating the request during the same run
+produces one Stop event. Before the first status, after transport failure or
+browser closure, and three seconds after the last eligible poll began, the
+viewer disables Stop. A bounded status request permits recovery on a fresh
+poll while an earlier request is still withheld.
+
+Seven Chromium cases passed through the source `daedlo-universal-runtime` CLI
+on macOS ARM64 with Node 24.22.2 and Playwright 1.65.0. They covered connected
+Stop, ordinary Pause/Resume, observation loss before and after a save, transport
+loss and recovery, a stalled poll, and a delayed Stop arriving during a
+replacement run. Stopping before dispatch left zero rows. Stopping after
+dispatch retained one independently read row. The delayed request returned
+409 and the two deliberate saves produced two rows. Each case compared the
+result with the CLI shutdown report and checked owned-resource cleanup.
+
+Two recorder HTTP/session checks and one browser timing check also passed. The
+latter held a status request indefinitely, verified that a stale click sent
+zero controls, and restored Stop through a fresh poll. A TypeScript check
+confirmed that concrete sessions expose `stopRun(id)` and custom session
+facades can omit the capability.
+
+These checks run from the repository root with its locked test dependencies
+and Chromium available.
+
+```sh
+node --test tests/universal-stop-run.test.mjs tests/universal-stop-run-browser.test.mjs
+CLI_TEST_BINARY="$PWD/packages/universal-runtime/src/cli.mjs" \
+  node --test packages/runtime/tests/cli-stop-browser.mjs
+```
+
+The CLI checks used a disposable application, an independent row readback and
+the repository's protocol fixture. Packaged installation, workspace-shell
+managed launch and customer acceptance remain separate checks. Public Universal
+alpha.7 retains its published recording runtime alpha.6.
+
 ## Universal alpha.7 npm shortcut — 2026-11-28
 
 Fresh macOS ARM64 installations of the alpha.7 workspace on Node 22.23.4 and
