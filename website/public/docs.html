@@ -37,6 +37,7 @@
         <nav class="docs-contents" aria-label="On this page">
           <h2>On this page</h2>
           <a href="#first-example">Read a result</a>
+          <a href="#sample-save">Run a sample save</a>
           <a href="#setup">Set up a flow</a>
           <a href="#troubleshooting">Troubleshoot a run</a>
         </nav>
@@ -53,7 +54,27 @@
             <h3>What should happen when a save is invalid?</h3>
             <p>In the 11 October 2026 Architecture Studio recording, an empty model name made Save and Reload unavailable. The workspace received zero PUT requests and its revision stayed unchanged. This check measured validation in the editor before a request reached the server.</p>
             <p><a href="/demo.html#architecture-recording">Inspect the editor recording</a> · <a href="/demo-evidence.json">Read its negative case</a></p>
-            <p class="docs-next"><a href="#setup">Set up this kind of check in your project →</a></p>
+            <p class="docs-next"><a href="#sample-save">Run a sample save</a> or <a href="#setup">set up a flow in your own project</a>.</p>
+          </section>
+          <section id="sample-save" aria-labelledby="sample-save-title">
+            <h2 id="sample-save-title">Run a sample save</h2>
+            <p>Try Daedlo with a disposable note editor on your computer. One command saves a note, tries to save again over an unsaved draft, and starts a local viewer. You can inspect both reports before connecting your own app.</p>
+            <h3>Start the sample</h3>
+            <p>On macOS or Linux, have Node.js 24.22.2, npm 11.21.2, rustup and a native linker installed (Xcode Command Line Tools on macOS). The source pins Rust 1.96.0 and includes the matching note model and engine. Allow network access for the first dependency, toolchain and Chromium downloads. The sample runs locally without Codex, an account or Docker.</p>
+            <p><a href="https://github.com/givtaj/daedlo/archive/6fb9fecea563058298417d3f0c16754b5376e57d.zip">Download the sample source (ZIP)</a>. Extract it, open a terminal in the folder containing <code>package.json</code>, and run these commands in order.</p>
+            <pre><code>npm ci
+npx playwright install chromium
+npm run sample:save</code></pre>
+            <p>Open the <code>Daedlo monitor:</code> URL printed in your terminal. The final result should say <strong>Rejected</strong>. Look for <code>Pending draft</code> in the editor. Keep the terminal open while you inspect it.</p>
+            <h3>Read the two reports</h3>
+            <dl class="docs-evidence">
+              <div><dt>Saved</dt><dd>Open the printed <code>saved.json</code>. Under <code>lastResult</code>, look for execution <code>completed</code>, outcome <code>success</code> and effect <code>saved</code>. The starter reads back one matching note from its API.</dd></div>
+              <div><dt>Rejected</dt><dd>Open the printed <code>rejected.json</code>. Execution is <code>rejected</code>, the error is <code>recipe_disabled</code> and the effect is <code>not_attempted</code>. The second attempt protected the unsaved draft. The API still has exactly one note.</dd></div>
+            </dl>
+            <p>Press Ctrl+C in the terminal to close the viewer and dispose of the notes. Both JSON files stay in the printed <code>artifacts/sample-save/run-…</code> directory under the extracted source. Running the command again creates a fresh editor and a new report directory.</p>
+            <h3>No viewer URL?</h3>
+            <p>On the first run, wait for the Rust build and the two checks to finish. If the command exits, read the first error in the terminal. For a missing Chromium executable, run <code>npx playwright install chromium</code> in the extracted folder. If Linux reports missing browser libraries, use <code>npx playwright install --with-deps chromium</code> (system packages may require administrator access). For a Rust or linker error, check <code>rustup show active-toolchain</code> there and your native build tools. After correcting the error, run <code>npm run sample:save</code> again.</p>
+            <p class="docs-next"><a href="#setup">Set up a flow in your own project →</a></p>
           </section>
           <section id="setup" aria-labelledby="setup-title">
             <h2 id="setup-title">Set up one flow</h2>

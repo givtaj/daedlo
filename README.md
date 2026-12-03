@@ -13,6 +13,11 @@ with zero new writes. [Inspect the recorded save](https://daedlo.com/demo.html#r
 
 <a id="the-first-alpha-journey"></a>
 
+**Run a sample save.** From this source tree, run `npm run sample:save` after
+[setting up the source tools](CONTRIBUTING.md#set-up-a-source-checkout).
+The disposable note editor saves one note, protects a pending draft, and prints
+a local viewer URL and both report paths. [Sample walkthrough](https://daedlo.com/docs#sample-save).
+
 ## Verify your first flow
 
 Open your application repository in Codex on macOS arm64. Choose one existing
