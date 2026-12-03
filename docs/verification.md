@@ -1,5 +1,39 @@
 # Verification record
 
+## Runtime Foundations milestone 1 · local source · 2026-12-03
+
+The basic runtime and browser checks started from main `cfd7811`. Eight
+assertions failed on the original source with a held `endRun`. The first run
+exposed `ok:true` while its completed report was absent. On a second run the
+live result switched from the prior run ID to the pending one. Chromium
+reproduced the missing prior result after a viewer reload.
+
+On the corrected source, all 126 focused lifecycle, reporting, control and
+viewer checks passed on macOS ARM64 with Node 22.20.0 and 24.22.2.
+The cases included successful and rejected cleanup, a preserved saved effect,
+Pause/Resume and Pause/Stop during a held hook, and a resource snapshot that
+reads the session during report capture. Both the return value and the
+retained report identified the same finished run. Cleanup failure produced
+one terminal event and one sanitized cleanup marker. Syntax, public types
+and formatting passed.
+
+Six focused Playwright 1.65.0 Chromium checks passed on Node 24.22.2. The
+two-save fixture showed the first run's ID and saved result while the second
+was finalizing. When cleanup rejected, the second run reported its saved
+effect and incomplete cleanup, with two writes total and zero command replays.
+In the timed presentation, the earlier panel said “Executing stage” after
+the action had finished. It now showed “Finalizing” and “Waiting for run
+cleanup” while the original hook was held. Advance was disabled. The fixture
+recorded one write, one cleanup and a clean close. Desktop and 390 px views
+were inspected. All eight independent notebook browser scenarios also passed
+with the cached notebook engine `d70b7679333de0e55983ed9f08b9b879c53571919d83658b409b8b33203f79c9`.
+
+The optional Universal recorder has a separate local candidate based on its
+published workspace tag `dddcecc`. Its focused source and Chromium evidence
+belongs to that candidate. These results cover local source. Frozen-package,
+customer canary and Fargate acceptance have separate gates in the
+[release plan](plan.md#runtime-foundations--december-2026).
+
 ## Disposable note sample for first-time readers · 2026-12-03
 
 Before implementation the stock starter produced a connected viewer in the Ready

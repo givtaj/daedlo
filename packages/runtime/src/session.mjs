@@ -523,35 +523,40 @@ export async function createDriverSession({
     holdTick = performance.now();
     // Observe throughout a hold, even when presenter-paused. Never adopt a new
     // revision merely because the viewer or an external actor changed the app.
-    while (true) {
-      await checkHeldState(result.revision, result.session);
-      execution = paused ? "paused" : "running";
-      tickHold();
-      if (
-        !paused &&
-        (advanceRequested ||
-          (!presentation.manual && presentation.remainingMs <= 0))
-      ) {
+    try {
+      while (true) {
         await checkHeldState(result.revision, result.session);
-        // Pause can arrive while this last observation is pending.
-        if (!paused) break;
+        execution = paused ? "paused" : "running";
+        tickHold();
+        if (
+          !paused &&
+          (advanceRequested ||
+            (!presentation.manual && presentation.remainingMs <= 0))
+        ) {
+          await checkHeldState(result.revision, result.session);
+          // Pause can arrive while this last observation is pending.
+          if (!paused) break;
+        }
+        await new Promise((resolve) => {
+          const done = () => {
+            clearTimeout(timer);
+            waiters.delete(done);
+            resolve();
+          };
+          const timer = setTimeout(done, 100);
+          waiters.add(done);
+        });
       }
-      await new Promise((resolve) => {
-        const done = () => {
-          clearTimeout(timer);
-          waiters.delete(done);
-          resolve();
-        };
-        const timer = setTimeout(done, 100);
-        waiters.add(done);
+      presentation.remainingMs = 0;
+      emit("presentation_advanced", {
+        presentationId: presentation.id,
+        stage: presentation.stage,
       });
+    } finally {
+      tickHold();
+      holdTick = null;
+      presentation.phase = "executing";
     }
-    presentation.remainingMs = 0;
-    holdTick = null;
-    emit("presentation_advanced", {
-      presentationId: presentation.id,
-      stage: presentation.stage,
-    });
   }
   function tickHold() {
     if (holdTick === null) return;
@@ -664,7 +669,8 @@ export async function createDriverSession({
     const runInfo = { runId, command: id, recipe };
     active = (async () => {
       let attempted = false,
-        effect;
+        effect,
+        result;
       try {
         if (adapter.beginRun)
           await adapter.beginRun({ runId, command: id, recipe });
@@ -714,10 +720,7 @@ export async function createDriverSession({
             // its active run until Resume or Stop decides whether it can finish.
             await boundary();
             outcome = result.outcome;
-            if (outcome.kind !== "success") {
-              finishPresentation("halted", outcome.label);
-              break;
-            }
+            if (outcome.kind !== "success") break;
             progress.step = index + 1;
             expected = result.revision;
             if (profile) await holdStage(result);
@@ -742,12 +745,11 @@ export async function createDriverSession({
           outcome = result.outcome;
           progress.step = 1;
           if (profile && outcome.kind === "success") await holdStage(result);
-          else if (profile) finishPresentation("halted", outcome.label);
         }
         effect = await effectReport(attempted, runInfo);
         // An awaited boundary can itself yield to Pause or Stop. Recheck each
-        // return before publishing; no asynchronous work may separate these
-        // final control checks from the result and per-run cleanup decision.
+        // return before fixing the execution result. Controls during endRun
+        // can signal the hook but cannot undo the verified action.
         if (recipe) {
           do {
             await boundary();
@@ -755,27 +757,26 @@ export async function createDriverSession({
         }
         if (stopping || closed)
           reject("stopped", "Stopped after the current action was verified.");
-        if (profile && presentation.status === "running")
-          finishPresentation("completed");
-        execution = paused ? "paused" : "completed";
-        lastResult = {
+        result = {
           ok: true,
           execution: "completed",
           runId,
           outcome,
           effect,
         };
-        emit("run_completed", { outcome: outcome.kind });
       } catch (error) {
         // Retain evidence already collected on the success path; never rerun
         // the hook merely because Stop won the final publication decision.
         effect ??= await effectReport(attempted, runInfo);
         const interrupted = stopping || closed || error?.code === "stopped";
         const failure = publicError(error);
-        execution = interrupted ? "stopped" : attempted ? "failed" : "rejected";
-        lastResult = {
+        result = {
           ok: false,
-          execution,
+          execution: interrupted
+            ? "stopped"
+            : attempted
+              ? "failed"
+              : "rejected",
           runId,
           ...(interrupted
             ? {
@@ -788,12 +789,6 @@ export async function createDriverSession({
             : failure),
           effect,
         };
-        if (profile)
-          finishPresentation(
-            execution === "stopped" ? "stopped" : "halted",
-            lastResult.error,
-          );
-        emit("run_finished", { execution, error_code: lastResult.error_code });
       } finally {
         try {
           // Release only owned transient fixture resources. Stop must not leave
@@ -803,24 +798,44 @@ export async function createDriverSession({
               adapter.endRun(context),
             );
         } catch {
-          lastResult.ok = false;
-          lastResult.cleanupFailed = true;
-          lastResult.cleanupError = {
+          result.ok = false;
+          result.cleanupFailed = true;
+          result.cleanupError = {
             error_code: "cleanup_incomplete",
             error: "Owned transient cleanup is incomplete.",
           };
-          emit("cleanup_failed", { error_code: "cleanup_incomplete" });
         }
+        // A supplied scope can read the session while capturing resources.
+        const runResources = structuredClone(resources?.snapshot?.() ?? []);
+        // Publish the terminal events, result and detached report together.
+        // Until this synchronous section the previous result owns lastResult.
         if (profile) {
-          if (lastResult.cleanupFailed)
-            finishPresentation("halted", lastResult.cleanupError.error);
-          lastResult.presentation = structuredClone(presentation);
+          if (result.cleanupFailed)
+            finishPresentation("halted", result.cleanupError.error);
+          else if (result.execution === "stopped")
+            finishPresentation("stopped", result.error);
+          else if (result.outcome?.kind === "success")
+            finishPresentation("completed");
+          else
+            finishPresentation("halted", result.error ?? result.outcome?.label);
+          result.presentation = structuredClone(presentation);
           paused = false;
         }
-        lastResult.command = command;
-        lastResult.recipe = recipe;
-        lastResult.startedAt = startedAt;
-        lastResult.finishedAt = new Date().toISOString();
+        if (result.ok) emit("run_completed", { outcome: result.outcome.kind });
+        else
+          emit("run_finished", {
+            execution: result.execution,
+            error_code: result.error_code ?? result.cleanupError?.error_code,
+          });
+        if (result.cleanupFailed)
+          emit("cleanup_failed", {
+            error_code: result.cleanupError.error_code,
+          });
+        execution = paused ? "paused" : result.execution;
+        result.command = command;
+        result.recipe = recipe;
+        result.startedAt = startedAt;
+        result.finishedAt = new Date().toISOString();
         const runEvents = events.filter(
           (event) => event.runId === runId && event.sequence >= firstEvent,
         );
@@ -830,7 +845,7 @@ export async function createDriverSession({
             format: "browser-driver-report/1",
             identity: runIdentity,
             runId,
-            lastResult,
+            lastResult: result,
             events: runEvents,
             eventRange: {
               first: firstEvent,
@@ -838,11 +853,12 @@ export async function createDriverSession({
               retainedFirst: runEvents[0].sequence,
               truncated: runEvents[0].sequence > firstEvent,
             },
-            resources: resources?.snapshot?.() ?? [],
+            resources: runResources,
           }),
         );
         if (completedRuns.size > 16)
           completedRuns.delete(completedRuns.keys().next().value);
+        lastResult = result;
         busy = false;
         activeRun = null;
         active = null;
@@ -915,8 +931,8 @@ export async function createDriverSession({
     resume() {
       tickHold();
       paused = false;
-      if (!busy && execution === "paused")
-        execution = lastResult?.execution ?? "idle";
+      if (execution === "paused")
+        execution = busy ? "running" : (lastResult?.execution ?? "idle");
       wake();
       emit("resumed");
       return { ok: true, paused };
@@ -928,7 +944,7 @@ export async function createDriverSession({
       finalizationController?.abort();
       paused = false;
       wake();
-      if (!busy) execution = "stopped";
+      execution = busy ? "running" : "stopped";
       emit("stop_requested");
       return { ok: true };
     },

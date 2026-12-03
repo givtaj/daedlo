@@ -272,6 +272,15 @@ once; throwing effect evidence remains uncertain and throwing `endRun` retains
 the existing cleanup-failure result. Stop during effect evidence retains collected
 evidence with stopped execution. Stop during `endRun` does not rewrite the
 already observed application result; cleanup must finish before publication.
+Throughout cleanup, `snapshot().lastResult` and `report().lastResult` identify
+the preceding completed run, or are null on the first run. The active run ID
+and finalization phase identify the pending work. Once cleanup settles, the
+runtime publishes the new result, its finish time, terminal event and detached
+by-ID report together. A verified execution whose cleanup rejects keeps its
+outcome and effect, emits `run_finished` with `cleanup_incomplete`, and records
+`cleanup_failed`. A presentation's final status follows the same boundary.
+Pause and Resume during cleanup affect session controls. A pause still in
+effect after an ordinary command gates the next command until Resume.
 Completed reports remain immutable. Bounded public `finalization_pending`,
 `finalization_stalled` and `finalization_settled` events identify only the phase.
 

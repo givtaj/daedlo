@@ -1,5 +1,30 @@
 # Implementation plan
 
+## Runtime Foundations · December 2026
+
+The proposed Universal release follows one saved run from execution to reopened
+history. Milestone 1 covers terminal publication after cleanup. The remaining
+milestones cover Stop during observation loss, the existing sample save in a
+target-scoped journal, and isolated canary and exact-package acceptance.
+The [verification record](verification.md) identifies which source checks have run.
+
+### Later acceptance gate for a Fargate runner
+
+Before claiming Fargate support, record the intended Linux task definition's
+`runtimePlatform.cpuArchitecture` and the matching runner image digest and
+platform (`X86_64` / `linux/amd64` or `ARM64` / `linux/arm64`). Selection of
+the actual target architecture is pending. Local and hosted Compose checks have
+their own platform evidence.
+
+In a separately authorized environment, run the exact candidate in a disposable
+Fargate task against a Swagger fixture hosted in a separate task. Exercise an
+agreed, allowlisted write and its refusal case. Independently read the fixture
+back to verify one stored record and zero additional writes from the refusal.
+Preserve the run IDs, completed reports, readbacks and package/image identities
+outside the runner's ephemeral storage. Verify the reports can be reopened
+after the runner exits, record a clean exit and check that the target task
+remains usable. This gate awaits execution.
+
 ## Explicit native recovery and model migration — 2026-11-10
 
 The local candidate adds reviewed abandonment of an idle, independently safe

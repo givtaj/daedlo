@@ -140,7 +140,9 @@ for (const recipe of [false, true]) {
       expected,
       "The active flow remains identifiable until cleanup has completed",
     );
-    assert.equal(finalizing.lastResult.runId, beginning.runId);
+    assert.equal(finalizing.lastResult, null);
+    assert.equal(finalizing.execution, "running");
+    assert.equal(f.driver.report({ runId: beginning.runId }), null);
     f.end.release();
     const result = await run;
     assert.equal(result.execution, "completed");
@@ -168,10 +170,17 @@ for (const recipe of [false, true]) {
     );
     f.begin.release();
     await f.end.entered;
-    assert.deepEqual((await f.driver.snapshot()).activeRun, {
+    const pending = await f.driver.snapshot();
+    assert.deepEqual(pending.activeRun, {
       command: null,
       recipe,
     });
+    assert.equal(pending.lastResult, null);
+    assert.equal(pending.execution, "running");
+    assert.equal(
+      f.driver.report().events.some((e) => e.type === "run_finished"),
+      false,
+    );
     f.end.release();
     assert.equal((await run).execution, "rejected");
     assert.equal((await f.driver.snapshot()).activeRun, null);
