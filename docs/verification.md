@@ -28,10 +28,15 @@ recorded one write, one cleanup and a clean close. Desktop and 390 px views
 were inspected. All eight independent notebook browser scenarios also passed
 with the cached notebook engine `d70b7679333de0e55983ed9f08b9b879c53571919d83658b409b8b33203f79c9`.
 
-The optional Universal recorder has a separate local candidate based on its
-published workspace tag `dddcecc`. Its focused source and Chromium evidence
-belongs to that candidate. These results cover local source. Frozen-package,
-customer canary and Fargate acceptance have separate gates in the
+Basic implementation `6762efc` and Universal recorder head `07bc992` are
+separate local candidates. On Universal's published base `dddcecc`, three
+held-cleanup cases initially observed `execution:"completed"` while the hook
+was still running. On the candidate, all five recorder-specific regressions,
+85 shared source checks and five Chromium checks passed on Node 24.22.2.
+The recorder-specific cases exercised one journal intent per guarded save and
+confirmed that an incomplete adapter error still permitted a subsequent run.
+This checkpoint covers local source. Frozen-package, customer canary and
+Fargate acceptance have separate gates in the
 [release plan](plan.md#runtime-foundations--december-2026).
 
 ## Disposable note sample for first-time readers · 2026-12-03
