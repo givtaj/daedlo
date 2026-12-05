@@ -119,6 +119,7 @@ export async function createViewer({
     screencastStopped = false,
     detached = false;
 
+  let pendingStatusReads = 0;
   const json = (res, code, data) => {
     if (res.destroyed || res.writableEnded) return;
     res.writeHead(code, { "Content-Type": "application/json; charset=utf-8" });
@@ -387,7 +388,20 @@ export async function createViewer({
           res.writeHead(200, { "Content-Type": asset.type });
           res.end(asset.body);
         } else if (req.method === "GET" && path === "/status") {
-          json(res, 200, await status());
+          if (
+            req.headers["x-daedlo-status-probe"] === "1" &&
+            pendingStatusReads >= 2
+          ) {
+            res.writeHead(204);
+            return res.end();
+          }
+          pendingStatusReads++;
+          try {
+            json(res, 200, await status());
+          } finally {
+            // A disconnected client does not cancel its adapter observation.
+            pendingStatusReads--;
+          }
         } else if (req.method === "GET" && path === "/stream") {
           if (disconnected || closed)
             return json(res, 409, { ok: false, error: "Browser disconnected" });

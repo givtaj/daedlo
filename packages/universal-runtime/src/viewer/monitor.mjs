@@ -29,6 +29,8 @@ let latest,
   lastStreamRetry = 0;
 const stopStatusMaxAgeMs = 3000;
 let refreshSequence = 0;
+let lastAppliedRefresh = 0;
+const pendingStatusReads = new Set();
 let stopDeadline = 0;
 let stopExpiryTimer;
 const commandViews = new Map(),
@@ -1007,19 +1009,47 @@ function reconnectImage() {
   $("browser-image").src = `/stream?reconnect=${lastStreamRetry}`;
 }
 
+function acceptStatusRead(read) {
+  if (read.controller.signal.aborted || read.sequence < lastAppliedRefresh)
+    return false;
+  lastAppliedRefresh = read.sequence;
+  for (const other of pendingStatusReads) {
+    if (other.sequence < read.sequence) other.controller.abort();
+  }
+  return true;
+}
+
 async function refresh() {
-  const sequence = ++refreshSequence;
-  const deadline = performance.now() + stopStatusMaxAgeMs;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), stopStatusMaxAgeMs);
+  const started = performance.now();
+  const deadline = started + stopStatusMaxAgeMs;
+  const [original, previousProbe] = pendingStatusReads;
+  if (previousProbe) {
+    // Keep the original read. Give successive probes longer to answer even
+    // when the server defers one while an abandoned observation settles.
+    original.probeWindow *= 2;
+    previousProbe.controller.abort();
+    pendingStatusReads.delete(previousProbe);
+  }
+  const read = {
+    sequence: ++refreshSequence,
+    controller: new AbortController(),
+    probeWindow: stopStatusMaxAgeMs,
+    retryAt: started + (original?.probeWindow ?? stopStatusMaxAgeMs),
+  };
+  pendingStatusReads.add(read);
   try {
     const response = await fetch("/status", {
       cache: "no-store",
-      signal: controller.signal,
+      signal: read.controller.signal,
+      ...(original && { headers: { "X-Daedlo-Status-Probe": "1" } }),
     });
+    if (original && response.status === 204) {
+      original.retryAt = performance.now() + stopStatusMaxAgeMs;
+      return;
+    }
     if (!response.ok) throw Error("Viewer status unavailable");
     const snapshot = await response.json();
-    if (sequence !== refreshSequence) return;
+    if (!acceptStatusRead(read)) return;
     clearTimeout(stopExpiryTimer);
     stopDeadline = deadline;
     render(snapshot);
@@ -1032,7 +1062,7 @@ async function refresh() {
         Math.ceil(deadline - performance.now()),
       );
   } catch {
-    if (sequence !== refreshSequence) return;
+    if (!acceptStatusRead(read)) return;
     clearTimeout(stopExpiryTimer);
     stopDeadline = 0;
     if (latest) latest = { ...latest, connected: false };
@@ -1053,7 +1083,7 @@ async function refresh() {
         "Connection unavailable; final application outcome unknown";
     updateAvailability();
   } finally {
-    clearTimeout(timeout);
+    pendingStatusReads.delete(read);
   }
 }
 
@@ -1120,8 +1150,11 @@ $("browser-image").addEventListener("load", () => {
   awaitingStream = false;
   renderImage();
 });
-async function poll() {
-  await refresh();
+function poll() {
+  // Expiry revokes Stop independently of ordinary observation. A missing
+  // response can be recovered without discarding a healthy slow response.
+  const newest = Array.from(pendingStatusReads).at(-1);
+  if (!newest || performance.now() >= newest.retryAt) void refresh();
   setTimeout(poll, 500);
 }
 void poll();

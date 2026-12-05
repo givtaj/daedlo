@@ -27,6 +27,7 @@ async function viewerFixture(t, session) {
   });
   t.after(() => viewer.close());
   return {
+    url: viewer.url,
     status: async () => (await fetch(viewer.url + "/status")).json(),
     stop: (body) =>
       fetch(viewer.url + "/control", {
@@ -37,6 +38,59 @@ async function viewerFixture(t, session) {
     disconnect: () => cdp.emit("Disconnected"),
   };
 }
+
+test("recovery probes leave two outstanding status observations alone, including abandoned reads", async (t) => {
+  const held = Array.from({ length: 2 }, () => ({
+    entered: Promise.withResolvers(),
+    release: Promise.withResolvers(),
+  }));
+  let observations = 0;
+  const viewer = await viewerFixture(t, {
+    async snapshot() {
+      const current = held[observations++];
+      if (current) {
+        current.entered.resolve();
+        await current.release.promise;
+      }
+      return { connected: true };
+    },
+  });
+  const endpoint = viewer.url + "/status";
+  const headers = { "X-Daedlo-Status-Probe": "1" };
+  const controller = new AbortController();
+  const ordinary = fetch(endpoint);
+  try {
+    await held[0].entered.promise;
+    const recovery = fetch(endpoint, { headers, signal: controller.signal });
+    await held[1].entered.promise;
+    controller.abort();
+    await assert.rejects(recovery, { name: "AbortError" });
+
+    const deferred = await fetch(endpoint, { headers });
+    assert.equal(
+      deferred.status,
+      204,
+      "The probe must not start a third observation",
+    );
+    assert.equal(await deferred.text(), "");
+    assert.equal(observations, 2);
+    assert.equal(
+      (await viewer.status()).connected,
+      true,
+      "Ordinary reads keep their existing contract",
+    );
+
+    held[0].release.reject(Error("Observation unavailable"));
+    assert.equal((await (await ordinary).json()).connected, false);
+    const resumed = await fetch(endpoint, { headers });
+    assert.equal(resumed.status, 200);
+    assert.equal((await resumed.json()).connected, true);
+    assert.equal(observations, 4);
+  } finally {
+    for (const observation of held) observation.release.resolve();
+    await ordinary;
+  }
+});
 
 test("the recorder viewer stops only the observed run when application observation is unavailable", async (t) => {
   let entered = Promise.withResolvers();
