@@ -41,14 +41,17 @@ const speeds = {
   normal: { move: 8, key: 22, wait: 65 },
   fast: { move: 1, key: 0, wait: 0 },
 };
-const publicError = (error) =>
-  error instanceof DriverError
-    ? { error_code: error.code, error: error.message }
-    : {
-        error_code: "adapter_error",
-        error:
-          "Application adapter failed. Inspect its private local diagnostics.",
-      };
+function publicError(error) {
+  if (error instanceof DriverError)
+    return {
+      ...(error.code !== undefined ? { error_code: error.code } : {}),
+      ...(error.message !== undefined ? { error: error.message } : {}),
+    };
+  return {
+    error_code: "adapter_error",
+    error: "Application adapter failed. Inspect its private local diagnostics.",
+  };
+}
 
 export async function createDriverSession({
   page,
@@ -894,12 +897,14 @@ export async function createDriverSession({
         };
         if (runResult.ok)
           emit("run_completed", { outcome: runResult.outcome.kind });
-        else
+        else {
+          const errorCode =
+            runResult.error_code ?? runResult.cleanupError?.error_code;
           emit("run_finished", {
             execution: runResult.execution,
-            error_code:
-              runResult.error_code ?? runResult.cleanupError?.error_code,
+            ...(errorCode !== undefined ? { error_code: errorCode } : {}),
           });
+        }
         if (runResult.cleanupFailed)
           emit("cleanup_failed", { error_code: "cleanup_incomplete" });
         const runEvents = events.filter(

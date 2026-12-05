@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
+import { mkdtemp, realpath, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import {
+  initializeWorkspace,
+  openWorkspace,
+} from "../packages/universal/vendor/tools/lib/workspace.mjs";
+import {
+  openRunJournal,
+  readRunJournal,
+} from "../packages/universal/vendor/tools/lib/run-journal.mjs";
 import { DriverError } from "../packages/universal-runtime/src/errors.mjs";
 import { createDriverSession } from "../packages/universal-runtime/src/session.mjs";
 
@@ -17,9 +28,44 @@ for (const missing of ["code", "presentation message"]) {
       failure.code = "fixture_refusal";
       failure.message = undefined;
     }
+    const directory = await realpath(
+      await mkdtemp(join(tmpdir(), "recorder-error-")),
+    );
+    const config = {
+      schemaVersion: 2,
+      workspace: {
+        id: "fixture",
+        root: join(directory, "workspace"),
+        journal: 1,
+      },
+      store: join(directory, "store"),
+      registration: {
+        projectId: "recorder",
+        sourceRoot: join(directory, "source"),
+      },
+    };
+    let writer, session;
+    t.after(async () => {
+      await session?.close();
+      await writer?.close();
+      await rm(directory, { recursive: true, force: true });
+    });
+    writer = await openRunJournal({
+      workspace: await initializeWorkspace(config),
+      installation: {
+        id: "recorder",
+        version: "1",
+        model: { id: "test", version: "1" },
+        sourceSha256: "a".repeat(64),
+      },
+    });
     let attempts = 0;
-    const session = await createDriverSession({
+    session = await createDriverSession({
       enginePath,
+      runJournal: {
+        startRun: (run) => writer.begin(run),
+        beforeEffect: (intent) => writer.beforeEffect(intent),
+      },
       page: { isClosed: () => false },
       presentations: [
         {
@@ -42,7 +88,6 @@ for (const missing of ["code", "presentation message"]) {
         },
       },
     });
-    t.after(() => session.close());
     const revision = (await session.snapshot()).revision;
     const result =
       missing === "code"
@@ -51,6 +96,7 @@ for (const missing of ["code", "presentation message"]) {
     assert.equal(result.ok, false);
     assert.equal(result.execution, "rejected");
     assert.equal(result.error_code, failure.code);
+    assert.equal(result.error, failure.message);
     assert.equal(result.effect.status, "not_attempted");
     if (missing === "presentation message")
       assert.equal(result.presentation.status, "halted");
@@ -61,8 +107,20 @@ for (const missing of ["code", "presentation message"]) {
       ["run_finished"],
     );
     assert.equal((await session.snapshot()).busy, false);
+    await writer.finish({ runId: result.runId, report });
     const next = await session.execute("edit", { text: "next" }, revision);
     assert.equal(next.ok, true);
+    await writer.finish({
+      runId: next.runId,
+      report: session.report({ runId: next.runId }),
+    });
+    await writer.close();
+    const reopened = await readRunJournal({
+      workspace: await openWorkspace(config),
+      runId: result.runId,
+    });
+    assert.equal(reopened.historyComplete, true);
+    assert.deepEqual(reopened.report, report);
   });
 }
 
