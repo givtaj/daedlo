@@ -1,5 +1,42 @@
 # Verification record
 
+## Universal recorder slow status and exact journal reopening · 2026-12-05
+
+The local candidate at `206ba28f38bd762a235ac29969c0ae09a6bf2708`
+includes the report fix at `537bd67`. Both review findings reproduced on
+`6949255`. Checks used Node 24.22.2 and cached Playwright 1.65.0 on macOS ARM64.
+
+- **Save and Stop.** With valid viewer status replies taking 3.4 seconds,
+  Chromium showed Connected and dispatched one Save on both alpha.7 and the
+  fixed recorder. The reviewed recorder displayed Disconnected and disabled
+  Save. With a paused run, a slow reply enabled Resume while Stop stayed
+  disabled. A fresh reply then authorized Stop for that run. Another case
+  held the first read indefinitely and delayed a later recovery by 4.1
+  seconds. Save recovered and Stop stayed expired. All four browser cases
+  and three HTTP/session cases passed.
+- **Journal reopening.** For an adapter rejection with a null code, the
+  fixed recorder preserved the null in the result and omitted the unavailable
+  code on the terminal event. After writer close, a newly opened workspace
+  returned a report strictly equal to the original. The same comparison passed
+  on alpha.7. On `6949255` the JSON bytes matched but the objects differed.
+  A known code round-tripped on all three revisions. All five finalization
+  cases passed, including a missing presentation error message.
+- **CLI.** All seven source CLI cases passed. A delayed Stop for the old run
+  returned HTTP 409. Two additional journal-backed CLI runs stopped before
+  and after a save. Independent readback found zero and one row respectively.
+  Both journals reopened with complete history and exactly one matching
+  finished report.
+
+The focused checks in this checkout can be repeated with:
+
+```sh
+node --test --test-concurrency=1 tests/universal-recorder-finalization.test.mjs \
+  tests/universal-stop-run.test.mjs tests/universal-stop-run-browser.test.mjs \
+  tests/universal-viewer-slow-recovery.test.mjs
+CLI_TEST_BINARY="$PWD/packages/universal-runtime/src/cli.mjs" \
+  node --test packages/runtime/tests/cli-stop-browser.mjs
+```
+
 ## Universal recorder run-bound Stop · 2026-12-03
 
 On recorder commit `07bc992`, Chromium kept Stop disabled
