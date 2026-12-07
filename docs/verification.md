@@ -1,5 +1,45 @@
 # Verification record
 
+## One shared runtime for the Universal recorder · December 7, 2026
+
+**Passed from source in a Linux x64 cloud container, Node 22.23.5.** The
+standalone recorder no longer carries a copy of the alpha.9 runtime.
+`packages/universal-runtime` holds only package metadata (now
+`0.1.0-alpha.8`), and the release script packs it from `packages/runtime/src`.
+The vendored alpha.9 release tools stay a frozen snapshot.
+
+The 11 Universal test files that imported the copy were first pointed at
+`packages/runtime/src`. Before porting, 15 tests failed on genuine assertions:
+`journal_runtime_required`, invalid journal metadata, 0 settled reports where 1
+was expected, a password journal check, and status probes answered 200 instead
+of 204. The slow-recovery file hung until stopped. The pack test first failed
+because the recorder still had its own `src`.
+
+After moving the journal hook, error-metadata handling and slow-status
+recovery into the shared runtime:
+
+| Check | Result |
+| --- | --- |
+| `tests/universal-*.test.mjs`, with the notebook engine built | 299/299, including the new frozen-tools guard |
+| `npm test` and `npm run check` | 353/353, pass |
+| `test:viewer`, `test:controls`, cleanup, attribution, finalization, result-session and motion browser checks | 44/44, 9/9, 19/19 |
+| `test:cli` | 13/18. The 5 `cli-factory-browser` cases assert Chromium's exact path, which differs in this container, as on PR 77 |
+| Packed `0.1.0-alpha.8` candidate, installed in a fresh consumer | 11/11 installed viewer and CLI cases; installed Stop timing PASS (slow idle read 3,412 ms, Stop expiry 3,000 ms from poll start, 0 stale Stop posts, 1 readback) |
+| Published recorder alpha.7 rebuilt from its tag | `a4199e7b…` matches the accepted record |
+| `tests/release-*.test.mjs` | 731/732, 1 skipped |
+| Public metadata, guardrails, CI policy and Compose CI tests | 141/141 |
+
+One assertion changed. The shared viewer reports a lost local viewer as
+`Reconnecting` with reason `status_transport`, not the alpha.9 wording
+`Disconnected`. The test still checks that an older decoded status cannot
+override the newer failure and that Stop sends nothing after it.
+
+The guard test failed when a line was appended to a vendored tools file and
+passed again after the file was restored. Browser checks used Chromium
+158.0.8127.88 under Playwright 1.65.0. Not run here: Rust (unchanged), the
+Swagger browser suite (unchanged) and the packaged Universal CI lanes, which
+need release downloads.
+
 ## Opening a named repository from GitHub’s repository list · December 7, 2026
 
 **Passed in the Daedlo panel in desktop Chrome on macOS.** From GitHub’s

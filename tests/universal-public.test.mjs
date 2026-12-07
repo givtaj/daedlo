@@ -128,6 +128,24 @@ test("the matrix tests the PR recorder installation separately from the verified
     candidate,
     /node scripts\/release\/universal\.mjs --recorder-only/,
   );
+  // The checkout ships the shared runtime, so the published recorder is
+  // reproduced from its own tag rather than from the current source.
+  assert.match(
+    candidate,
+    /git rev-parse 'FETCH_HEAD\^\{commit\}'\)" = "22004a5bb488ba0b54070799b94dbd9b52ed347e"/,
+  );
+  assert.match(
+    candidate,
+    /cd "\$RUNNER_TEMP\/recorder-alpha7-source"[\s\S]+node scripts\/release\/universal\.mjs --recorder-only --output "\$RUNNER_TEMP\/recorder-alpha7-pack"/,
+  );
+  assert.match(
+    candidate,
+    /a4199e7bbcacbdac2644f5e22f3c17bd1275af13665ad48ba3b86e8d05b773a2  daedlo-universal-runtime-0\.1\.0-alpha\.7\.tgz/,
+  );
+  assert.match(
+    candidate,
+    /archive="\$packages\/daedlo-universal-runtime-\$version\.tgz"/,
+  );
   assert.match(candidate, /npm install --prefix "\$consumer"[^\n]*"\$archive"/);
   assert.match(
     candidate,

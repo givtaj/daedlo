@@ -37,6 +37,11 @@ The instructions are distributed from this repository for Codex and Claude Code.
 - Run affected Node/Rust checks and real-browser checks for affected user flows.
   Inspect the visible UI before claiming its presentation is ready. Do not weaken
   assertions or add blind retries to hide failures.
+- Daedlo has one runtime: `packages/runtime/src`. The standalone Universal
+  recorder (`packages/universal-runtime`) holds only package metadata and is
+  packed from that source; never add a second copy. `packages/universal/vendor/tools`
+  is a frozen alpha.9 tools snapshot that does not receive `scripts/release`
+  fixes; do not edit it in place. Changing it is a separate, reviewed re-vendoring.
 - Keep one integration owner for dependency/lockfile/entrypoint changes. Respect
   other workers' file ownership and preserve concurrent edits.
 - Track owned resources and replacements explicitly. Clean only owned resources;

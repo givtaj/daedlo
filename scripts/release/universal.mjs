@@ -29,6 +29,14 @@ const executableMembers = new Set([
   "vendor/tools/lib/ninja.mjs",
 ]);
 
+// Git keeps one runtime. The standalone recorder package holds only its own
+// metadata and ships the shared runtime source as its src member.
+const sharedRuntimeMember = (name, member) =>
+  name === "universal-runtime" &&
+  (member === "src" || member.startsWith("src/"));
+const memberSource = (name, member) =>
+  join(packages, sharedRuntimeMember(name, member) ? "runtime" : name, member);
+
 // Git preserves the executable bit but checkout permissions depend on umask.
 // npm includes regular-file permissions in the tar headers. Set the original
 // release modes on our private staging copy without chmod'ing the source tree.
@@ -41,7 +49,7 @@ async function stagePackage(name, temporary) {
   const regularMode = name === "universal-runtime" ? 0o600 : 0o644;
   await fs.mkdir(destination);
   async function copy(member) {
-    const path = join(source, member);
+    const path = memberSource(name, member);
     const output = join(destination, member);
     const stat = await fs.lstat(path);
     if (stat.isDirectory()) {
@@ -119,38 +127,56 @@ async function buildRecorder(temporary, output) {
   const git = (...args) => execFileSync("git", args, { cwd });
   const sourceCommit = git("rev-parse", "HEAD").toString().trim();
   assert.equal(
-    git("status", "--porcelain", "--untracked-files=all", "--", ".").length,
+    git(
+      "status",
+      "--porcelain",
+      "--untracked-files=all",
+      "--",
+      ".",
+      "../runtime/src",
+    ).length,
     0,
-    "Standalone recorder packaging requires committed recorder files",
+    "Standalone recorder packaging requires committed recorder and shared runtime files",
   );
   const manifest = JSON.parse(
     git("show", sourceCommit + ":packages/universal-runtime/package.json"),
   );
+  assert.ok(
+    manifest.files.includes("src"),
+    "The standalone recorder ships the shared runtime source",
+  );
   const runtime = await pack(name, manifest.version, temporary);
   const archive = readArchive(runtime.bytes, "package");
-  const expectedFiles = git(
-    "ls-tree",
-    "-r",
-    "-z",
-    "--name-only",
-    sourceCommit,
-    "--",
-    "package.json",
-    ...manifest.files,
-  )
-    .toString()
-    .split("\0")
-    .filter(Boolean)
-    .sort();
+  const listed = (directory, ...paths) =>
+    execFileSync(
+      "git",
+      ["ls-tree", "-r", "-z", "--name-only", sourceCommit, "--", ...paths],
+      { cwd: join(packages, directory) },
+    )
+      .toString()
+      .split("\0")
+      .filter(Boolean);
+  const expectedFiles = [
+    ...listed(
+      name,
+      "package.json",
+      ...manifest.files.filter((member) => member !== "src"),
+    ),
+    ...listed("runtime", "src"),
+  ].sort();
   assert.deepEqual(
     [...archive.keys()].sort(),
     expectedFiles,
-    "Packed member list differs from the committed recorder",
+    "Packed member list differs from the committed recorder and shared runtime",
   );
   for (const file of expectedFiles) {
     const source = git(
       "show",
-      sourceCommit + ":packages/universal-runtime/" + file,
+      sourceCommit +
+        ":packages/" +
+        (sharedRuntimeMember(name, file) ? "runtime" : name) +
+        "/" +
+        file,
     );
     assert.ok(
       archive.get(file).bytes.equals(source),

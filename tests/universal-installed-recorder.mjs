@@ -26,29 +26,20 @@ const receipt = await json(
 );
 assert.equal(receipt.kind, "daedlo-standalone-recorder");
 assert.equal(receipt.name, "@daedlo/universal-runtime");
-assert.equal(receipt.version, "0.1.0-alpha.7");
+// The checkout's recorder ships the shared runtime source. Published versions
+// are reproduced from their tags; a newer checkout is an unreleased candidate.
+const { version } = await json(
+  join(root, "packages/universal-runtime/package.json"),
+);
+assert.equal(receipt.version, version);
 const head = execFileSync("git", ["rev-parse", "HEAD"], {
   cwd: root,
   encoding: "utf8",
 }).trim();
 assert.equal(receipt.sourceCommit, head);
-assert.equal(
-  receipt.archive.file,
-  "daedlo-universal-runtime-0.1.0-alpha.7.tgz",
-);
+assert.equal(receipt.archive.file, `daedlo-universal-runtime-${version}.tgz`);
 const archive = await readFile(join(packages, receipt.archive.file));
 assert.equal(hash(archive), receipt.archive.sha256);
-const approved = await json(
-  join(root, "docs/verification/recorder-alpha7.json"),
-);
-for (const lane of [approved.node22, approved.node24]) {
-  assert.equal(lane.status, "PASS");
-  assert.equal(
-    receipt.archive.sha256,
-    lane.sha256,
-    "The hosted pack must reproduce the accepted tarball",
-  );
-}
 assert.equal(archive.length, receipt.archive.bytes);
 
 const installed = join(
@@ -90,7 +81,7 @@ const viewerTests = [
   "universal-stop-run-browser.test.mjs",
   "universal-viewer-slow-recovery.test.mjs",
 ];
-const sourceImport = '"../packages/universal-runtime/src/viewer/server.mjs"';
+const sourceImport = '"../packages/runtime/src/viewer/server.mjs"';
 for (const name of viewerTests) {
   const original = await readFile(join(root, "tests", name), "utf8");
   assert.equal(original.split(sourceImport).length, 2, name);

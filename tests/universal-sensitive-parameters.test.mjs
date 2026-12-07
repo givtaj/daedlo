@@ -25,8 +25,8 @@ import {
 import {
   validateDescriptor,
   validateParams,
-} from "../packages/universal-runtime/src/catalog.mjs";
-import { createDriverSession } from "../packages/universal-runtime/src/session.mjs";
+} from "../packages/runtime/src/catalog.mjs";
+import { createDriverSession } from "../packages/runtime/src/session.mjs";
 
 async function filesUnder(directory) {
   const entries = await readdir(directory, {

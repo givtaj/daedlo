@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 
 import { join } from "node:path";
 import { chromium } from "playwright";
-import { createViewer } from "../packages/universal-runtime/src/viewer/server.mjs";
+import { createViewer } from "../packages/runtime/src/viewer/server.mjs";
 
 test("Universal viewer masks only explicit password fields and clears them before dispatch completion", async () => {
   let browser, viewer, release, acceptCommand;

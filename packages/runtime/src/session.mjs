@@ -41,14 +41,18 @@ const speeds = {
   normal: { move: 8, key: 22, wait: 65 },
   fast: { move: 1, key: 0, wait: 0 },
 };
-const publicError = (error) =>
-  error instanceof DriverError
-    ? { error_code: error.code, error: error.message }
-    : {
-        error_code: "adapter_error",
-        error:
-          "Application adapter failed during this step. Review the integration before running it again.",
-      };
+function publicError(error) {
+  if (error instanceof DriverError)
+    return {
+      ...(error.code !== undefined ? { error_code: error.code } : {}),
+      ...(error.message !== undefined ? { error: error.message } : {}),
+    };
+  return {
+    error_code: "adapter_error",
+    error:
+      "Application adapter failed during this step. Review the integration before running it again.",
+  };
+}
 
 export async function createDriverSession({
   page,
@@ -59,12 +63,43 @@ export async function createDriverSession({
   resources,
   presentations = [],
   finalizationWaitMs = 5000,
+  runJournal,
 }) {
   if (!validWait(finalizationWaitMs))
     reject(
       "invalid_wait",
       "Finalization wait must be an integer from 1 to 60000 milliseconds.",
     );
+  if (
+    runJournal !== undefined &&
+    (!runJournal ||
+      typeof runJournal !== "object" ||
+      Array.isArray(runJournal) ||
+      typeof runJournal.startRun !== "function" ||
+      typeof runJournal.beforeEffect !== "function")
+  )
+    reject(
+      "invalid_run_journal",
+      "Run journal requires startRun and beforeEffect callbacks.",
+    );
+  // Pin the validated callbacks for this session. The sink receives detached
+  // public metadata and cannot mutate the canonical report's identity.
+  const journal = runJournal
+    ? {
+        startRun: runJournal.startRun.bind(runJournal),
+        beforeEffect: runJournal.beforeEffect.bind(runJournal),
+      }
+    : null;
+  async function checkpoint(phase, info) {
+    try {
+      await journal[phase](structuredClone(info));
+    } catch {
+      reject(
+        "storage_unavailable",
+        "Run history could not be saved. Repair storage before continuing.",
+      );
+    }
+  }
   if (!page || !adapter || typeof adapter.observe !== "function")
     reject(
       "invalid_adapter",
@@ -112,6 +147,7 @@ export async function createDriverSession({
     speed = "normal",
     execution = "idle",
     runId = null,
+    effectIndex = 0,
     activeRun = null,
     lastResult = null,
     active = null,
@@ -316,6 +352,18 @@ export async function createDriverSession({
         recipeContext,
       );
     async function effect(fn) {
+      if (journal) {
+        await currentCheck();
+        if (stopping || closed)
+          reject("stopped", "Stopped at an action boundary.");
+        // One saved intent belongs to this primitive, including across Pause.
+        // Disk I/O yields, so it precedes the complete final authorization loop.
+        await checkpoint("beforeEffect", {
+          runId,
+          command: id,
+          effectIndex: ++effectIndex,
+        });
+      }
       while (true) {
         await boundary();
         const generation = pauseGeneration;
@@ -660,6 +708,7 @@ export async function createDriverSession({
     stopping = false;
     execution = "running";
     runId = randomUUID();
+    effectIndex = 0;
     activeRun = { command, recipe };
     progress = { step: 0, total: 1, lastAction: null };
     emit("run_started", { command, recipe });
@@ -672,6 +721,22 @@ export async function createDriverSession({
         effect,
         result;
       try {
+        if (journal) {
+          await checkpoint("startRun", {
+            runId,
+            command,
+            recipe,
+            startedAt,
+            identity: runIdentity,
+          });
+          // A storage barrier may outlive Pause/Stop. Do not enter customer
+          // setup until controls allow the run to continue.
+          do {
+            await boundary();
+          } while (paused);
+          if (stopping || closed)
+            reject("stopped", "Stopped at an action boundary.");
+        }
         if (adapter.beginRun)
           await adapter.beginRun({ runId, command: id, recipe });
         let outcome;
@@ -822,11 +887,15 @@ export async function createDriverSession({
           paused = false;
         }
         if (result.ok) emit("run_completed", { outcome: result.outcome.kind });
-        else
+        else {
+          // An adapter DriverError may omit its code; never emit an undefined field.
+          const errorCode =
+            result.error_code ?? result.cleanupError?.error_code;
           emit("run_finished", {
             execution: result.execution,
-            error_code: result.error_code ?? result.cleanupError?.error_code,
+            ...(errorCode !== undefined ? { error_code: errorCode } : {}),
           });
+        }
         if (result.cleanupFailed)
           emit("cleanup_failed", {
             error_code: result.cleanupError.error_code,

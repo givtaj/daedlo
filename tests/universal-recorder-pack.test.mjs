@@ -7,7 +7,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { readArchive } from "../scripts/release/public-kit.mjs";
 
-test("standalone recorder archives bind every member to the committed recorder", async (t) => {
+test("standalone recorder archives bind every member to the committed recorder and shared runtime", async (t) => {
   const dir = await fs.mkdtemp(join(tmpdir(), "recorder-pack-test-"));
   t.after(() => fs.rm(dir, { recursive: true, force: true }));
   const source = join(dir, "source");
@@ -22,10 +22,26 @@ test("standalone recorder archives bind every member to the committed recorder",
     recorder,
     { recursive: true },
   );
+  // Git keeps one runtime. The recorder package holds only its own metadata
+  // and ships the shared runtime source.
+  await assert.rejects(fs.stat(join(recorder, "src")), { code: "ENOENT" });
+  const shared = join(source, "packages/runtime");
+  await fs.cp(
+    new URL("../packages/runtime/src/", import.meta.url),
+    join(shared, "src"),
+    {
+      recursive: true,
+    },
+  );
   const git = (...args) =>
     execFileSync("git", args, { cwd: source, encoding: "utf8" }).trim();
   git("init", "--quiet");
-  git("add", "packages/universal-runtime", "scripts/release");
+  git(
+    "add",
+    "packages/universal-runtime",
+    "packages/runtime",
+    "scripts/release",
+  );
   git(
     "-c",
     "user.name=Daedlo",
@@ -71,9 +87,14 @@ test("standalone recorder archives bind every member to the committed recorder",
     receipt.files.map((f) => f.file).sort(),
     [...archive.keys()].sort(),
   );
+  assert.ok(
+    receipt.files.some(({ file }) => file === "src/capabilities.json"),
+    "The recorder must advertise the shared runtime's journal capability",
+  );
   for (const { file, bytes: size, sha256 } of receipt.files) {
     const member = archive.get(file).bytes;
-    assert.deepEqual(member, await fs.readFile(join(recorder, file)));
+    const origin = file.startsWith("src/") ? shared : recorder;
+    assert.deepEqual(member, await fs.readFile(join(origin, file)));
     assert.equal(member.length, size);
     assert.equal(hash(member), sha256);
   }
@@ -82,10 +103,7 @@ test("standalone recorder archives bind every member to the committed recorder",
     hash(await fs.readFile(join(output, receipt.archive.file))),
     receipt.archive.sha256,
   );
-  await fs.appendFile(
-    join(recorder, "src/cli.mjs"),
-    "\n// Uncommitted change\n",
-  );
+  await fs.appendFile(join(shared, "src/cli.mjs"), "\n// Uncommitted change\n");
   const dirtyOutput = join(dir, "dirty");
   const dirty = pack(dirtyOutput);
   assert.notEqual(dirty.status, 0);

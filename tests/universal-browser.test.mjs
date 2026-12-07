@@ -13,7 +13,7 @@ import { frontendIdentity } from "../packages/universal/vendor/tools/lib/native-
 import { initializeWorkspace } from "../packages/universal/vendor/tools/lib/workspace.mjs";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
-const runtimePath = join(repo, "packages/universal-runtime/src/index.mjs");
+const runtimePath = join(repo, "packages/runtime/src/index.mjs");
 const enginePath = resolve(
   process.env.DAEDLO_UNIVERSAL_ENGINE_PATH ??
     join(repo, "target/debug/notebook-engine"),
@@ -395,7 +395,7 @@ export async function createManagedLaunch({ runtime, resources, settings, instal
 `,
     );
     const runtimePackage = JSON.parse(
-      await fs.readFile(join(repo, "packages/universal-runtime/package.json"), "utf8"),
+      await fs.readFile(join(repo, "packages/runtime/package.json"), "utf8"),
     );
     for (const [id, environment, cookie] of [
       ["target-a", "Development", "alpha"],

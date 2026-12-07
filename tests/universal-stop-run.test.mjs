@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import {
   createDriverSession,
   createViewer,
-} from "../packages/universal-runtime/src/index.mjs";
+} from "../packages/runtime/src/index.mjs";
 
 const enginePath = fileURLToPath(
   new URL("../packages/runtime/tests/fake-engine.mjs", import.meta.url),
