@@ -95,3 +95,22 @@ test("the docs lead into the released Universal recording and history workflow",
   assert.match(guide, /Example note/);
   assert.ok(guide.includes('href="/docs#sample-save"'));
 });
+
+test("the Universal handbook links to the local Areas preview and its full-size screenshot", async () => {
+  const guide = await readFile(resolve(site, "docs/universal.html"), "utf8");
+  assert.ok(guide.includes('href="#areas"'), "The handbook contents must link to the Areas preview.");
+  const section = guide.match(/<section id="areas"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(section, "The Areas preview must be present in the handbook.");
+  assert.match(section, /local (?:development )?preview/i);
+  assert.match(section, /href="\/universal-areas\.png"/);
+  assert.match(section, /href="\/universal-areas-sketch\.png"[^>]*>View the original Areas sketch<\/a>/);
+  const image = section.match(/<img\b[^>]*src="\/universal-areas\.png"[^>]*>/)?.[0];
+  assert.ok(image, "The real Areas screenshot must appear inline.");
+  assert.match(image, /alt="[^"]*Interface[^"]*Stop[^"]*"/);
+  const png = await readFile(resolve(site, "universal-areas.png"));
+  assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+  assert.ok(image.includes(`width="${png.readUInt32BE(16)}"`));
+  assert.ok(image.includes(`height="${png.readUInt32BE(20)}"`));
+  const sketch = await readFile(resolve(site, "universal-areas-sketch.png"));
+  assert.equal(sketch.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+});

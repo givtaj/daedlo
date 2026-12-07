@@ -148,6 +148,7 @@ export async function checkPublicLaunchBrowser({
         "#history",
         "#backup",
         "#troubleshooting",
+        "#areas",
       ]) {
         await follow(guideContents, step);
         assert.ok(
@@ -157,11 +158,11 @@ export async function checkPublicLaunchBrowser({
             .first()
             .isVisible(),
         );
-        if (step === "#history") {
-          const capture = page.locator("#history img");
+        if (step === "#history" || step === "#areas") {
+          const capture = page.locator(`${step} img`);
           await capture.scrollIntoViewIfNeeded();
           await capture.evaluate((image) => image.decode());
-          await screenshot("universal-history", false);
+          await screenshot(`universal-${step.slice(1)}`, false);
         }
       }
       await follow("main", "/docs#sample-save");

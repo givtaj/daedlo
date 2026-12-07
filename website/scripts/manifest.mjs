@@ -24,6 +24,8 @@ export const PUBLIC_FILES = new Set([
   "viewer-alpha11-workspace.webp",
   "viewer-alpha11-connections.webp",
   "universal-notebook-history.png",
+  "universal-areas.png",
+  "universal-areas-sketch.png",
   "instrument-serif-italic.woff2",
   "instrument-serif-license.txt",
   "workflow.html",

@@ -327,6 +327,9 @@
   max-width: 500px;
   margin: 20px 0;
 }
+.areas-capture {
+  max-width: 100%;
+}
 .history-capture img {
   display: block;
   width: 100%;
