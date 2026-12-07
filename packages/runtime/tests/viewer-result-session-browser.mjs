@@ -285,10 +285,7 @@ test(
       await endEntered.promise;
       const finalizing = await driver.snapshot();
       assert.equal(finalizing.busy, true);
-      assert.equal(finalizing.lastResult.runId, secondId);
-      assert.equal(finalizing.lastResult.finishedAt, undefined);
       assert.equal(driver.report({ runId: secondId }), null);
-      // Reload observes the matching but unfinished canonical result, not a cached A.
       await ui.reload();
       await ui.waitForFunction(
         (id) => document.querySelector("#run-id").textContent.includes(id),
@@ -296,11 +293,33 @@ test(
       );
       assert.equal(await ui.locator("#active-result").isVisible(), true);
       assert.equal(
-        await ui.locator("#last-result").isVisible(),
-        false,
-        "A matching result stays pending until owned transient finalization finishes",
+        await ui.locator("#active-result").getAttribute("data-run-id"),
+        secondId,
       );
+      assert.match(
+        await ui.locator("#active-result").innerText(),
+        /final application outcome pending/,
+      );
+      assert.equal(
+        await ui.locator("#last-result").isVisible(),
+        true,
+        "The previous completed result must stay visible while the next run cleans up",
+      );
+      assert.equal(
+        await ui.locator("#last-result").getAttribute("data-attribution"),
+        "previous",
+      );
+      assert.equal(
+        await ui.locator("#result-identity").innerText(),
+        firstIdentity,
+      );
+      assert.deepEqual(finalizing.lastResult, first);
       assert.equal(await writes(), 2);
+      await ui.screenshot({
+        path: join(output, "cleanup-pending.png"),
+        fullPage: true,
+      });
+      receipt.screenshots.push("cleanup-pending.png");
 
       endRelease.resolve();
       const second = await running;
