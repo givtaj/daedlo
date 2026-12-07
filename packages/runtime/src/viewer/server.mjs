@@ -1,8 +1,10 @@
 // Browser Driver adaptation of the Roots driver: generalized model, execution and viewer interfaces; later lifecycle and reporting changes. See THIRD_PARTY_NOTICES.md and licenses/Apache-2.0.txt at the package root.
 import http from "node:http";
 import { readFile } from "node:fs/promises";
+import { chromeTabOrigin } from "../chrome-tab-origin.mjs";
 import { viewerAddress } from "./address.mjs";
 import { randomUUID } from "node:crypto";
+import { finished } from "node:stream/promises";
 
 const MAX_BODY_BYTES = 16 * 1024;
 const BOUNDARY = "browser-driver-frame";
@@ -164,6 +166,8 @@ export async function createViewer({
   host = "127.0.0.1",
   publicOrigin,
   frontend,
+  captureOrigin,
+  onDisconnect,
 }) {
   const address = viewerAddress(host, publicOrigin);
   const identity = frontendIdentity(frontend);
@@ -171,23 +175,36 @@ export async function createViewer({
     throw new TypeError("A page, context and driver session are required");
   if (!Number.isInteger(port) || port < 0 || port > 65535)
     throw new TypeError("Invalid viewer port");
-  const assets = new Map(
-    await Promise.all(
-      [
-        ["/", "index.html", "text/html; charset=utf-8"],
-        ["/monitor.mjs", "monitor.mjs", "text/javascript; charset=utf-8"],
+  if (
+    captureOrigin !== undefined &&
+    (!captureOrigin || chromeTabOrigin(captureOrigin) !== captureOrigin)
+  )
+    throw new TypeError("Invalid viewer capture origin");
+  if (
+    onDisconnect !== undefined &&
+    (!captureOrigin || typeof onDisconnect !== "function")
+  )
+    throw new TypeError(
+      "Disconnect requires an origin-bound viewer and a callback",
+    );
+  const loadAssets = async () =>
+    new Map(
+      await Promise.all(
         [
-          "/recipe-paths.mjs",
-          "recipe-paths.mjs",
-          "text/javascript; charset=utf-8",
-        ],
-        ["/styles.css", "styles.css", "text/css; charset=utf-8"],
-      ].map(async ([path, file, type]) => [
-        path,
-        { type, body: await readFile(new URL(file, import.meta.url)) },
-      ]),
-    ),
-  );
+          ["/", "index.html", "text/html; charset=utf-8"],
+          ["/monitor.mjs", "monitor.mjs", "text/javascript; charset=utf-8"],
+          [
+            "/recipe-paths.mjs",
+            "recipe-paths.mjs",
+            "text/javascript; charset=utf-8",
+          ],
+          ["/styles.css", "styles.css", "text/css; charset=utf-8"],
+        ].map(async ([path, file, type]) => [
+          path,
+          { type, body: await readFile(new URL(file, import.meta.url)) },
+        ]),
+      ),
+    );
   const clients = new Set();
   const eventClients = new Set();
   const viewerId = randomUUID();
@@ -220,9 +237,19 @@ export async function createViewer({
     res.writeHead(code, { "Content-Type": "application/json; charset=utf-8" });
     res.end(JSON.stringify(data));
   };
+  const browserDisconnected = (res) =>
+    json(res, 409, { ok: false, error: "Browser disconnected" });
+  const sendRunResult = (res, result) => {
+    if (!checkOrigin()) return browserDisconnected(res);
+    const rejected =
+      result.execution === "rejected" ||
+      (!result.execution && result.ok === false);
+    json(res, rejected ? 409 : 200, result);
+  };
   const sendFrame = (res) => {
     if (
       !frame ||
+      !checkOrigin() ||
       res.destroyed ||
       res.writableEnded ||
       res.writableLength > 1024 * 1024
@@ -239,7 +266,7 @@ export async function createViewer({
     );
   };
   const receive = (event) => {
-    if (closed || disconnected) return;
+    if (closed || disconnected || !checkOrigin()) return;
     frame = Buffer.from(event.data, "base64");
     frames++;
     updatedAt = new Date().toISOString();
@@ -251,6 +278,10 @@ export async function createViewer({
   const captureReleased = () =>
     !cdp || detached || targetGone || page.isClosed();
   function finishCapture() {
+    if (captureOrigin) {
+      page.off("framenavigated", checkMainFrame);
+      cdp?.off("Page.frameNavigated", checkCaptureFrame);
+    }
     page.off("close", targetDisconnected);
     cdp?.off("close", targetDisconnected);
     cdp?.off("Disconnected", targetDisconnected);
@@ -309,9 +340,33 @@ export async function createViewer({
   }
   function disconnect() {
     disconnected = true;
+    if (captureOrigin) {
+      frame = undefined;
+      updatedAt = null;
+    }
     // Event callbacks cannot return cleanup failures to a caller. Keep ownership
     // and expose the safe failure in status until an explicit close retries it.
     void cleanupCapture().catch(() => {});
+  }
+  // The screencast CDP session and Playwright's Page deliver updates on
+  // separate channels. Watch both; once the tab leaves, returning to the same
+  // URL must never re-enable the old stream or a pending command.
+  function checkOrigin() {
+    if (!captureOrigin) return true;
+    if (!disconnected && chromeTabOrigin(page.url()) !== captureOrigin)
+      disconnect();
+    return !disconnected;
+  }
+  function checkMainFrame(frame) {
+    if (frame === page.mainFrame()) checkOrigin();
+  }
+  function checkCaptureFrame({ frame }) {
+    if (!frame.parentId && chromeTabOrigin(frame.url) !== captureOrigin)
+      disconnect();
+  }
+  function requireOrigin() {
+    if (!checkOrigin())
+      throw Error("The selected tab left the approved capture origin.");
   }
   function targetDisconnected() {
     targetGone = true;
@@ -329,7 +384,7 @@ export async function createViewer({
   }
   function closeNotice() {
     if (!terminalNotice) {
-      const lastResult = completedResult(session);
+      const lastResult = checkOrigin() ? completedResult(session) : null;
       // Capture proof once. An observation already in flight can finish after
       // close begins; its driver snapshot must not replace this terminal result.
       terminalNotice = {
@@ -422,18 +477,22 @@ export async function createViewer({
     };
   }
   async function status() {
-    let driver;
+    const unavailable = {
+      connected: false,
+      commands: [],
+      recipes: [],
+      error: "Driver observation unavailable",
+    };
+    let driver = unavailable;
     try {
-      driver = await session.snapshot();
+      if (checkOrigin()) {
+        const snapshot = await session.snapshot();
+        if (checkOrigin()) driver = snapshot;
+      }
     } catch {
-      driver = {
-        connected: false,
-        commands: [],
-        recipes: [],
-        error: "Driver observation unavailable",
-      };
+      // Observation errors leave the driver unavailable.
     }
-    const frontend = frontendStatus(driver);
+    const frontend = checkOrigin() ? frontendStatus(driver) : null;
     const browser = !closed && !disconnected && !page.isClosed();
     const application =
       browser &&
@@ -443,6 +502,7 @@ export async function createViewer({
     return {
       frontend,
       lifecycle: lifecycle(),
+      ...(onDisconnect ? { canDisconnect: true } : {}),
       ...(closed ? { terminal: closeNotice() } : {}),
       // This is observation availability, not an API health probe. A rebuild
       // may leave the controlled browser connected while observation fails.
@@ -488,14 +548,27 @@ export async function createViewer({
     }
   }
   try {
+    if (captureOrigin) page.on("framenavigated", checkMainFrame);
+    requireOrigin();
+    const assets = await loadAssets();
+    requireOrigin();
     cdp = await context.newCDPSession(page);
+    requireOrigin();
     page.on("close", targetDisconnected);
     cdp.on("close", targetDisconnected);
     cdp.on("Disconnected", targetDisconnected);
     cdp.on("Page.screencastFrame", receive);
-    frame = await page.screenshot({ type: "jpeg", quality: 75, timeout: 5000 });
+    if (captureOrigin) cdp.on("Page.frameNavigated", checkCaptureFrame);
+    const initialFrame = await page.screenshot({
+      type: "jpeg",
+      quality: 75,
+      timeout: 5000,
+    });
+    requireOrigin();
+    frame = initialFrame;
     updatedAt = new Date().toISOString();
     await cdp.send("Page.enable");
+    requireOrigin();
     await cdp.send("Page.startScreencast", {
       format: "jpeg",
       quality: 75,
@@ -552,8 +625,8 @@ export async function createViewer({
           res.on("close", () => eventClients.delete(res));
           res.write(": viewer connected\n\n");
         } else if (req.method === "GET" && path === "/stream") {
-          if (disconnected || closed)
-            return json(res, 409, { ok: false, error: "Browser disconnected" });
+          if (disconnected || closed || !checkOrigin())
+            return browserDisconnected(res);
           res.writeHead(200, {
             "Content-Type": `multipart/x-mixed-replace; boundary=${BOUNDARY}`,
             Connection: "keep-alive",
@@ -587,13 +660,36 @@ export async function createViewer({
           }
           const body = await readBody(req, res);
           if (!body) return;
-          if (disconnected || closed || page.isClosed())
-            return json(res, 409, { ok: false, error: "Browser disconnected" });
+          if (
+            onDisconnect &&
+            path === "/control" &&
+            body.action === "disconnect"
+          ) {
+            if (
+              closed ||
+              body.value !== viewerId ||
+              Object.keys(body).length !== 2
+            )
+              return json(res, 409, {
+                ok: false,
+                error: "Select the current viewer to disconnect.",
+              });
+            // The owner may close this HTTP listener as its first shutdown step.
+            const sent = finished(res, { cleanup: true });
+            json(res, 202, { ok: true });
+            await sent;
+            await onDisconnect();
+            return;
+          }
+          if (disconnected || closed || page.isClosed() || !checkOrigin())
+            return browserDisconnected(res);
           if (
             path !== "/control" ||
             ["resume", "advance"].includes(body.action)
           ) {
-            const current = frontendStatus(await session.snapshot());
+            const snapshot = await session.snapshot();
+            if (!checkOrigin()) return browserDisconnected(res);
+            const current = frontendStatus(snapshot);
             if (
               current?.matchesTarget === false ||
               current?.matchesModel === false
@@ -622,10 +718,7 @@ export async function createViewer({
               });
             }
             const result = await session.command(body);
-            const rejected =
-              result.execution === "rejected" ||
-              (!result.execution && result.ok === false);
-            json(res, rejected ? 409 : 200, result);
+            sendRunResult(res, result);
           } else if (path === "/presentation") {
             if (
               !validId(body.id) ||
@@ -640,10 +733,7 @@ export async function createViewer({
               body.id,
               body.revision,
             );
-            const rejected =
-              result.execution === "rejected" ||
-              (!result.execution && result.ok === false);
-            json(res, rejected ? 409 : 200, result);
+            sendRunResult(res, result);
           } else {
             if (
               Object.keys(body).some(
@@ -661,6 +751,7 @@ export async function createViewer({
               await session.setSpeed(body.value);
             else if (body.action === "advance" && validId(body.value)) {
               const result = await session.advancePresentation(body.value);
+              if (!checkOrigin()) return browserDisconnected(res);
               if (!result.ok) return json(res, 409, result);
             } else if (
               ["pause", "resume", "stop"].includes(body.action) &&
@@ -694,7 +785,7 @@ export async function createViewer({
         resolve();
       });
     });
-    if (disconnected || page.isClosed())
+    if (disconnected || page.isClosed() || !checkOrigin())
       throw Error("The browser disconnected while starting the viewer");
     url = address?.origin ?? `http://127.0.0.1:${server.address().port}`;
     heartbeat = setInterval(() => {

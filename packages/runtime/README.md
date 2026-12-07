@@ -92,6 +92,27 @@ identify the model. The viewer, shutdown and final `--report` all use that exact
 facade, preserving application control policy without copying launcher lifecycle.
 The CLI itself does not run sign-in or authored commands during startup.
 
+### Use my open Chrome
+
+```sh
+daedlo --project ./project.mjs --use-my-open-chrome
+```
+
+In desktop Chrome 144 or later, open `chrome://inspect/#remote-debugging` and
+enable remote debugging. Open your application in that Chrome profile. If it
+asks you to sign in, complete the usual password, SSO or passkey prompt there.
+Press Enter in the Daedlo terminal when ready, then choose **Allow** in Chrome.
+Chrome grants browser-wide debugging access, so use a trusted project and adapter.
+
+Daedlo uses the open tab at the project's origin. If several tabs match, enter
+a tab number to bring it to the front, then type `use` to confirm. If none
+match, open the app and press Enter to check again. The viewer starts on the
+selected page, preserving its draft and sign-in. Choose **Disconnect** in the
+viewer or press Ctrl+C in the terminal when finished. The tab and Chrome stay
+open. Closing the tab or navigating it to another site ends the attachment.
+
+### Project resource ownership
+
 Register owned fixture resources with `resources.own(handle,{label,close})`; use
 `attach` for existing resources that must survive. A factory must register partial
 resources before awaiting further work. For a session created before optional

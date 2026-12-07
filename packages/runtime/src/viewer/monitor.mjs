@@ -25,6 +25,7 @@ let latest,
   descriptorKey,
   presentationKey,
   pending = false,
+  disconnectPending = false,
   startingPresentation = false,
   advancePending = false,
   streamFailed = false,
@@ -887,6 +888,13 @@ function channel(id, status, value) {
 
 function renderConnection() {
   const ended = latest?.lifecycle?.status === "ended";
+  const canDisconnect = latest?.canDisconnect === true;
+  setText(
+    $("browser-mode"),
+    canDisconnect ? "Your open Chrome" : "Controlled browser",
+  );
+  $("disconnect-chrome").hidden = !canDisconnect || ended;
+  $("disconnect-chrome").disabled = disconnectPending || !statusFresh;
   const issue = connectionIssue;
   const lost = issue && Date.now() - issue.since >= RECONNECT_GRACE_MS;
   const imageState =
@@ -1304,6 +1312,22 @@ function refresh() {
 }
 
 $("check-connection").addEventListener("click", () => void refresh());
+$("disconnect-chrome").addEventListener("click", async () => {
+  if (!latest?.canDisconnect || !statusFresh || disconnectPending) return;
+  disconnectPending = true;
+  renderConnection();
+  try {
+    await mutate("/control", {
+      action: "disconnect",
+      value: latest.lifecycle.id,
+    });
+  } catch (error) {
+    message(error.message, true);
+  } finally {
+    disconnectPending = false;
+    renderConnection();
+  }
+});
 
 for (const action of ["pause", "resume", "stop"])
   $("" + action).addEventListener("click", async () => {

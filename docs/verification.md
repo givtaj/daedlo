@@ -1,5 +1,37 @@
 # Verification record
 
+## Use my open Chrome · December 7, 2026
+
+**Local CLI and installed-package acceptance passed on macOS arm64.** The
+[browser regression](../packages/runtime/tests/cli-open-chrome-browser.mjs)
+started with a protected notebook returning 403, a pending terminal handoff
+and an unrelated open tab. After one fixture sign-in and a draft edit in
+Chrome, the viewer showed the existing draft and ran a guarded edit. Clicking
+**Disconnect** exited the CLI cleanly. The edited draft and the other tab's
+draft survived, and reloading the protected page returned 200. A second
+attachment ended when the selected tab navigated to a different origin.
+
+The test ran with Playwright 1.65.0 using bundled Chromium and Google Chrome
+158.0.8127.108. A fresh offline install of the locally packed runtime also
+passed the Chrome test. Its tarball SHA-256 was
+`d50ff67cce40e285671aac4cc8662dfbe132006f9f61872ec35b7fdb7cb1b7aa`.
+The test mapped the Playwright `chrome` channel to a disposable profile's
+loopback endpoint. Chrome's native approval dialog, saved-password autofill,
+passkeys and an external identity provider remain untested. The signed-in
+fixture viewer and its Disconnect control were visually inspected.
+
+Before implementation the real-browser CLI check expected a readiness prompt
+and received `Unknown option: --use-my-open-chrome`. Viewer checks also found
+that a tab could leave the approved origin, return and resume observation.
+Regressions now exercise permission denial, cancellation, ambiguous tabs,
+cross-origin and credential-bearing navigation, pending observation and
+capture, and viewer-instance-bound disconnect. The final Node suite passed
+342/342 and the CLI browser suite passed 11/11. Syntax, formatting, public
+types, Rust workspace tests, notebook acceptance, controls, motion, viewer and
+Ninja UI checks passed. One CLI cleanup timing case initially exceeded its
+two-second limit during concurrent verification. It passed in isolation and
+in the final full suite with its original assertion and timeout.
+
 ## Disposable note sample for first-time readers · 2026-12-03
 
 Before implementation the stock starter produced a connected viewer in the Ready

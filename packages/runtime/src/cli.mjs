@@ -3,6 +3,7 @@
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { writeFile } from "node:fs/promises";
+import { attachOpenChrome, matchesChromeOrigin } from "./open-chrome.mjs";
 import { viewerAddress } from "./viewer/address.mjs";
 import {
   createDriverSession,
@@ -10,14 +11,18 @@ import {
   createViewer,
 } from "./index.mjs";
 
-const usage = `daedlo --project PATH [--port NUMBER] [--headed] [--report PATH]
+const usage = `daedlo --project PATH [--port NUMBER] [--headed] [--use-my-open-chrome] [--report PATH]
        [--host 127.0.0.1|0.0.0.0 --public-origin http://127.0.0.1:PUBLISHED_PORT]
 
 Start a trusted project's local Daedlo integration.
 The project module exports createProject({resources}) and returns:
   {url, enginePath, createAdapter({page,context}), identity?, presentations?}
 or {url, createSession({page,context,resources,signal,ownSession})} returning a complete session.
-The two creation routes are mutually exclusive. The CLI owns its new browser and registered fixture resources. Ctrl+C cleans them.
+The two creation routes are mutually exclusive. By default the CLI starts its own browser.
+--use-my-open-chrome   Use my open Chrome (desktop Chrome 144+). Enable remote debugging
+                       at chrome://inspect/#remote-debugging and allow the connection in Chrome.
+                       Sign in and select the app tab at the terminal prompt.
+                       Disconnect in the viewer or press Ctrl+C to leave Chrome and its tabs open.
 Existing attached resources are preserved. The CLI does not automatically dispatch commands.
 Trusted project factories may perform explicitly configured startup actions.
 The viewer binds to loopback by default. Container binding requires an explicit
@@ -33,6 +38,10 @@ function options(args) {
     if (args[i] === "--help" || args[i] === "-h") return { help: true };
     if (args[i] === "--headed") {
       result.headed = true;
+      continue;
+    }
+    if (args[i] === "--use-my-open-chrome") {
+      result.useOpenChrome = true;
       continue;
     }
     if (
@@ -61,8 +70,40 @@ function options(args) {
   }
   if (!result.project)
     throw Error("--project is required. Use --help for the project contract.");
+  if (result.useOpenChrome && result.host === "0.0.0.0")
+    throw Error(
+      "Use my open Chrome requires a loopback viewer. Use --host 127.0.0.1.",
+    );
   viewerAddress(result.host ?? "127.0.0.1", result.publicOrigin);
   return result;
+}
+async function launchOwnedPage(
+  chromium,
+  projectUrl,
+  opt,
+  resources,
+  checkStop,
+) {
+  const browser = await chromium.launch({
+    headless: !opt.headed,
+    ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}),
+    // Let the CLI settle runs and complete retryable cleanup before closing Chrome.
+    handleSIGINT: false,
+    handleSIGTERM: false,
+  });
+  resources.own(browser, {
+    label: "controlled browser",
+    close: (b) => b.close(),
+  });
+  checkStop();
+  const context = await browser.newContext({
+    viewport: { width: 1100, height: 780 },
+  });
+  checkStop();
+  const page = await context.newPage();
+  checkStop();
+  await page.goto(projectUrl);
+  return { page, context };
 }
 async function main() {
   const opt = options(process.argv.slice(2));
@@ -113,8 +154,9 @@ async function main() {
       : "playwright";
     const { chromium } = await import(playwrightSpecifier);
     checkStop();
-    if (typeof chromium?.launch !== "function")
-      throw Error("Selected Playwright module must export chromium.launch.");
+    const method = opt.useOpenChrome ? "connectOverCDP" : "launch";
+    if (typeof chromium?.[method] !== "function")
+      throw Error(`Selected Playwright module must export chromium.${method}.`);
     const projectModule = await import(pathToFileURL(opt.project).href);
     checkStop();
     if (typeof projectModule.createProject !== "function")
@@ -133,28 +175,45 @@ async function main() {
       throw Error(
         "Project must provide exactly one complete adapter or session creation route.",
       );
-    const browser = await chromium.launch({
-      headless: !opt.headed,
-      ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}),
-      // The CLI settles runs and preserves retryable cleanup before closing the
-      // browser. Playwright's defaults would close it independently (and exit
-      // the host process on SIGINT), bypassing that lifecycle.
-      handleSIGINT: false,
-      handleSIGTERM: false,
-    });
-    resources.own(browser, {
-      label: "controlled browser",
-      close: (b) => b.close(),
-    });
+    const { page, context, origin } = opt.useOpenChrome
+      ? await attachOpenChrome({
+          chromium,
+          projectUrl: project.frontend?.targetOrigin ?? project.url,
+          resources,
+          signal: startupController.signal,
+        })
+      : await launchOwnedPage(chromium, project.url, opt, resources, checkStop);
     checkStop();
-    const context = await browser.newContext({
-      viewport: { width: 1100, height: 780 },
-    });
-    checkStop();
-    const page = await context.newPage();
-    checkStop();
-    await page.goto(project.url);
-    checkStop();
+    if (origin) {
+      // Stop an active run even if a trusted session factory or viewer is still starting.
+      const endAttachment = () => {
+        if (stopping) return;
+        console.error(
+          "The selected Chrome tab is no longer available at the project origin. Disconnecting.",
+        );
+        signal();
+      };
+      const onNavigation = (frame) => {
+        if (frame === page.mainFrame() && !matchesChromeOrigin(page, origin))
+          endAttachment();
+      };
+      page.on("framenavigated", onNavigation);
+      page.on("close", endAttachment);
+      page.on("crash", endAttachment);
+      resources.own(
+        () => {
+          page.off("framenavigated", onNavigation);
+          page.off("close", endAttachment);
+          page.off("crash", endAttachment);
+        },
+        {
+          label: "Chrome tab listeners",
+          close: (remove) => remove(),
+        },
+      );
+      if (!matchesChromeOrigin(page, origin))
+        throw Error("The selected Chrome tab changed before attachment.");
+    }
     let model;
     if (customSession) {
       const candidate = await project.createSession({
@@ -222,20 +281,41 @@ async function main() {
       model = adapter.model;
     }
     checkStop();
-    const viewer = await createViewer({
-      page,
-      context,
-      session,
-      port: opt.port,
-      host: opt.host,
-      publicOrigin: opt.publicOrigin,
-      frontend: project.frontend,
-    });
+    let viewer;
+    try {
+      viewer = await createViewer({
+        page,
+        context,
+        session,
+        port: opt.port,
+        host: opt.host,
+        publicOrigin: opt.publicOrigin,
+        frontend:
+          origin && project.frontend
+            ? {
+                ...project.frontend,
+                ownership: {
+                  ...project.frontend.ownership,
+                  browser: "attached",
+                  context: "attached",
+                },
+              }
+            : project.frontend,
+        ...(origin && { captureOrigin: origin, onDisconnect: signal }),
+      });
+    } catch (error) {
+      if (typeof error?.close === "function")
+        resources.own(error, {
+          label: "viewer startup cleanup",
+          close: (failure) => failure.close(),
+        });
+      throw error;
+    }
     resources.own(viewer, { label: "live viewer", close: (v) => v.close() });
     checkStop();
     console.log(`Daedlo monitor: ${viewer.url}`);
     console.log(
-      `Model: ${model.id}@${model.version} · protocol 1 · Ctrl+C to close`,
+      `Model: ${model.id}@${model.version} · protocol 1 · ${origin ? "Ctrl+C to disconnect from Chrome" : "Ctrl+C to close"}`,
     );
     return viewer;
   })();

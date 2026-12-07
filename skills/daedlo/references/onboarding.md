@@ -133,6 +133,13 @@ automatic sign-in or authored commands. Authenticate deliberately using approved
 synthetic accounts or the user's interactive login. Do not print credentials or
 invent a generic `--signin`/session-restoration flag.
 
+If the user wants their already-open desktop Chrome, check the installed CLI's
+`--help` for `--use-my-open-chrome`. Run the project with that option in an
+interactive terminal. The user enables remote debugging in Chrome 144+, signs
+in at the project origin, presses Enter in the terminal and approves Chrome's
+connection prompt. Ask the user to confirm the intended tab if several match.
+The viewer's **Disconnect** button returns control with the tab still open.
+
 To preserve an existing controlled Playwright page/context, use the public API:
 
 ```js
