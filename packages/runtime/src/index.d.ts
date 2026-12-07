@@ -349,6 +349,10 @@ export function createViewer(options: {
    * Publish container ports on host loopback only. This viewer is unauthenticated. */
   publicOrigin?: string;
   frontend?: FrontendIdentity;
+  /** End observation and capture if the selected tab leaves this exact HTTP(S) origin. */
+  captureOrigin?: string;
+  /** Offer Disconnect in an origin-bound viewer. The owner performs shutdown. */
+  onDisconnect?: () => void;
 }): Promise<{ url: string; close(): Promise<void> }>;
 export function createResourceScope(): ResourceScope;
 export function createEngineClient(

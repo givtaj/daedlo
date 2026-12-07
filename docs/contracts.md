@@ -324,7 +324,8 @@ The CLI loads Playwright before importing the project or acquiring its fixture.
 Unset or empty `PLAYWRIGHT_MODULE` uses `import("playwright")`. A truthy value
 matching `/^(file:|[a-z]+:)/i` is imported as a URL; every other value is a path
 resolved against the process working directory, including bare names and paths
-with spaces. The selected module must export a callable `chromium.launch`.
+with spaces. The selected module must export a callable `chromium.launch` for
+an owned launch, or `chromium.connectOverCDP` for `--use-my-open-chrome`.
 Import or validation failure stops startup without falling back to another module.
 `--help` does not load the selected browser module or project.
 
@@ -333,6 +334,28 @@ omits that option. Launch failure does not retry with the default executable.
 The CLI retains `handleSIGINT:false` and `handleSIGTERM:false` so its existing
 shutdown settles active actions, reports results and cleans owned resources.
 These overrides select trusted local code/executables, not a sandbox.
+
+`--use-my-open-chrome` selects Playwright's local `chrome` channel with
+`noDefaults: true`. Chrome 144+ handles approval. The CLI waits for the user
+to finish sign-in and selects a tab from the default context matching the
+project's configured `frontend.targetOrigin`, or the origin of `project.url`.
+Only HTTP(S) pages without embedded credentials qualify. Selection does not
+navigate or reload the page. This mode binds its viewer to host loopback.
+A failed connection ends startup. `CHROMIUM` and
+`--headed` apply only when launching an owned browser.
+
+An operator can supply the loopback address displayed by Chrome using
+`--use-my-open-chrome --chrome-address 127.0.0.1:PORT`. This opens Chrome's
+native approval WebSocket at `/devtools/browser` without reading a profile
+file. The CLI makes one connection to the selected destination.
+
+The CLI owns the debugging connection, viewer, session and project-owned
+fixtures. It registers the user's browser, context and tab as attached.
+Leaving the approved origin or closing the tab initiates the same shutdown as
+Ctrl+C. For an attached viewer, `createViewer({captureOrigin, onDisconnect})`
+binds capture to the selected origin and enables **Disconnect**. The control
+addresses the current viewer instance and requests ordinary owner cleanup.
+The project and its hooks remain trusted code with browser access.
 
 ## Viewer capture cleanup and startup retry — A3
 

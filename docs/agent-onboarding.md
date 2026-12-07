@@ -173,10 +173,13 @@ The customer integration owns:
 - A flow catalogue connecting story, state/transition, guard, recipe, assertion and
   evidence. Keep planned, implemented and actually verified coverage distinct.
 
-The existing CLI creates an owned browser/context. The public session API can
-accept an existing controlled page/context; simply opening the same URL does not
-attach to a user's authenticated session. Explain headed versus streamed-headless
-mode and show the viewer that belongs to the controlled browser.
+By default the CLI creates an owned browser and context. For an integration
+that needs the user's signed-in desktop Chrome tab, a launcher that lists
+`--use-my-open-chrome` in its help supports an interactive handoff. Have the
+user complete sign-in in Chrome and follow the terminal prompt to request
+access. Chrome asks for approval. The viewer's **Disconnect** button leaves the
+tab open. See [CLI browser selection](contracts.md#cli-browser-selection).
+The public session API also accepts a caller-supplied page and context.
 
 For a requested demonstration of an accepted flow, use the shared
 [presentation mode](presentation.md): customer-owned titles/explanations and holds

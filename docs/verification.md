@@ -1,5 +1,77 @@
 # Verification record
 
+## Opening GitHub’s repository list in an existing session · December 7, 2026
+
+**Passed in the local Daedlo viewer on macOS.** From a signed-in GitHub
+homepage, **Open all repositories** followed GitHub’s link in the original
+Chrome tab. Daedlo verified the expected account, the `/repos` route, the
+**My repositories** link and the repository filter. The command returned
+`completed / success`. Chrome independently reported `https://github.com/repos`
+in that tab. The existing session required no new login.
+
+The first live click timed out with the viewer in front. Bringing the GitHub
+tab forward let the same click finish. The regression initially observed a
+trusted click without the required foreground step. The action now brings
+the selected tab forward before clicking. Passive account verification
+preserves the current tab.
+
+The live check used a locally configured account. The
+[portable integration](../integrations/github/README.md) takes its expected
+login from the environment. Its protocol checks and 21 isolated Chromium
+scenarios passed, including wrong-account, missing-control and incomplete
+destination cases.
+
+## Live attachment to an everyday Chrome on macOS · December 7, 2026
+
+**Passed through the standard CLI and live viewer.** Desktop Chrome
+158.0.8127.108 showed its server running at `127.0.0.1:9222`. Default
+channel discovery failed because macOS denied the read of
+`DevToolsActivePort`. The new `--chrome-address` regression first failed
+with an unknown option. With the address supplied, Daedlo connected through
+Chrome's native approval endpoint to the user's existing public portfolio tab.
+
+The viewer rendered a live image. Its read-only homepage check confirmed the
+page title, author heading, projects section and Daedlo link and returned
+`completed / success / not_attempted`. The viewer accepted **Disconnect**
+with HTTP 202 and the CLI exited with code 0. Its resource report recorded
+the debugging connection, viewer and session as closed, and the user's
+browser, context and tab as attached. A separate read-only macOS lookup
+confirmed that the portfolio URL was still open in Chrome after CLI exit.
+This public page required no login. Saved-password autofill, passkeys and
+external sign-in remain untested.
+
+## Use my open Chrome · December 7, 2026
+
+**Local CLI and installed-package acceptance passed on macOS arm64.** The
+[browser regression](../packages/runtime/tests/cli-open-chrome-browser.mjs)
+started with a protected notebook returning 403, a pending terminal handoff
+and an unrelated open tab. After one fixture sign-in and a draft edit in
+Chrome, the viewer showed the existing draft and ran a guarded edit. Clicking
+**Disconnect** exited the CLI cleanly. The edited draft and the other tab's
+draft survived, and reloading the protected page returned 200. A second
+attachment ended when the selected tab navigated to a different origin.
+
+The test ran with Playwright 1.65.0 using bundled Chromium and Google Chrome
+158.0.8127.108. A fresh offline install of the locally packed runtime also
+passed the Chrome test. Its tarball SHA-256 was
+`d50ff67cce40e285671aac4cc8662dfbe132006f9f61872ec35b7fdb7cb1b7aa`.
+The test mapped the Playwright `chrome` channel to a disposable profile's
+loopback endpoint. That fixture did not exercise Chrome's native approval
+dialog, saved-password autofill, passkeys or an external identity provider. The signed-in
+fixture viewer and its Disconnect control were visually inspected.
+
+Before implementation the real-browser CLI check expected a readiness prompt
+and received `Unknown option: --use-my-open-chrome`. Viewer checks also found
+that a tab could leave the approved origin, return and resume observation.
+Regressions now exercise permission denial, cancellation, ambiguous tabs,
+cross-origin and credential-bearing navigation, pending observation and
+capture, and viewer-instance-bound disconnect. The final Node suite passed
+342/342 and the CLI browser suite passed 11/11. Syntax, formatting, public
+types, Rust workspace tests, notebook acceptance, controls, motion, viewer and
+Ninja UI checks passed. One CLI cleanup timing case initially exceeded its
+two-second limit during concurrent verification. It passed in isolation and
+in the final full suite with its original assertion and timeout.
+
 ## Universal alpha.7 on-site guide · 2026-12-07
 
 Before the guide was added, a reader at `/docs` had no Universal link and
