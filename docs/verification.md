@@ -1,5 +1,32 @@
 # Verification record
 
+## Universal alpha.7 on-site guide · 2026-12-07
+
+Before the guide was added, a reader at `/docs` had no Universal link and
+the clean preview route `/docs/universal` returned 404. The staged site now
+serves both routes and preserves the existing `/docs#sample-save` entry.
+The installed recording example uses the released Universal workspace
+0.1.0-alpha.7, recording runtime 0.1.0-alpha.6 and engine SDK 0.1.4-alpha.9.
+
+On macOS arm64 with Node 24.22.2, npm 11.21.2 and Rust 1.96.0, the five
+command blocks read directly from the rendered guide ran in one shell in a
+new directory with existing toolchain caches. The three release archives
+matched their published digests. The notebook recorded one browser write
+attempt, one server write and one stored row. Independent readback returned
+`Example note`. History contained the same run ID, a completed execution,
+a saved effect and 16 journal events. Backup verification returned the same
+SHA-256 as backup creation. Restore into a new workspace yielded byte-identical
+history. A separate fresh public installation reproduced the recording; the
+guide's image shows the resulting history panel after the browser closed.
+
+The staged website passed 107 tests, the 13-page link and archive check, and
+99 publisher renewal tests. Chromium verified the Universal and basic sample
+links on desktop and phone, exact clipboard text for all six command blocks,
+manual selection when clipboard access was denied and readable commands with
+JavaScript disabled. Layout fit 1440, 390 and 320 px. Local Wrangler/workerd
+served the nested guide and its canonical redirect. These checks cover a local
+publication candidate and the released notebook example.
+
 ## Disposable note sample for first-time readers · 2026-12-03
 
 Before implementation the stock starter produced a connected viewer in the Ready

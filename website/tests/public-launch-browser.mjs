@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { createPreviewServer } from "../scripts/serve.mjs";
 import { parseOptions } from "../scripts/stage-release.mjs";
+import { checkDocsCopy } from "./docs-copy-browser.mjs";
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const sourceUrl = "https://github.com/givtaj/daedlo";
@@ -133,6 +134,48 @@ export async function checkPublicLaunchBrowser({
       assert.equal(page.url(), origin + docs);
       await layout("documentation");
       await screenshot("docs", false);
+      await follow("main", "/docs/universal");
+      assert.match(
+        await page.getByRole("heading", { level: 1 }).innerText(),
+        /Daedlo Universal/i,
+      );
+      await layout("Universal guide");
+      await screenshot("universal", false);
+      const guideContents = 'nav[aria-label="Universal guide"]';
+      for (const step of [
+        "#install",
+        "#record",
+        "#history",
+        "#backup",
+        "#troubleshooting",
+      ]) {
+        await follow(guideContents, step);
+        assert.ok(
+          await page
+            .locator(":target")
+            .getByRole("heading")
+            .first()
+            .isVisible(),
+        );
+        if (step === "#history") {
+          const capture = page.locator("#history img");
+          await capture.scrollIntoViewIfNeeded();
+          await capture.evaluate((image) => image.decode());
+          await screenshot("universal-history", false);
+        }
+      }
+      await follow("main", "/docs#sample-save");
+      assert.ok(
+        await page
+          .locator(":target")
+          .getByRole("heading", { name: "Run a sample save" })
+          .isVisible(),
+      );
+      receipt.checks.push({
+        name: `${label} Universal guide quickstart, recovery and basic sample navigation`,
+        status: "PASS",
+      });
+      await open(docs);
       await follow("main", "#first-example");
 
       const sampleLabel = "Run a sample save";
@@ -602,6 +645,11 @@ export async function checkPublicLaunchBrowser({
       await screenshot("install");
       await context.close();
     }
+    await checkDocsCopy(browser, origin);
+    receipt.checks.push({
+      name: "Universal guide commands copy exactly and remain available with clipboard access or JavaScript disabled",
+      status: "PASS",
+    });
     assert.deepEqual(
       errors,
       [],

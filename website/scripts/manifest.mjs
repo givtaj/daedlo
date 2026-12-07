@@ -23,12 +23,15 @@ export const PUBLIC_FILES = new Set([
   "save-press.webp",
   "viewer-alpha11-workspace.webp",
   "viewer-alpha11-connections.webp",
+  "universal-notebook-history.png",
   "instrument-serif-italic.woff2",
   "instrument-serif-license.txt",
   "workflow.html",
   "guide.html",
   "docs.html",
   "docs.css",
+  "docs-copy.js",
+  "docs/universal.html",
   "compose.html",
   "privacy.html",
   "install.html",
@@ -58,6 +61,15 @@ export const CONTROL_FILES = new Set(["_headers", ".assetsignore"]);
 export function publicAssetPath(pathname) {
   const name = pathname.slice(1) || "index.html";
   return PUBLIC_FILES.has(name + ".html") ? name + ".html" : name;
+}
+
+async function staticAsset(publicRoot, name) {
+  if (!PUBLIC_FILES.has(name))
+    throw new Error(`Unexpected public entry outside asset allowlist: ${name}`);
+  const bytes = await readRegularFile(join(publicRoot, name));
+  if (name.endsWith(".html") && /{{|}}/.test(bytes.toString("utf8")))
+    throw new Error(`Unresolved template placeholder in public page: ${name}`);
+  return { path: `public/${name}`, bytes: bytes.length, sha256: sha256(bytes) };
 }
 
 export async function createWebsiteManifest({
@@ -112,20 +124,15 @@ export async function createWebsiteManifest({
       }
       continue;
     }
-    if (!PUBLIC_FILES.has(name))
-      throw new Error(
-        `Unexpected public entry outside asset allowlist: ${name}`,
-      );
-    const bytes = await readRegularFile(join(publicRoot, name));
-    if (name.endsWith(".html") && /{{|}}/.test(bytes.toString("utf8")))
-      throw new Error(
-        `Unresolved template placeholder in public page: ${name}`,
-      );
-    files.push({
-      path: `public/${name}`,
-      bytes: bytes.length,
-      sha256: sha256(bytes),
-    });
+    if (name === "docs") {
+      const directory = join(publicRoot, name);
+      await requireDirectory(directory);
+      for (const child of await readdir(directory)) {
+        files.push(await staticAsset(publicRoot, name + "/" + child));
+      }
+    } else {
+      files.push(await staticAsset(publicRoot, name));
+    }
   }
   return {
     format: "daedlo-website-manifest/1",
