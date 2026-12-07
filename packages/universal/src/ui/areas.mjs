@@ -19,12 +19,18 @@ export function bindAreas(api, node) {
     const panel = find("#area-source-panel");
     const status = find("#area-source-status");
     const content = find("#area-source-content");
-    find("#area-source-title").textContent = source.path;
-    status.textContent = "Reading source…";
+    const isReceipt = source === selected.verificationReceipt;
+    find("#area-source-title").textContent = isReceipt
+      ? "Installed-package result"
+      : source.path;
+    content.classList.toggle("area-receipt-text", isReceipt);
+    status.textContent = isReceipt ? "Reading result…" : "Reading source…";
     content.hidden = true;
     content.textContent = "";
     panel.hidden = false;
-    find("#area-close-source").focus();
+    const close = find("#area-close-source");
+    close.textContent = isReceipt ? "Close result" : "Close source";
+    close.focus();
     try {
       const { content: text } = await api(source.url);
       if (sourceTrigger !== trigger) return;
@@ -36,7 +42,7 @@ export function bindAreas(api, node) {
     }
   }
 
-  function sourceControl(source) {
+  function sourceControl(source, label = source.path) {
     if (!source.available) {
       const description = node("div");
       description.append(
@@ -49,7 +55,7 @@ export function bindAreas(api, node) {
       );
       return description;
     }
-    const button = node("button", source.path, "area-source-link");
+    const button = node("button", label, "area-source-link");
     button.type = "button";
     button.addEventListener("click", () => void openSource(source, button));
     return button;
@@ -68,6 +74,13 @@ export function bindAreas(api, node) {
     find("#area-description").textContent = selected.description;
     find("#area-shipped").textContent = selected.shipped;
     find("#area-local-verified").textContent = selected.localVerified;
+    const receipt = selected.verificationReceipt;
+    const receiptContainer = find("#area-verification-receipt");
+    receiptContainer.replaceChildren();
+    if (receipt?.available)
+      receiptContainer.append(
+        sourceControl(receipt, "View installed-package result"),
+      );
     find("#area-connections").textContent = selected.connections;
     find("#area-source").replaceChildren(sourceControl(selected.source));
     find("#area-task-owner").textContent = task.product;
@@ -93,7 +106,7 @@ export function bindAreas(api, node) {
       ...task.checks.map((text) => node("li", text)),
     );
     find("#area-task-sources").replaceChildren(
-      ...task.sources.map(sourceControl),
+      ...task.sources.map((source) => sourceControl(source)),
     );
     find(".area-file-list").open = false;
     find("#area-brief-preview").open = false;

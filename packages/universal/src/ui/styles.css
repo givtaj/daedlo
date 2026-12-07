@@ -929,6 +929,10 @@ tr:last-child td {
     12px/1.6 ui-monospace,
     monospace;
 }
+#area-source-content.area-receipt-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 1110px) {
   .areas-layout {
     grid-template-columns: minmax(0, 1fr);

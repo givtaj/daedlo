@@ -23,22 +23,25 @@ const files = {
   journal: "packages/universal/vendor/tools/lib/run-journal.mjs",
   "catalog-tests": "tests/universal-catalog.test.mjs",
   "container-server": "tests/universal-container-server.test.mjs",
+  "installed-recorder-stop":
+    "packages/universal/src/receipts/installed-recorder-stop.txt",
 };
 
 const areas = [
   {
     id: "interface",
     name: "Interface",
+    receiptKey: "installed-recorder-stop",
     shipped:
       "The live viewer and CLI expose controls and run status. Universal alpha.7 includes a workspace UI for recorded history.",
     localVerified:
-      "The Areas view at 698e1d7 opened all six source files and copied the Stop brief through the real CLI. Basic’s Chrome attachment work is tracked separately in PR #72.",
+      "Installed recorder 08df5ea passed on macOS ARM64. Save stayed usable after a 3.4-second status read and wrote one row. Stop expired after three seconds and sent no stale request.",
     description:
       "The viewer and API expose the actions you can take and the status you can see.",
     connections:
       "Sends commands to Session, receives run status, and reads recorded history from Workspace.",
     taskNote:
-      "A healthy 3.4-second status read disabled Save. The viewer fix is ready for local integration review.",
+      "The installed candidate passed the Save and Stop checks. Its integration base still needs review.",
   },
   {
     id: "model",
@@ -99,29 +102,30 @@ const areas = [
   {
     id: "delivery",
     name: "Delivery",
+    receiptKey: "installed-recorder-stop",
     shipped:
       "The published Universal combination is workspace alpha.7, recorder alpha.6, and Rust SDK alpha.9. The install guide exercises the three together.",
     localVerified:
-      "Docker candidate 35e48b7 passed six idle cycles, one save with independent readback, and report reopening on the existing Linux ARM64 daemon. A second native host is still pending.",
+      "The recorder tarball from 08df5ea passed its installed Save and Stop checks on macOS ARM64. Docker candidate 35e48b7 separately passed six idle cycles, one save and report reopening on the existing Linux ARM64 daemon. A second native host is pending.",
     description:
       "Builds installable artifacts and verifies the version delivered to a user.",
     connections:
       "Packages and verifies Interface, Model, Adapter, Session, and Workspace through their user-facing entry points.",
     taskNote:
-      "The Stop evidence covers the local source candidate. Package acceptance is a separate step.",
+      "The installed recorder receipt identifies the tested archive by SHA-256. The public recorder uses the same alpha.6 version label.",
   },
 ];
 
 const stopReview = {
   id: "universal-stop-review",
-  title: "Review Stop expiry while Save stays usable",
+  title: "Review the Stop candidate against the integration base",
   product: "Universal recorder",
   primaryArea: "interface",
   relatedAreas: ["session"],
-  status: "Ready for review",
-  target: "6949255 → 08df5ea · viewer fix 206ba28",
+  status: "Local package verified",
+  target: "Universal recorder 08df5ea · viewer fix 206ba28",
   summary:
-    "Review the existing viewer fix for integration against the previously reviewed Universal recorder.",
+    "Compare the intended integration base with the tested recorder and identify any changes that affect Save or Stop.",
   base: "69492552af1bc7878a5ec800b6667792ccb89f0d",
   fix: "206ba28f38bd762a235ac29969c0ae09a6bf2708",
   head: "08df5ea82aff3b80b00f9c4b3da86a0bef307828",
@@ -140,11 +144,11 @@ const reviewFiles = [
   "cli-stop",
 ];
 const brief = [
-  "Review the local Daedlo Universal Stop fix for integration.",
-  "Primary area: Interface. Trace the active run ID into Session at dispatch. Keep Basic at its reviewed revision.",
+  "Review the local Universal Stop candidate against the intended integration base.",
+  "Primary area: Interface. Trace the active run ID into Session at dispatch.",
   "In the Daedlo source checkout containing " +
     stopReview.head +
-    ", prepare an isolated clean checkout at that exact revision. Confirm git rev-parse HEAD before running the checks. Compare the reviewed base " +
+    ", record the candidate and the intended integration base. Compare the reviewed base " +
     stopReview.base +
     " with viewer fix " +
     stopReview.fix +
@@ -161,20 +165,16 @@ const brief = [
       .slice(0, 3)
       .map((key) => files[key])
       .join("\n"),
-  "From the checkout root, with the locked Playwright and its Chromium available:\n" +
-    "node --test --test-concurrency=1 " +
-    files["stop-status"] +
-    " " +
-    files["slow-recovery"] +
-    "\n" +
-    'CLI_TEST_BINARY="$PWD/packages/universal-runtime/src/cli.mjs" node --test ' +
+  "If integration changes the viewer, session, or executable, pack the combined revision and install it in an isolated consumer with the locked dependencies. Repeat the affected checks. With CONSUMER set to the absolute installation directory, run the CLI check from the source checkout:\n" +
+    'CLI_TEST_BINARY="$CONSUMER/node_modules/.bin/daedlo-universal-runtime" node --test ' +
     files["cli-stop"],
-  "Previous local evidence: docs/verification.md, section “Universal recorder slow status and exact journal reopening”.",
-  "Use a disposable local fixture. Return a review verdict, exact tested revision, and the result for each check. Distinguish fresh observations from the previous evidence.",
+  "Read the installed-package result in " +
+    files["installed-recorder-stop"] +
+    ". Earlier source findings are in docs/verification.md.",
+  "Return a local integration verdict with the base and candidate revisions, any relevant differences and the evidence supporting each check.",
 ].join("\n\n");
 
-// Each area owns one handoff. Keep the existing Stop review first, including
-// its exact acceptance commands. Other tasks are proposed or prerequisite-bound.
+// Each area owns one handoff. Interface keeps the Stop integration review first.
 const nextTasks = [
   { ...stopReview, sourceKeys: reviewFiles, brief },
   {
@@ -340,9 +340,10 @@ export async function listAreas() {
   );
   return {
     asOf: "2026-12-07",
-    areas: areas.map((area) => ({
+    areas: areas.map(({ receiptKey, ...area }) => ({
       ...area,
       source: sources.get(area.id),
+      ...(receiptKey && { verificationReceipt: sources.get(receiptKey) }),
       nextTaskId: tasks.find((task) => task.primaryArea === area.id).id,
     })),
     tasks,

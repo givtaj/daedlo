@@ -97,6 +97,29 @@ test(
         1,
         "The initial Interface overview must distinguish shipped work from local verification",
       );
+      const receiptButton = overview.getByRole("button", {
+        name: "View installed-package result",
+        exact: true,
+      });
+      assert.ok(
+        await receiptButton.isVisible(),
+        "Interface must offer the installed recorder verification result",
+      );
+      await receiptButton.click();
+      const receipt = page.locator("#area-source-content");
+      await receipt.waitFor();
+      const receiptText = await receipt.textContent();
+      assert.match(receiptText, /@daedlo\/universal-runtime/);
+      assert.match(receiptText, /08df5ea/);
+      assert.match(receiptText, /SHA-256/i);
+      await page.getByRole("button", { name: "Close result", exact: true }).click();
+      assert.ok(await receipt.isHidden());
+      assert.ok(
+        await receiptButton.evaluate((button) => button === document.activeElement),
+      );
+      await page.getByRole("button", { name: "Model", exact: true }).click();
+      assert.ok(await receiptButton.isHidden());
+      await page.getByRole("button", { name: "Interface", exact: true }).click();
       assert.match(asOf, /^\d{4}-\d{2}-\d{2}$/);
       assert.equal(
         await page.locator("#area-as-of").getAttribute("datetime"),

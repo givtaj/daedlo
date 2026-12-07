@@ -80,10 +80,24 @@ test("installed Universal distinguishes available package code from checkout-onl
   const response = await get("/api/areas");
   assert.equal(response.status, 200);
   const { areas, task } = await response.json();
+  const { verificationReceipt } = areas.find((area) => area.id === "interface");
+  assert.ok(
+    verificationReceipt?.available,
+    "The installed Areas package must include the recorder check result",
+  );
+  const anonymous = await fetch(new URL(verificationReceipt.url, response.url));
+  assert.equal(anonymous.status, 401);
+  const result = await get(verificationReceipt.url);
+  assert.equal(result.status, 200);
+  const { content } = await result.json();
+  assert.match(content, /@daedlo\/universal-runtime/);
+  assert.match(content, /SHA-256[^\n]*[a-f0-9]{64}/);
+  assert.doesNotMatch(content, /#token=|\/Users\/|\/private\/tmp\//);
   const workspace = areas.find((a) => a.id === "workspace");
   assert.equal(workspace.source.available, true);
   assert.equal((await get(workspace.source.url)).status, 200);
   const model = areas.find((a) => a.id === "model");
+  assert.equal(model.verificationReceipt, undefined);
   assert.equal(model.source.available, false);
   assert.equal(model.source.url, null);
   assert.ok(task.brief.includes("source checkout containing " + task.head));

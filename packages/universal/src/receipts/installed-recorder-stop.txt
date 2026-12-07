@@ -1,0 +1,31 @@
+Universal recorder · Installed-package check
+PASS on macOS ARM64 · 2026-12-07
+
+Save
+A healthy idle status reply took 3,408 ms. The viewer stayed Connected
+and Save stayed enabled. One click sent one command. One independent
+read of the disposable app found exactly one saved row.
+
+Stop
+During that same run, Stop expired 3,002 ms after its status poll began.
+A healthy reply that took 3,404 ms left Stop disabled. Clicking the
+expired control sent zero requests. Fresh status enabled one Stop for the
+active run. After the CLI exited with code 0, the saved report still
+showed execution stopped and effect saved.
+
+Additional coverage
+All four installed viewer checks and seven installed CLI checks passed.
+A slow paused reply allowed Resume. A delayed Stop for an earlier run
+returned HTTP 409, and the replacement completed its save.
+
+Tested package
+@daedlo/universal-runtime 0.1.0-alpha.6 · local candidate
+Source 08df5ea82aff3b80b00f9c4b3da86a0bef307828
+Archive SHA-256 f78ec0b52f1314c87d9592998bde6407fdc4c2d67aad76a9f96b63c74cf93968
+Archive size 72,364 bytes. All 28 installed files matched the pinned source.
+The installed daedlo-universal-runtime executable ran in a fresh offline
+npm consumer. This Mac used Node 24.22.2 and cached Playwright 1.65.0
+with Chromium.
+
+The published recorder uses the same version label. This result applies
+to the candidate archive identified above. Integration review remains open.

@@ -1,5 +1,28 @@
 # Verification record
 
+## Installed Universal recorder Save and Stop · 2026-12-07
+
+The [installed-package result](../packages/universal/src/receipts/installed-recorder-stop.txt)
+records the exact local recorder tarball, source revision, platform and observed
+behavior. On macOS ARM64, a fresh offline consumer ran the installed
+`daedlo-universal-runtime` executable from `08df5ea`. All 28 installed files
+matched the pinned source. The candidate retains the shipped alpha.6 manifest
+version and has a distinct archive digest.
+
+One Save after a 3.408-second idle status reply wrote one row, verified by one
+independent readback. Stop expired 3.002 seconds from poll start. The next
+3.404-second active reply left it disabled, and an expired click sent zero
+requests. A fresh reply enabled one Stop for the current run. After exit 0,
+the report read from disk showed stopped execution and a saved effect.
+Four installed viewer checks and seven installed CLI checks also passed,
+including paused Resume and rejection of an old run ID with HTTP 409.
+
+Interface and Delivery expose the same receipt under **Verified locally**.
+The prior Areas build failed the new receipt assertions through Chromium and
+the package-layout API fixture. All 21 Areas and workspace-server checks passed
+after adding the receipt, including opening it and returning to the area.
+The next Stop handoff reviews applicability against the intended integration base.
+
 ## Shipped capabilities, local verification and next tasks in Areas · 2026-12-07
 
 The local candidate records a December 7 snapshot for each of the six areas.
