@@ -1,5 +1,26 @@
 # Verification record
 
+## Opening GitHub’s repository list in an existing session · December 7, 2026
+
+**Passed in the local Daedlo viewer on macOS.** From a signed-in GitHub
+homepage, **Open all repositories** followed GitHub’s link in the original
+Chrome tab. Daedlo verified the expected account, the `/repos` route, the
+**My repositories** link and the repository filter. The command returned
+`completed / success`. Chrome independently reported `https://github.com/repos`
+in that tab. The existing session required no new login.
+
+The first live click timed out with the viewer in front. Bringing the GitHub
+tab forward let the same click finish. The regression initially observed a
+trusted click without the required foreground step. The action now brings
+the selected tab forward before clicking. Passive account verification
+preserves the current tab.
+
+The live check used a locally configured account. The
+[portable integration](../integrations/github/README.md) takes its expected
+login from the environment. Its protocol checks and 21 isolated Chromium
+scenarios passed, including wrong-account, missing-control and incomplete
+destination cases.
+
 ## Live attachment to an everyday Chrome on macOS · December 7, 2026
 
 **Passed through the standard CLI and live viewer.** Desktop Chrome
