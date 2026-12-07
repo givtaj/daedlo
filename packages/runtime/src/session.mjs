@@ -879,7 +879,7 @@ export async function createDriverSession({
         // The first failed check is independent of retained events, execution
         // status and effect evidence. Later recording attempts are refused.
         slot.open = false;
-        if (slot.record) lastResult.firstFailure = structuredClone(slot.record);
+        if (slot.record) result.firstFailure = structuredClone(slot.record);
         try {
           // Release only owned transient fixture resources. Stop must not leave
           // a fault installed, and finalization must never replay app actions.
