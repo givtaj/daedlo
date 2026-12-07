@@ -12,7 +12,7 @@
     "test:e2e": "node tests/acceptance.mjs && node --test tests/container-notebook-browser.mjs",
     "test:motion": "node --test packages/runtime/tests/motion-browser.mjs",
     "test:controls": "node --test packages/runtime/tests/control-boundary-browser.mjs",
-    "test:cli": "node --test packages/runtime/tests/cli-factory-browser.mjs packages/runtime/tests/cli-open-chrome-browser.mjs",
+    "test:cli": "node --test --test-concurrency=1 packages/runtime/tests/cli-factory-browser.mjs packages/runtime/tests/cli-open-chrome-browser.mjs packages/runtime/tests/cli-stop-browser.mjs",
     "release": "node scripts/release/cli.mjs",
     "test:release": "node --test tests/release-*.test.mjs",
     "ninja": "node scripts/release/ninja.mjs",

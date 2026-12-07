@@ -56,6 +56,7 @@ test("presentation viewer renders human pacing and operates controls without rep
     startPresentation: async (id, revision) => {
       calls.push(["start", id, revision]);
       snapshot.busy = true;
+      snapshot.runId = "run-1";
       snapshot.execution = "running";
       snapshot.presentation = {
         id,
@@ -94,8 +95,10 @@ test("presentation viewer renders human pacing and operates controls without rep
       calls.push(["resume"]);
       snapshot.paused = false;
     },
-    stop: async () => {
-      calls.push(["stop"]);
+    stopRun: (id) => {
+      assert.equal(id, snapshot.runId);
+      assert.equal(snapshot.busy, true);
+      calls.push(["stop", id]);
       snapshot.busy = false;
       snapshot.paused = false;
       snapshot.execution = "stopped";
@@ -106,6 +109,7 @@ test("presentation viewer renders human pacing and operates controls without rep
         execution: "stopped",
         outcome: { kind: "unknown", label: "No application success claimed" },
       });
+      return { ok: true };
     },
     setSpeed: async (speed) => {
       calls.push(["speed", speed]);

@@ -118,9 +118,13 @@ for (const phase of ["effect_evidence", "run_cleanup"]) {
     const blocked = await f.driver.execute("save", {}, snapshot.revision);
     assert.equal(blocked.error_code, "busy");
     assert.equal(f.calls.effects, 1);
+    f.driver.pause();
     f.driver.stop();
     assert.equal(f.context().signal.aborted, true);
-    assert.equal((await f.driver.snapshot()).finalization.stopRequested, true);
+    const interrupted = await f.driver.snapshot();
+    assert.equal(interrupted.finalization.stopRequested, true);
+    assert.equal(interrupted.paused, false);
+    assert.equal(interrupted.execution, "running");
     assert.equal(
       f.driver.report({ runId: snapshot.runId }),
       null,

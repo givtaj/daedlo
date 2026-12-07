@@ -214,6 +214,68 @@ the repository's protocol fixture. Packaged installation, workspace-shell
 managed launch and customer acceptance remain separate checks. Public Universal
 alpha.7 retains its published recording runtime alpha.6.
 
+## Runtime Foundations · run-bound Stop · local source · 2026-12-03
+
+Chromium reproduced four failures on Basic A1 `58a054c`. Loss of application
+observation disabled Stop both before and after the write. A Stop sent from
+one viewer for run A arrived after run B started in another viewer and stopped
+B. A held status poll left the old Stop enabled until the request timed out.
+
+On the Basic A2 source, seven synthetic CLI/viewer scenarios passed. A healthy
+Stop and a Stop during observation loss before dispatch recorded `not_attempted`.
+Stop after a saved write returned `stopped` with effect `saved`. One independent
+application GET per scenario found zero rows before dispatch and exactly one
+row after the write. The CLI's saved report agreed with the command result and
+all owned resources closed on exit. Save and Resume stayed disabled in the
+viewer through observation loss. A healthy Pause/Resume finished one save.
+
+Taking the viewer offline and holding an unanswered status poll each disabled
+Stop. A fresh status restored it. Delayed delivery of A's Stop received HTTP
+409 with `run_not_active` while B completed. Both intended writes appeared in
+one independent readback. A separate loopback check held application
+observation indefinitely and verified that an accepted Stop returned its run ID
+immediately. The 107 focused runtime and viewer HTTP cases passed on Node
+24.22.2. Run `npm run test:cli` to repeat the CLI browser checks.
+
+## Runtime Foundations milestone 1 · local source · 2026-12-03
+
+The basic runtime and browser checks started from main `cfd7811`. Eight
+assertions failed on the original source with a held `endRun`. The first run
+exposed `ok:true` while its completed report was absent. On a second run the
+live result switched from the prior run ID to the pending one. Chromium
+reproduced the missing prior result after a viewer reload.
+
+On the corrected source, all 126 focused lifecycle, reporting, control and
+viewer checks passed on macOS ARM64 with Node 22.20.0 and 24.22.2.
+The cases included successful and rejected cleanup, a preserved saved effect,
+Pause/Resume and Pause/Stop during a held hook, and a resource snapshot that
+reads the session during report capture. Both the return value and the
+retained report identified the same finished run. Cleanup failure produced
+one terminal event and one sanitized cleanup marker. Syntax, public types
+and formatting passed.
+
+Six focused Playwright 1.65.0 Chromium checks passed on Node 24.22.2. The
+two-save fixture showed the first run's ID and saved result while the second
+was finalizing. When cleanup rejected, the second run reported its saved
+effect and incomplete cleanup, with two writes total and zero command replays.
+In the timed presentation, the earlier panel said “Executing stage” after
+the action had finished. It now showed “Finalizing” and “Waiting for run
+cleanup” while the original hook was held. Advance was disabled. The fixture
+recorded one write, one cleanup and a clean close. Desktop and 390 px views
+were inspected. All eight independent notebook browser scenarios also passed
+with the cached notebook engine `d70b7679333de0e55983ed9f08b9b879c53571919d83658b409b8b33203f79c9`.
+
+Basic implementation `6762efc` and Universal recorder head `07bc992` are
+separate local candidates. On Universal's published base `dddcecc`, three
+held-cleanup cases initially observed `execution:"completed"` while the hook
+was still running. On the candidate, all five recorder-specific regressions,
+85 shared source checks and five Chromium checks passed on Node 24.22.2.
+The recorder-specific cases exercised one journal intent per guarded save and
+confirmed that an incomplete adapter error still permitted a subsequent run.
+This checkpoint covers local source. Frozen-package, customer canary and
+Fargate acceptance have separate gates in the
+[release plan](plan.md#runtime-foundations--december-2026).
+
 ## Disposable note sample for first-time readers · 2026-12-03
 
 Before implementation the stock starter produced a connected viewer in the Ready
