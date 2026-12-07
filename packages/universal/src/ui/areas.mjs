@@ -14,22 +14,19 @@ export function bindAreas(api, node) {
     sourceTrigger = null;
   }
 
-  async function openSource(source, trigger) {
+  async function openSource(source, trigger, receiptTitle) {
     sourceTrigger = trigger;
     const panel = find("#area-source-panel");
     const status = find("#area-source-status");
     const content = find("#area-source-content");
-    const isReceipt = source === selected.verificationReceipt;
-    find("#area-source-title").textContent = isReceipt
-      ? "Installed-package result"
-      : source.path;
-    content.classList.toggle("area-receipt-text", isReceipt);
-    status.textContent = isReceipt ? "Reading result…" : "Reading source…";
+    find("#area-source-title").textContent = receiptTitle ?? source.path;
+    content.classList.toggle("area-receipt-text", Boolean(receiptTitle));
+    status.textContent = receiptTitle ? "Reading result…" : "Reading source…";
     content.hidden = true;
     content.textContent = "";
     panel.hidden = false;
     const close = find("#area-close-source");
-    close.textContent = isReceipt ? "Close result" : "Close source";
+    close.textContent = receiptTitle ? "Close result" : "Close source";
     close.focus();
     try {
       const { content: text } = await api(source.url);
@@ -42,7 +39,7 @@ export function bindAreas(api, node) {
     }
   }
 
-  function sourceControl(source, label = source.path) {
+  function sourceControl(source, receiptTitle) {
     if (!source.available) {
       const description = node("div");
       description.append(
@@ -55,9 +52,15 @@ export function bindAreas(api, node) {
       );
       return description;
     }
+    const label = receiptTitle
+      ? "View " + receiptTitle.toLowerCase()
+      : source.path;
     const button = node("button", label, "area-source-link");
     button.type = "button";
-    button.addEventListener("click", () => void openSource(source, button));
+    button.addEventListener(
+      "click",
+      () => void openSource(source, button, receiptTitle),
+    );
     return button;
   }
 
@@ -74,13 +77,18 @@ export function bindAreas(api, node) {
     find("#area-description").textContent = selected.description;
     find("#area-shipped").textContent = selected.shipped;
     find("#area-local-verified").textContent = selected.localVerified;
-    const receipt = selected.verificationReceipt;
     const receiptContainer = find("#area-verification-receipt");
     receiptContainer.replaceChildren();
-    if (receipt?.available)
-      receiptContainer.append(
-        sourceControl(receipt, "View installed-package result"),
-      );
+    for (const [source, title] of [
+      [selected.integrationReceipt, "Integration verdict"],
+      [selected.verificationReceipt, "Installed-package result"],
+    ]) {
+      if (source?.available) {
+        const row = node("div");
+        row.append(sourceControl(source, title));
+        receiptContainer.append(row);
+      }
+    }
     find("#area-connections").textContent = selected.connections;
     find("#area-source").replaceChildren(sourceControl(selected.source));
     find("#area-task-owner").textContent = task.product;

@@ -1,0 +1,33 @@
+Universal Stop · Integration verdict · 2026-12-07
+PASS for the standalone recorder on the Universal alpha.7 base.
+
+What the reviewer checked today
+The two saved patch series applied cleanly to the local Universal alpha.7
+tag. All six Git trees matched their recorded revisions.
+The final tree exactly matched the candidate used for the installed checks.
+The reviewer rehashed its tarball, matched all 28 installed files against
+the archive and Git, and ran the installed CLI's --help entry point.
+
+Integration base  dddcecc37a7b5823c3d46b260b2b2fb73bd55679
+Tested candidate  08df5ea82aff3b80b00f9c4b3da86a0bef307828
+Final Git tree    19301a8d00d3f316f1880e9cc837231a3c94011f
+Archive SHA-256   f78ec0b52f1314c87d9592998bde6407fdc4c2d67aad76a9f96b63c74cf93968
+
+Which behavior checks apply
+The replay produced the same recorder and Stop tests. The reviewer reused
+the four installed viewer cases, seven installed CLI cases and the timed
+Save/Stop run. No behavioral rerun was needed.
+
+One Save after a 3.408-second status read wrote one independently verified
+row. A slow paused reply allowed Resume. Stop expired 3.002 seconds after
+the poll began. Clicking the expired control sent zero requests. A delayed
+Stop for the old run returned HTTP 409 and the replacement completed.
+
+Open decisions
+The candidate retains the shipped alpha.6 manifest version. The release
+builder pins the published archive's checksum. Distribution needs a new
+version and a checksum for that exact package.
+
+Workspace-managed launch is a separate open gate. The bundled manager's
+identity check rejected @daedlo/universal-runtime. End-to-end managed
+launch and authenticated workspace History remain unverified.

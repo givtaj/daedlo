@@ -1,5 +1,29 @@
 # Verification record
 
+## Universal Stop integration review on alpha.7 · 2026-12-07
+
+**PASS for standalone recorder integration.** The reviewer received the
+brief copied from Interface in Areas. The intended base was the local
+`universal-v0.1.0-alpha.7` tag at `dddcecc`, recorded in the December 4
+release handoff. Replaying the two saved patch series in a temporary Git
+index matched all six recorded trees. The final tree matched `08df5ea`
+exactly.
+
+The reviewer rehashed the installed candidate archive, compared all 28 files
+with their archive and Git counterparts, and ran the installed CLI's help
+command. The recorder and Stop fixtures matched the installation already
+tested on macOS ARM64. Its four viewer checks, seven CLI checks and timed
+Save/Stop run supply the behavioral evidence for this verdict. The reviewer
+also confirmed the bundled native manager rejects the recorder package name.
+Managed launch and authenticated workspace History remain open. Distribution
+requires a separate version and matching package pins.
+
+Interface and Delivery expose the [integration verdict](../packages/universal/src/receipts/recorder-stop-integration.txt)
+and the [installed-package result](../packages/universal/src/receipts/installed-recorder-stop.txt)
+under **Verified locally**. The previous build failed the new receipt assertions
+through Chromium and the package-layout API. All 21 Areas and workspace-server
+checks passed with the two results available separately.
+
 ## Installed Universal recorder Save and Stop · 2026-12-07
 
 The [installed-package result](../packages/universal/src/receipts/installed-recorder-stop.txt)

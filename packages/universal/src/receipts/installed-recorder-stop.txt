@@ -28,4 +28,5 @@ npm consumer. This Mac used Node 24.22.2 and cached Playwright 1.65.0
 with Chromium.
 
 The published recorder uses the same version label. This result applies
-to the candidate archive identified above. Integration review remains open.
+to the candidate archive identified above. See the separate integration
+verdict for the subsequent comparison with the alpha.7 base.

@@ -97,6 +97,45 @@ test(
         1,
         "The initial Interface overview must distinguish shipped work from local verification",
       );
+      const verdictButton = overview.getByRole("button", {
+        name: "View integration verdict",
+        exact: true,
+      });
+      assert.ok(
+        await verdictButton.isVisible(),
+        "Interface must offer the integration verdict in Verified locally",
+      );
+      const receipt = page.locator("#area-source-content");
+      const closeResult = page.getByRole("button", {
+        name: "Close result",
+        exact: true,
+      });
+      for (const name of ["Interface", "Delivery"]) {
+        await page.getByRole("button", { name, exact: true }).click();
+        const area = areas.find((entry) => entry.name === name);
+        assert.deepEqual(
+          await overview
+            .locator("#area-verification-receipt button")
+            .allTextContents(),
+          ["View integration verdict", "View installed-package result"],
+        );
+        await verdictButton.click();
+        await page
+          .getByRole("heading", { name: "Integration verdict", exact: true })
+          .waitFor();
+        await receipt.waitFor();
+        assert.equal(
+          await receipt.textContent(),
+          await readFile(join(repo, area.integrationReceipt.path), "utf8"),
+        );
+        await closeResult.click();
+        assert.ok(
+          await verdictButton.evaluate(
+            (button) => button === document.activeElement,
+          ),
+        );
+      }
+      await page.getByRole("button", { name: "Interface", exact: true }).click();
       const receiptButton = overview.getByRole("button", {
         name: "View installed-package result",
         exact: true,
@@ -106,19 +145,19 @@ test(
         "Interface must offer the installed recorder verification result",
       );
       await receiptButton.click();
-      const receipt = page.locator("#area-source-content");
       await receipt.waitFor();
       const receiptText = await receipt.textContent();
       assert.match(receiptText, /@daedlo\/universal-runtime/);
       assert.match(receiptText, /08df5ea/);
       assert.match(receiptText, /SHA-256/i);
-      await page.getByRole("button", { name: "Close result", exact: true }).click();
+      await closeResult.click();
       assert.ok(await receipt.isHidden());
       assert.ok(
         await receiptButton.evaluate((button) => button === document.activeElement),
       );
       await page.getByRole("button", { name: "Model", exact: true }).click();
       assert.ok(await receiptButton.isHidden());
+      assert.ok(await verdictButton.isHidden());
       await page.getByRole("button", { name: "Interface", exact: true }).click();
       assert.match(asOf, /^\d{4}-\d{2}-\d{2}$/);
       assert.equal(

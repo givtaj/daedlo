@@ -74,9 +74,9 @@ checkout path when the corresponding code was not included in the installation.
 
 Choose **Prepare agent handoff → Copy agent brief** in the selected area, then
 paste the brief into your agent chat. Interface opens first with the Universal
-Stop integration review. Under **Verified locally**, choose **View installed-package
-result** to inspect the tested recorder archive and its Save and Stop checks.
-Delivery links to the same receipt. The other five areas each supply their own brief
+Stop release handoff. Under **Verified locally**, choose **View integration verdict**
+for the alpha.7 comparison or **View installed-package result** for the measured
+Save and Stop behavior. Delivery links to both receipts. The other five areas each supply their own brief
 with its scope, source files, checks and expected result. If clipboard access
 is unavailable, select the brief and copy it manually.
 

@@ -25,23 +25,30 @@ const files = {
   "container-server": "tests/universal-container-server.test.mjs",
   "installed-recorder-stop":
     "packages/universal/src/receipts/installed-recorder-stop.txt",
+  "recorder-stop-integration":
+    "packages/universal/src/receipts/recorder-stop-integration.txt",
+};
+
+const stopReceipts = {
+  receiptKey: "installed-recorder-stop",
+  integrationKey: "recorder-stop-integration",
 };
 
 const areas = [
   {
     id: "interface",
     name: "Interface",
-    receiptKey: "installed-recorder-stop",
+    ...stopReceipts,
     shipped:
       "The live viewer and CLI expose controls and run status. Universal alpha.7 includes a workspace UI for recorded history.",
     localVerified:
-      "Installed recorder 08df5ea passed on macOS ARM64. Save stayed usable after a 3.4-second status read and wrote one row. Stop expired after three seconds and sent no stale request.",
+      "Standalone Stop integration passed on Universal alpha.7 (dddcecc). Applying all six commits reproduced the tested recorder 08df5ea exactly. Its installed checks cover one Save on a slow reply and zero stale Stop requests.",
     description:
       "The viewer and API expose the actions you can take and the status you can see.",
     connections:
       "Sends commands to Session, receives run status, and reads recorded history from Workspace.",
     taskNote:
-      "The installed candidate passed the Save and Stop checks. Its integration base still needs review.",
+      "The alpha.7 integration verdict and the installed behavior results are available under Verified locally.",
   },
   {
     id: "model",
@@ -102,11 +109,11 @@ const areas = [
   {
     id: "delivery",
     name: "Delivery",
-    receiptKey: "installed-recorder-stop",
+    ...stopReceipts,
     shipped:
       "The published Universal combination is workspace alpha.7, recorder alpha.6, and Rust SDK alpha.9. The install guide exercises the three together.",
     localVerified:
-      "The recorder tarball from 08df5ea passed its installed Save and Stop checks on macOS ARM64. Docker candidate 35e48b7 separately passed six idle cycles, one save and report reopening on the existing Linux ARM64 daemon. A second native host is pending.",
+      "Recorder 08df5ea passed standalone integration on alpha.7. Distribution needs a new package version and checksum. Docker candidate 35e48b7 passed six idle cycles, one save and report reopening on the existing Linux ARM64 daemon. A second native host is pending.",
     description:
       "Builds installable artifacts and verifies the version delivered to a user.",
     connections:
@@ -118,63 +125,47 @@ const areas = [
 
 const stopReview = {
   id: "universal-stop-review",
-  title: "Review the Stop candidate against the integration base",
+  title: "Prepare the Stop recorder release handoff",
   product: "Universal recorder",
   primaryArea: "interface",
-  relatedAreas: ["session"],
-  status: "Local package verified",
-  target: "Universal recorder 08df5ea · viewer fix 206ba28",
+  relatedAreas: ["session", "delivery"],
+  status: "Needs version decision",
+  target: "Universal alpha.7 dddcecc · tested recorder 08df5ea",
   summary:
-    "Compare the intended integration base with the tested recorder and identify any changes that affect Save or Stop.",
+    "List the version and checksum changes for a new standalone recorder package. Flag workspace-managed launch as a separate open check.",
   base: "69492552af1bc7878a5ec800b6667792ccb89f0d",
+  integrationBase: "dddcecc37a7b5823c3d46b260b2b2fb73bd55679",
   fix: "206ba28f38bd762a235ac29969c0ae09a6bf2708",
   head: "08df5ea82aff3b80b00f9c4b3da86a0bef307828",
   checks: [
-    "With healthy 3.4-second status reads, Save dispatches exactly once. A slow paused status still permits Resume.",
-    "Stop expires three seconds after the poll starts. Only fresh status for the current active run enables it again.",
-    "A delayed Stop for a replaced run returns HTTP 409 and the replacement run continues.",
+    "Identify the recorder version and frozen checksums used by the current distribution.",
+    "List the receipt and installed checks needed for newly versioned bytes, including one Save on a 3.4-second reply, Stop expiry and HTTP 409 for a replaced run.",
+    "Record the separate workspace-managed launch and History gates. Return the proposed release scope for maintainer review.",
   ],
 };
 const reviewFiles = [
-  "interface",
-  "viewer-server",
-  "session",
-  "stop-status",
-  "slow-recovery",
+  "delivery",
+  "recorder-stop-integration",
+  "installed-recorder-stop",
   "cli-stop",
 ];
 const brief = [
-  "Review the local Universal Stop candidate against the intended integration base.",
-  "Primary area: Interface. Trace the active run ID into Session at dispatch.",
+  "Prepare a local release handoff for the standalone Universal Stop recorder.",
+  "Primary area: Interface. Coordinate the package decision with Delivery.",
   "In the Daedlo source checkout containing " +
     stopReview.head +
-    ", record the candidate and the intended integration base. Compare the reviewed base " +
-    stopReview.base +
-    " with viewer fix " +
+    ", use the completed local integration verdict on Universal alpha.7 " +
+    stopReview.integrationBase +
+    " and the installed evidence for viewer fix " +
     stopReview.fix +
     ".",
-  "Inspect the viewer diff: git diff " +
-    stopReview.base +
-    ".." +
-    stopReview.fix +
-    " -- packages/universal-runtime/src/viewer",
   "Acceptance checks:\n" +
     stopReview.checks.map((check) => "- " + check).join("\n"),
-  "Start in:\n" +
-    reviewFiles
-      .slice(0, 3)
-      .map((key) => files[key])
-      .join("\n"),
-  "If integration changes the viewer, session, or executable, pack the combined revision and install it in an isolated consumer with the locked dependencies. Repeat the affected checks. With CONSUMER set to the absolute installation directory, run the CLI check from the source checkout:\n" +
-    'CLI_TEST_BINARY="$CONSUMER/node_modules/.bin/daedlo-universal-runtime" node --test ' +
-    files["cli-stop"],
-  "Read the installed-package result in " +
-    files["installed-recorder-stop"] +
-    ". Earlier source findings are in docs/verification.md.",
-  "Return a local integration verdict with the base and candidate revisions, any relevant differences and the evidence supporting each check.",
+  "Start in:\n" + reviewFiles.map((key) => files[key]).join("\n"),
+  "Return a read-only proposal with the version decision, affected package pins and planned acceptance checks for the exact future archive. Preserve the existing release artifacts.",
 ].join("\n\n");
 
-// Each area owns one handoff. Interface keeps the Stop integration review first.
+// Each area owns one handoff. Interface keeps the Stop task first.
 const nextTasks = [
   { ...stopReview, sourceKeys: reviewFiles, brief },
   {
@@ -340,10 +331,11 @@ export async function listAreas() {
   );
   return {
     asOf: "2026-12-07",
-    areas: areas.map(({ receiptKey, ...area }) => ({
+    areas: areas.map(({ receiptKey, integrationKey, ...area }) => ({
       ...area,
       source: sources.get(area.id),
       ...(receiptKey && { verificationReceipt: sources.get(receiptKey) }),
+      ...(integrationKey && { integrationReceipt: sources.get(integrationKey) }),
       nextTaskId: tasks.find((task) => task.primaryArea === area.id).id,
     })),
     tasks,

@@ -80,7 +80,26 @@ test("installed Universal distinguishes available package code from checkout-onl
   const response = await get("/api/areas");
   assert.equal(response.status, 200);
   const { areas, task } = await response.json();
-  const { verificationReceipt } = areas.find((area) => area.id === "interface");
+  const { verificationReceipt, integrationReceipt } = areas.find(
+    (area) => area.id === "interface",
+  );
+  assert.ok(
+    integrationReceipt?.available,
+    "The installed Areas package must include the integration verdict",
+  );
+  assert.notEqual(integrationReceipt.url, verificationReceipt.url);
+  assert.deepEqual(
+    areas.find((a) => a.id === "delivery").integrationReceipt,
+    integrationReceipt,
+  );
+  const anonymousVerdict = await fetch(new URL(integrationReceipt.url, response.url));
+  assert.equal(anonymousVerdict.status, 401);
+  const integration = await get(integrationReceipt.url);
+  assert.equal(integration.status, 200);
+  const { content: verdict } = await integration.json();
+  assert.match(verdict, /dddcecc37a7b5823c3d46b260b2b2fb73bd55679/);
+  assert.match(verdict, /08df5ea82aff3b80b00f9c4b3da86a0bef307828/);
+  assert.doesNotMatch(verdict, /#token=|\/Users\/|\/private\/tmp\//);
   assert.ok(
     verificationReceipt?.available,
     "The installed Areas package must include the recorder check result",
@@ -97,6 +116,7 @@ test("installed Universal distinguishes available package code from checkout-onl
   assert.equal(workspace.source.available, true);
   assert.equal((await get(workspace.source.url)).status, 200);
   const model = areas.find((a) => a.id === "model");
+  assert.equal(model.integrationReceipt, undefined);
   assert.equal(model.verificationReceipt, undefined);
   assert.equal(model.source.available, false);
   assert.equal(model.source.url, null);
