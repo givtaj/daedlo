@@ -17,6 +17,7 @@ with zero new writes. [Inspect the recorded save](https://daedlo.com/demo.html#r
 [setting up the source tools](CONTRIBUTING.md#set-up-a-source-checkout).
 The disposable note editor saves one note, protects a pending draft, and prints
 a local viewer URL and both report paths. [Sample walkthrough](https://daedlo.com/docs#sample-save).
+[Open and save HTML results from this checkout](docs/evidence-reporting.md#view-a-run-live-at-completion-and-after-shutdown).
 
 ## Verify your first flow
 

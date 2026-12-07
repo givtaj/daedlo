@@ -10,6 +10,37 @@ This guide accompanies the shipped [starter](../examples/starter/README.md) and
 synthetic conformance examples, not customer application acceptance. The selected
 runtime's [contract](contracts.md) owns the API and retention limits.
 
+## View a run live, at completion and after shutdown
+
+From this source checkout, run `npm run sample:save` after completing the
+[source setup](../CONTRIBUTING.md#set-up-a-source-checkout). The disposable
+editor saves one note, then refuses a second save to protect a pending draft.
+The terminal prints the viewer URL and paths to both completed JSON receipts.
+
+| When | Where to look |
+| --- | --- |
+| While a flow runs | The live viewer shows the browser image, observed state, active command and progress. A previous run's result carries its own run ID. |
+| When a flow finishes | Choose **Open run report** on the result card. Read execution, application outcome, persistence and cleanup, then expand **Event timeline** for individual events. **Download HTML report** saves an offline copy. |
+| After the viewer closes | Open the downloaded HTML in a browser, or render either frozen per-run JSON receipt from the command line. |
+
+To compare the two sample reports, run these commands from the repository root.
+Set `evidence_dir` to the **Evidence directory** printed by the sample.
+
+```sh
+evidence_dir="/absolute/path/from/the/sample"
+node packages/runtime/src/cli.mjs report-html "$evidence_dir/saved.json" > "$evidence_dir/saved.html"
+node packages/runtime/src/cli.mjs report-html "$evidence_dir/rejected.json" > "$evidence_dir/rejected.html"
+```
+
+Open `saved.html` to see the verified Edit and Save commands and the independent
+confirmation of one matching note. In `rejected.html`, execution is rejected and
+persistence is `not_attempted`. The CLI expects a frozen per-run receipt from
+`session.report({runId})`. The launcher's `--report` file is a session summary.
+
+For the curated Roots archive, run `npm run demo` and select a historical run
+to see its assertions, screenshots and provenance. Universal's **History**
+page serves stored journals and imported managed-run archives. [Roots workbench](../examples/roots/README.md#open-the-workbench) · [Universal History](https://daedlo.com/docs/universal#history)
+
 ## Connect independent verification before the result is frozen
 
 The supported hook is `adapter.effectStatus()`. The runtime awaits it after the

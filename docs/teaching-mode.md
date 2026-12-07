@@ -37,6 +37,36 @@ accounts, LMS integration, voice coaching and course administration are deferred
 No new AI service is required for execution; agent-assisted lesson authoring is a
 separate activity and never supplies authoritative completion evidence.
 
+## From a recorded demonstration to draft flow cards
+
+**Feasibility checked December 7, 2026.** On an attached disposable notebook
+tab, mouse and keyboard input moved the observed model from Ready through Draft
+to Saved. Daedlo recorded zero completed runs for those manual actions.
+Playwright 1.65.0 captured three actions and replayed them in a fresh fixture.
+An independent read found exactly one matching note and the server counted
+one write. The notebook is a conformance fixture for this experiment.
+[Verification record](verification.md#completed-run-html-and-attached-tab-recording--december-7-2026)
+
+A proposed **Record flow** action would let the author group the observed
+interactions into draft cards. The notebook demonstration suggests two cards.
+
+| Draft card | Captured interaction | What the author would verify |
+| --- | --- | --- |
+| Edit note | Focus and fill the Note field | Bind the input to a parameter. Observe the existing model move from Ready to Draft. |
+| Save note | Click Save note | Observe Saved. Read back the matching row and check the number of writes. |
+
+The author would map each card to a customer-owned command, guard and outcome
+check. An accepted recipe could then drive a repeatable test or paced
+demonstration. Guided practice also needs learner progress checks, described
+[below](#a-distinct-observation-path-for-learner-actions).
+
+The capture experiment found two constraints for a customer-facing recorder.
+Selecting a tab still allowed Playwright to capture input from another tab on
+a different origin in the same context. Generated fills also included literal
+typed text. A Daedlo recorder would need to limit capture to the chosen page
+and origin and handle private fields before retaining a draft. Automatic card
+authoring and learner practice remain proposed. [Playwright recording commands](https://github.com/microsoft/playwright-cli#devtools)
+
 ## First Roots lesson: keep a Journal draft while navigating
 
 **Learning objective:** prepare an experience draft, move around Roots, and return
