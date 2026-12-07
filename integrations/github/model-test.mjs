@@ -10,6 +10,7 @@ const engine = fileURLToPath(
   new URL(`./engine/target/debug/${binary}`, import.meta.url),
 );
 const action = "open_all_repositories";
+const openRepository = "open_repository";
 function request(op, body = {}) {
   const input = JSON.stringify({ protocol: 1, id: 1, op, ...body }) + "\n";
   return JSON.parse(execFileSync(engine, { input, encoding: "utf8" }));
@@ -18,8 +19,8 @@ const hello = request("hello");
 assert.equal(hello.ok, true);
 assert.deepEqual(
   hello.descriptor.commands.map(({ id }) => id),
-  ["verify_account", action],
-  "GitHub exposes both account verification and opening all repositories in the panel",
+  ["verify_account", action, openRepository],
+  "GitHub exposes the account, all-repositories, and single-repository actions",
 );
 
 const home = {
@@ -32,6 +33,8 @@ const home = {
   all_repositories_control: true,
   repositories_route: false,
   repositories_marker: false,
+  repository_route: null,
+  repository_marker: null,
 };
 const list = {
   ...home,
@@ -50,21 +53,21 @@ function snapshot(facts) {
   assert.equal(result.ok, true);
   return result;
 }
-function execute(facts, command = action) {
+function execute(facts, command = action, params = {}) {
   const { fingerprint } = snapshot(facts);
   return request("command", {
     observation: observation(facts),
     fingerprint,
     command,
-    params: {},
+    params,
   });
 }
-function verify(after, command = action, before = home) {
+function verify(after, command = action, before = home, params = {}) {
   return request("verify", {
     before: observation(before),
     observation: observation(after),
     command,
-    params: {},
+    params,
     evidence: {},
   });
 }
@@ -125,6 +128,99 @@ for (const facts of [
   assert.equal(report.ok, true);
   assert.notEqual(report.outcome.kind, "success");
 }
+const descriptor = hello.descriptor.commands.find(
+  (c) => c.id === openRepository,
+);
+assert.equal(hello.descriptor.version, "3");
+assert.equal(descriptor.params.repository.type, "text");
+assert.equal(descriptor.params.repository.required, true);
+const requested = { repository: "Example-Team/My.Repo_v1" };
+const destination = {
+  ...list,
+  repositories_route: false,
+  repositories_marker: false,
+  repository_route: "example-team/my.repo_v1",
+  repository_marker: "Example-Team/My.Repo_v1",
+};
+assert.equal(
+  snapshot(list).commands.find((c) => c.id === openRepository).enabled,
+  true,
+);
+assert.equal(execute(list, openRepository, requested).ok, true);
+assert.equal(
+  execute(list, openRepository, { repository: "demo/.github" }).ok,
+  true,
+);
+const opened = verify(destination, openRepository, list, requested);
+assert.equal(opened.outcome.kind, "success");
+assert.equal(opened.outcome.label, "Opened the requested repository");
+
+for (const repository of [
+  "",
+  "only-owner",
+  "/missing",
+  "missing/",
+  "owner/.",
+  "owner/..",
+  "../name",
+  "demo/repo/more",
+  "https://github.com/demo/repo",
+  "demo/repo?x",
+  "demo/repo#section",
+  "demo/%2E%2E",
+  "demo/repo\\more",
+  "demo/repo name",
+  " demo/repo",
+  "demo/repo\n",
+  "-demo/repo",
+  "a".repeat(40) + "/repo",
+  "demo/" + "a".repeat(101),
+]) {
+  assert.equal(execute(list, openRepository, { repository }).ok, false);
+}
+assert.equal(execute(list, openRepository).ok, false);
+assert.equal(execute(list, openRepository, { repository: 10 }).ok, false);
+for (const facts of [
+  home,
+  destination,
+  { ...list, repositories_route: false },
+  { ...list, repositories_marker: false },
+  { ...list, metadata: "different", menu_identity: "different" },
+  { ...list, metadata: "absent", menu_identity: "absent" },
+]) {
+  assert.equal(
+    snapshot(facts).commands.find((c) => c.id === openRepository).enabled,
+    false,
+  );
+  assert.equal(execute(facts, openRepository, requested).ok, false);
+  assert.equal(verify(destination, openRepository, facts, requested).ok, false);
+}
+for (const [facts, kind] of [
+  [list, "unknown"],
+  [{ ...destination, repository_route: null }, "unknown"],
+  [{ ...destination, repository_marker: null }, "unknown"],
+  [{ ...destination, repository_route: "other-team/My.Repo_v1" }, "unknown"],
+  [{ ...destination, repository_marker: "other-team/My.Repo_v1" }, "unknown"],
+  [
+    {
+      ...destination,
+      repository_route: "Example-Team/Other",
+      repository_marker: "Example-Team/Other",
+    },
+    "unknown",
+  ],
+  [{ ...destination, home_route: true }, "unknown"],
+  [
+    { ...destination, metadata: "different", menu_identity: "different" },
+    "validation",
+  ],
+  [{ ...destination, metadata: "absent", menu_identity: "absent" }, "unknown"],
+]) {
+  assert.equal(
+    verify(facts, openRepository, list, requested).outcome.kind,
+    kind,
+  );
+}
 console.log(
-  "PASS model descriptor, account states, repository click guards and verified read-back",
+  "PASS account checks, repository-list navigation, and parameterized repository selection",
 );

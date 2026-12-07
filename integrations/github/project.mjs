@@ -14,13 +14,46 @@ function routeOf(address) {
   const url = URL.parse(address);
   if (!isGitHub(url)) return "unsupported";
   if (url.pathname === "/") return "home";
-  if (url.pathname === "/repos" && !url.search) return "repositories";
+  if (url.pathname === "/repos") return "repositories";
+  if (repositoryAt(address)) return "repository";
   return "unsupported";
 }
 
 function validLogin(name) {
   return (
     typeof name === "string" && name.length <= 39 && loginPattern.test(name)
+  );
+}
+
+// Keep selector input and private repository facts in the canonical owner/name form.
+function repositorySlug(value) {
+  if (typeof value !== "string") return null;
+  const [owner, name, ...extra] = value.split("/");
+  if (
+    !validLogin(owner) ||
+    !name ||
+    extra.length ||
+    name === "." ||
+    name === ".." ||
+    !/^[a-z0-9._-]{1,100}$/i.test(name)
+  )
+    return null;
+  return value.toLowerCase();
+}
+
+function repositoryAt(address) {
+  const url = URL.parse(address);
+  return isGitHub(url) ? repositorySlug(url.pathname.slice(1)) : null;
+}
+
+const repositoryMetadata =
+  'head meta[name="octolytics-dimension-repository_nwo"]';
+
+async function readRepositoryMarker(page) {
+  const marker = page.locator(repositoryMetadata);
+  if ((await marker.count()) !== 1) return null;
+  return repositorySlug(
+    await marker.getAttribute("content", { timeout: indicatorTimeout }),
   );
 }
 
@@ -119,16 +152,20 @@ async function usableControl(page, controls) {
 }
 
 async function readFacts(page, expectedAccount) {
-  const route = routeOf(page.url());
+  const address = page.url();
+  const route = routeOf(address);
   if (route === "unsupported")
     throw Error(
-      "Open the GitHub homepage or All repositories in the selected tab.",
+      "Open the GitHub homepage, repositories list or a repository in the selected tab.",
     );
   const controls = navigationControls(page);
   const list = repositoryList(page);
   try {
     const facts = {
       ...(await readIdentity(page, expectedAccount)),
+      repository_route: repositoryAt(address),
+      repository_marker:
+        route === "repository" ? await readRepositoryMarker(page) : null,
       home_route: route === "home",
       all_repositories_control:
         route === "home" && (await usableControl(page, controls)),
@@ -138,7 +175,12 @@ async function readFacts(page, expectedAccount) {
         (await list.mine.count()) > 0 &&
         (await list.search.count()) > 0,
     };
-    if (routeOf(page.url()) === route) return facts;
+    const current = page.url();
+    if (
+      routeOf(current) === route &&
+      repositoryAt(current) === facts.repository_route
+    )
+      return facts;
   } catch {
     throw Error("GitHub account and navigation indicators could not be read.");
   }
@@ -166,6 +208,68 @@ async function waitForList(page) {
   }
 }
 
+async function openRepository(page, x, parameter) {
+  // Rust authorizes the command and its parameter. Validate the string before interpolating it into CSS.
+  const slug = repositorySlug(parameter);
+  if (!slug) throw Error("Enter a repository as owner/name.");
+  await page.bringToFront();
+  const main = page.getByRole("main");
+  const link = main
+    .getByRole("link")
+    .and(
+      page.locator(
+        "html:not(:has(base[href], base[target])) a" +
+          `:is([href="/${slug}" i], [href="${origin}/${slug}" i])` +
+          ':is(:not([target]), [target=""], [target="_self" i]):not([download])',
+      ),
+    )
+    .filter({ visible: true });
+
+  if ((await link.count()) === 0) {
+    const search = main
+      .getByPlaceholder("Search repositories", { exact: true })
+      .and(page.locator("input"))
+      .filter({ visible: true });
+    if ((await search.count()) !== 1)
+      throw Error("The repository filter is unavailable.");
+    // GitHub filters by repository name. The owner and name must still both match the resulting link.
+    await x.fill(search, slug.split("/")[1]);
+    if ((await link.count()) === 0) await x.press(search, "Enter");
+    try {
+      await link
+        .first()
+        .waitFor({ state: "visible", timeout: navigationTimeout });
+    } catch (error) {
+      if (error?.name !== "TimeoutError") throw error;
+      throw Error("The requested repository was not found in the list.");
+    }
+  }
+  if ((await link.count()) !== 1)
+    throw Error("The repository link is ambiguous.");
+  await x.click(link);
+
+  // The after-observation and Rust verifier decide success from both identity witnesses and the account.
+  const deadline = Date.now() + navigationTimeout;
+  try {
+    await page.waitForURL((url) => routeOf(url.href) !== "repositories", {
+      waitUntil: "commit",
+      timeout: navigationTimeout,
+    });
+    if (repositoryAt(page.url()) === slug) {
+      await page
+        .locator(repositoryMetadata + '[content="' + slug + '" i]')
+        .first()
+        .waitFor({
+          state: "attached",
+          timeout: Math.max(1, deadline - Date.now()),
+        });
+    }
+  } catch (error) {
+    if (error?.name !== "TimeoutError")
+      throw Error("Could not observe the selected repository page.");
+  }
+}
+
 export function createProject() {
   const login = process.env.DAEDLO_GITHUB_LOGIN?.trim();
   if (!validLogin(login))
@@ -189,18 +293,20 @@ export function createProject() {
           routeOf(tab.url()) !== "unsupported" ? [index + 1] : [],
         );
         throw Error(
-          "Select the GitHub homepage or All repositories. Matching tab numbers: " +
+          "Select the GitHub homepage, repositories list or a repository. Matching tab numbers: " +
             (choices.join(", ") || "none"),
         );
       }
       return {
-        model: { id: "github_session_check", version: "2" },
+        model: { id: "github_session_check", version: "3" },
         observe: async () => ({
           connected: true,
           session: "github-home",
           facts: await readFacts(page, expectedAccount),
         }),
         handlers: {
+          open_repository: ({ repository }, x) =>
+            openRepository(page, x, repository),
           verify_account: async () => {
             await readFacts(page, expectedAccount);
           },

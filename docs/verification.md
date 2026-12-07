@@ -1,5 +1,25 @@
 # Verification record
 
+## Opening a named repository from GitHub’s repository list · December 7, 2026
+
+**Passed in the Daedlo panel in desktop Chrome on macOS.** From GitHub’s
+**All repositories** page, the panel opened the public Daedlo repository in
+the original signed-in tab. The action returned `completed / success`.
+The URL and GitHub’s repository identity metadata both matched the requested
+owner and repository. The panel stayed connected after navigation.
+
+The v2 descriptor initially lacked `open_repository`. After adding the command,
+the visible-link case passed live. A second live check started with the target
+hidden by a search. Typing a new filter alone left the old results in place,
+and the action failed. The adapter now submits the filter with Enter when the
+target has yet to appear. The updated panel passed the same filtered-list
+check and opened the requested repository in the original tab.
+
+The [GitHub protocol checks](../integrations/github/model-test.mjs) and all
+30 [isolated Chromium cases](../integrations/github/synthetic-test.mjs)
+passed. They cover same-named repositories under different owners, missing or
+ambiguous links, filter submission and mismatched destination evidence.
+
 ## Opening GitHub’s repository list in an existing session · December 7, 2026
 
 **Passed in the local Daedlo viewer on macOS.** From a signed-in GitHub
