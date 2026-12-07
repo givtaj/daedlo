@@ -15,12 +15,24 @@ const files = {
   "stop-status": "tests/universal-stop-run-browser.test.mjs",
   "slow-recovery": "tests/universal-viewer-slow-recovery.test.mjs",
   "cli-stop": "packages/runtime/tests/cli-stop-browser.mjs",
+  "notebook-model": "examples/notebook-engine/src/lib.rs",
+  "model-protocol": "examples/notebook-engine/tests/protocol.rs",
+  "roots-adapter": "integrations/roots/edit/adapter.mjs",
+  "roots-adapter-tests": "integrations/roots/edit/tests/adapter.test.mjs",
+  finalization: "tests/universal-recorder-finalization.test.mjs",
+  journal: "packages/universal/vendor/tools/lib/run-journal.mjs",
+  "catalog-tests": "tests/universal-catalog.test.mjs",
+  "container-server": "tests/universal-container-server.test.mjs",
 };
 
 const areas = [
   {
     id: "interface",
     name: "Interface",
+    shipped:
+      "The live viewer and CLI expose controls and run status. Universal alpha.7 includes a workspace UI for recorded history.",
+    localVerified:
+      "The Areas view at 698e1d7 opened all six source files and copied the Stop brief through the real CLI. Basic’s Chrome attachment work is tracked separately in PR #72.",
     description:
       "The viewer and API expose the actions you can take and the status you can see.",
     connections:
@@ -31,6 +43,10 @@ const areas = [
   {
     id: "model",
     name: "Model",
+    shipped:
+      "The public Rust alpha.9 SDK lets each application define typed facts, states, commands, guards, and outcomes.",
+    localVerified:
+      "The installed SDK ran the notebook Save model on macOS ARM64. Each new target supplies and verifies its own model.",
     description:
       "The Rust engine evaluates the application team’s rules for states, commands, and outcomes.",
     connections:
@@ -41,6 +57,10 @@ const areas = [
   {
     id: "adapter",
     name: "Adapter",
+    shipped:
+      "The notebook integration drives Save through Chromium and reads the saved note back through the app’s API. The Basic sample also demonstrates a rejected save that preserves the draft.",
+    localVerified:
+      "The isolated Roots canary exercised the Journal adapter. Switching the everyday driver still depends on running both drivers against the same corrected application.",
     description:
       "A target-specific adapter observes the app, performs guarded actions, and gathers evidence. The linked notebook adapter is a fixture.",
     connections:
@@ -51,6 +71,10 @@ const areas = [
   {
     id: "session",
     name: "Session",
+    shipped:
+      "The released recorder drives one active run, handles pause, resume, and cooperative Stop, and reports the outcome and observed effects.",
+    localVerified:
+      "Basic passed local Stop review. Universal 08df5ea kept Save usable on a 3.4-second status read, expired Stop after three seconds, and returned HTTP 409 for a replaced run.",
     description:
       "The runtime owns the active run, dispatch, interruption, cleanup, and the final result.",
     connections:
@@ -61,6 +85,10 @@ const areas = [
   {
     id: "workspace",
     name: "Workspace",
+    shipped:
+      "Universal alpha.7 stores target registrations, journals, reports, and reviewed evidence. The published guide restores the same 16-event history from backup.",
+    localVerified:
+      "The pending recorder fix at 537bd67 reopened a null-code rejection exactly. Journal-backed Stop checks preserved one finished report both before and after a save.",
     description:
       "Universal keeps target registrations, durable run journals, and history that you can reopen.",
     connections:
@@ -71,6 +99,10 @@ const areas = [
   {
     id: "delivery",
     name: "Delivery",
+    shipped:
+      "The published Universal combination is workspace alpha.7, recorder alpha.6, and Rust SDK alpha.9. The install guide exercises the three together.",
+    localVerified:
+      "Docker candidate 35e48b7 passed six idle cycles, one save with independent readback, and report reopening on the existing Linux ARM64 daemon. A second native host is still pending.",
     description:
       "Builds installable artifacts and verifies the version delivered to a user.",
     connections:
@@ -82,11 +114,12 @@ const areas = [
 
 const stopReview = {
   id: "universal-stop-review",
-  title: "Keep Save usable on slow status reads",
+  title: "Review Stop expiry while Save stays usable",
   product: "Universal recorder",
   primaryArea: "interface",
   relatedAreas: ["session"],
-  status: "Verified locally",
+  status: "Ready for review",
+  target: "6949255 → 08df5ea · viewer fix 206ba28",
   summary:
     "Review the existing viewer fix for integration against the previously reviewed Universal recorder.",
   base: "69492552af1bc7878a5ec800b6667792ccb89f0d",
@@ -140,6 +173,107 @@ const brief = [
   "Use a disposable local fixture. Return a review verdict, exact tested revision, and the result for each check. Distinguish fresh observations from the previous evidence.",
 ].join("\n\n");
 
+// Each area owns one handoff. Keep the existing Stop review first, including
+// its exact acceptance commands. Other tasks are proposed or prerequisite-bound.
+const nextTasks = [
+  { ...stopReview, sourceKeys: reviewFiles, brief },
+  {
+    id: "model-save-contract",
+    primaryArea: "model",
+    relatedAreas: ["adapter"],
+    product: "Rust model SDK",
+    title: "Check the notebook Save contract",
+    status: "Proposed review",
+    target: "Local source baseline 698e1d7 · notebook model",
+    summary:
+      "Trace one Save from observed facts through the guard and final verification. Produce a small checklist an agent can reuse when connecting the next application.",
+    checks: [
+      "Identify the facts that permit Save and a missing or unknown observation that refuses it.",
+      "Show what the model requires from the post-save readback and the application session before it can report success.",
+      "Return the model rules and their named tests, plus any untested case. Scope the result to this notebook model.",
+    ],
+    sourceKeys: ["model", "notebook-model", "model-protocol"],
+    instructions:
+      "Review examples/notebook-engine/tests/protocol.rs and run cargo test --locked -p notebook-engine --test protocol from an isolated checkout of 698e1d7 with its pinned toolchain.",
+  },
+  {
+    id: "adapter-roots-paired-check",
+    primaryArea: "adapter",
+    relatedAreas: ["model"],
+    product: "Roots integration",
+    title: "Prepare the paired Journal correction check",
+    status: "Needs corrected app revision",
+    target: "Same corrected Roots revision for both drivers",
+    summary:
+      "Use the existing Roots canary handoff to prepare the Notes correction check before any change to the everyday driver.",
+    checks: [
+      "Confirm the corrected app revision and the two driver identities with the canary owner. Record any missing prerequisite.",
+      "On the approved isolated fixture, require one Notes edit, one stored row, and the expected corrected notes and version on independent readback for each driver.",
+      "Return the paired result or a blocked checklist to the canary owner. Keep everyday Roots on its current driver.",
+    ],
+    sourceKeys: ["roots-adapter", "roots-adapter-tests", "adapter"],
+    instructions:
+      "Use the existing R7 Roots promotion handoff, Journal case CR-02 (maintainer receipt: recovered-evidence-20261128/roots-universal-alpha7/promotion-handoff.md). If the corrected revision or authorized fixture is unavailable, prepare the evidence checklist only.",
+  },
+  {
+    id: "session-report-capture",
+    primaryArea: "session",
+    relatedAreas: ["workspace"],
+    product: "Universal recorder",
+    title: "Triage a failed final report capture",
+    status: "Local follow-up",
+    target: "Recorder 08df5ea · synthetic resource snapshot failure",
+    summary:
+      "In a prior local fixture, a failed resource snapshot left the run busy and its report missing. Determine how the session should settle after an effect has already happened.",
+    checks: [
+      "Inject a final resource snapshot failure in a disposable session. Record busy state, current run ID, previous result, and whether the new report exists.",
+      "Count the original effect and check that inspecting the report or retrying cleanup does not replay it.",
+      "Return the observed close and retry behavior, the smallest regression check, and a proposed settlement rule.",
+    ],
+    sourceKeys: ["session", "finalization"],
+    instructions:
+      "Use a clean checkout at 08df5ea. Compare the controlled finalization cases with the retained maintainer receipt artifacts/runtime-foundations-review-20261203.QCpr58/universal-candidate-capture-failure.json. Keep this investigation separate from Stop integration review.",
+  },
+  {
+    id: "workspace-incomplete-run",
+    primaryArea: "workspace",
+    relatedAreas: ["session"],
+    product: "Universal workspace",
+    title: "Verify reopening an interrupted run",
+    status: "Proposed verification",
+    target: "Local source baseline 698e1d7 · disposable workspace",
+    summary:
+      "Check what history shows when a journal ends before the recorder writes a final report.",
+    checks: [
+      "Use a disposable workspace and interrupt a run after recording effect intent but before its final report. Record its run ID and original journal bytes.",
+      "Reopen and index it. Confirm the same run remains incomplete with an uncertain effect and no invented successful report.",
+      "Verify the journal bytes and application write count are unchanged by reading history. Return the run ID and observations.",
+    ],
+    sourceKeys: ["workspace", "journal", "catalog-tests"],
+    instructions:
+      "Start with the partial-tail and incomplete-history cases in tests/universal-catalog.test.mjs. Use a disposable fixture with independent write counting for any additional readback.",
+  },
+  {
+    id: "delivery-arm64-preflight",
+    primaryArea: "delivery",
+    relatedAreas: ["workspace"],
+    product: "Universal Docker",
+    title: "Check clean-host ARM64 readiness",
+    status: "Needs authorized receiver",
+    target: "D1 candidate 35e48b7 · independent native Linux ARM64 host",
+    summary:
+      "Prepare the receiving-host check for the exact standalone image. The existing receipt covers the source Mac’s Docker daemon.",
+    checks: [
+      "Confirm the intended native Linux ARM64 receiver and archive window with the existing delivery owner.",
+      "Compare the pinned image ID and measured archive and Docker headroom with the D1 preflight runbook.",
+      "Return ready or blocked with the missing prerequisite. The later acceptance requires one write, independent readback, report reopening after restart, and clean exit.",
+    ],
+    sourceKeys: ["delivery", "container-server"],
+    instructions:
+      "Use the maintainer runbook artifacts/d1-clean-host-preflight-20261204/RUNBOOK.md. Candidate 35e48b7c5050dfc092e660468dcd7d93cd6cbb17 has image ID sha256:7f8d44008fbcaa8c0d60322579d442188ff4ad71cba8998f366dbc60b5dcd9be. Keep the handoff to preflight. Export, transfer, provisioning, builds, and deployment require their own authorization.",
+  },
+];
+
 const packageRoot = resolve(fileURLToPath(new URL("../", import.meta.url)));
 const checkoutRoot = resolve(packageRoot, "../..");
 const inSourceCheckout =
@@ -181,13 +315,38 @@ export async function listAreas() {
       }),
     ),
   );
-  return {
-    areas: areas.map((area) => ({ ...area, source: sources.get(area.id) })),
-    task: {
-      ...stopReview,
-      sources: reviewFiles.map((key) => sources.get(key)),
-      brief,
+  const tasks = nextTasks.map(
+    ({ sourceKeys, instructions, brief: pinnedBrief, ...task }) => {
+      const taskSources = sourceKeys.map((key) => sources.get(key));
+      const taskBrief =
+        pinnedBrief ??
+        [
+          task.title + " · " + task.product,
+          "Primary area: " +
+            task.primaryArea +
+            ". Related areas: " +
+            task.relatedAreas.join(", ") +
+            ".",
+          task.target,
+          task.summary,
+          instructions,
+          "Acceptance checks:\n" +
+            task.checks.map((check) => "- " + check).join("\n"),
+          "Start in:\n" + taskSources.map((source) => source.path).join("\n"),
+          "Report the inspected revision, the checks actually run, and any remaining prerequisite.",
+        ].join("\n\n");
+      return { ...task, sources: taskSources, brief: taskBrief };
     },
+  );
+  return {
+    asOf: "2026-12-07",
+    areas: areas.map((area) => ({
+      ...area,
+      source: sources.get(area.id),
+      nextTaskId: tasks.find((task) => task.primaryArea === area.id).id,
+    })),
+    tasks,
+    task: tasks[0],
   };
 }
 

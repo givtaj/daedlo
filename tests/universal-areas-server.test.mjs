@@ -32,7 +32,7 @@ test("Areas exposes only its named sources through the authenticated read-only A
   assert.equal((await fetch(origin + "/api/areas")).status, 401);
   const response = await get("/api/areas");
   assert.equal(response.status, 200);
-  const { areas, task } = await response.json();
+  const { areas, tasks } = await response.json();
   assert.deepEqual(areas.map((a) => a.name).sort(), [
     "Adapter",
     "Delivery",
@@ -41,7 +41,13 @@ test("Areas exposes only its named sources through the authenticated read-only A
     "Session",
     "Workspace",
   ]);
-  for (const source of [...areas.map((area) => area.source), ...task.sources]) {
+  const allSources = [
+    ...areas.map((area) => area.source),
+    ...tasks.flatMap((task) => task.sources),
+  ];
+  for (const source of new Map(
+    allSources.map((source) => [source.path, source]),
+  ).values()) {
     assert.equal(source.available, true, source.path);
     assert.equal((await fetch(origin + source.url)).status, 401);
     const body = await (await get(source.url)).json();
@@ -56,7 +62,10 @@ test("Areas exposes only its named sources through the authenticated read-only A
   assert.equal((await get("/api/areas", { method: "POST" })).status, 404);
   assert.equal((await get("/?view=areas")).status, 200);
   assert.equal((await get("/?view=unknown")).status, 400);
-  assert.doesNotMatch(task.brief, /#token=|\/Users\/|\/private\/tmp\//);
+  for (const task of tasks) {
+    assert.ok(task.checks.length > 0 && task.brief.trim(), task.title);
+    assert.doesNotMatch(task.brief, /#token=|\/Users\/|\/private\/tmp\//);
+  }
 });
 
 test("installed Universal distinguishes available package code from checkout-only files", async (t) => {

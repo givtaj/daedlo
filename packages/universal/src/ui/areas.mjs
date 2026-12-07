@@ -3,6 +3,7 @@ export function bindAreas(api, node) {
   const find = (selector) => root.querySelector(selector);
   let catalog,
     selected,
+    task,
     loading = false;
   let sourceTrigger;
 
@@ -54,15 +55,9 @@ export function bindAreas(api, node) {
     return button;
   }
 
-  function primary() {
-    return catalog.areas.find(
-      (area) => area.id === catalog.task.primaryArea.toLowerCase(),
-    );
-  }
-
   function selectArea(id) {
     selected = catalog.areas.find((area) => area.id === id);
-    const task = catalog.task;
+    task = catalog.tasks.find((item) => item.id === selected.nextTaskId);
     closeSource();
     find("#area-handoff").hidden = true;
     find("#area-overview").hidden = false;
@@ -71,45 +66,29 @@ export function bindAreas(api, node) {
     });
     find("#area-title").textContent = selected.name;
     find("#area-description").textContent = selected.description;
+    find("#area-shipped").textContent = selected.shipped;
+    find("#area-local-verified").textContent = selected.localVerified;
     find("#area-connections").textContent = selected.connections;
     find("#area-source").replaceChildren(sourceControl(selected.source));
-    find("#area-task-owner").textContent =
-      primary().name + " · " + task.product;
+    find("#area-task-owner").textContent = task.product;
     find("#area-task-status").textContent = task.status;
     find("#area-task-title").textContent = task.title;
-    find("#area-task-note").textContent = selected.taskNote;
-    find("#area-prepare").textContent =
-      id === primary().id
-        ? "Prepare agent handoff"
-        : "View " + primary().name + " task";
+    find("#area-task-note").textContent = task.summary;
   }
 
   function handoff() {
-    const task = catalog.task;
-    const owner = primary();
-    if (selected.id !== owner.id) {
-      selectArea(owner.id);
-      return;
-    }
     closeSource();
     find("#area-overview").hidden = true;
     find("#area-handoff").hidden = false;
     find("#area-brief-title").textContent = task.title;
     find("#area-brief-summary").textContent = task.summary;
-    const names = [
-      owner.name,
-      ...task.relatedAreas.map(
-        (id) => catalog.areas.find((area) => area.id === id.toLowerCase()).name,
-      ),
-    ];
+    find("#area-back").textContent = "Back to " + selected.name;
+    const names = [task.primaryArea, ...task.relatedAreas].map(
+      (id) => catalog.areas.find((area) => area.id === id).name,
+    );
     find("#area-brief-scope").textContent =
       task.product + " · " + names.join(" and ");
-    find("#area-brief-target").textContent =
-      task.base.slice(0, 7) +
-      " → " +
-      task.head.slice(0, 7) +
-      " · fix " +
-      task.fix.slice(0, 7);
+    find("#area-brief-target").textContent = task.target;
     find("#area-checks").replaceChildren(
       ...task.checks.map((text) => node("li", text)),
     );
@@ -130,7 +109,10 @@ export function bindAreas(api, node) {
     find("#areas-retry").hidden = true;
     try {
       catalog = await api("/api/areas");
-      selectArea(primary().id);
+      const date = find("#area-as-of");
+      date.dateTime = catalog.asOf;
+      date.textContent = catalog.asOf;
+      selectArea(catalog.tasks[0].primaryArea);
       find("#areas-content").hidden = false;
       find("#areas-message").textContent = "";
     } catch (error) {
@@ -148,14 +130,17 @@ export function bindAreas(api, node) {
   find("#area-close-source").addEventListener("click", () => closeSource(true));
   find("#area-prepare").addEventListener("click", handoff);
   find("#area-back").addEventListener("click", () => {
-    selectArea(primary().id);
+    selectArea(selected.id);
     find("#area-prepare").focus();
   });
   find("#area-copy").addEventListener("click", async () => {
+    const requested = task;
+    const current = () => task === requested && !find("#area-handoff").hidden;
     try {
-      await navigator.clipboard.writeText(catalog.task.brief);
-      find("#area-copy-status").textContent = "Brief copied.";
+      await navigator.clipboard.writeText(requested.brief);
+      if (current()) find("#area-copy-status").textContent = "Brief copied.";
     } catch {
+      if (!current()) return;
       find("#area-brief-preview").open = true;
       const text = find("#area-brief-text");
       text.focus();

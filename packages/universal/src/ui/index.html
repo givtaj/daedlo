@@ -165,9 +165,17 @@
           </section>
           <section class="area-detail" aria-live="polite">
             <div id="area-overview">
-              <p class="eyebrow">SELECTED AREA</p>
-              <h2 id="area-title"></h2>
+              <div class="area-detail-heading">
+                <h2 id="area-title"></h2>
+                <p class="area-snapshot">As of <time id="area-as-of"></time></p>
+              </div>
               <p id="area-description"></p>
+              <dl class="area-progress">
+                <dt>Shipped</dt>
+                <dd id="area-shipped"></dd>
+                <dt>Verified locally</dt>
+                <dd id="area-local-verified"></dd>
+              </dl>
               <dl class="area-facts">
                 <dt>Connects to</dt>
                 <dd id="area-connections"></dd>
@@ -175,11 +183,12 @@
                 <dd id="area-source"></dd>
               </dl>
               <div class="area-task">
+                <p class="eyebrow">Next agent task</p>
+                <h3 id="area-task-title"></h3>
                 <div class="area-task-meta">
                   <span id="area-task-owner"></span
                   ><span class="pill" id="area-task-status"></span>
                 </div>
-                <h3 id="area-task-title"></h3>
                 <p id="area-task-note"></p>
                 <button type="button" id="area-prepare">
                   Prepare agent handoff
@@ -188,15 +197,15 @@
             </div>
             <div id="area-handoff" hidden>
               <button type="button" id="area-back" class="secondary compact">
-                Back to Interface
+                Back to area
               </button>
-              <p class="eyebrow">AGENT HANDOFF · LOCAL REVIEW</p>
+              <p class="eyebrow">AGENT HANDOFF</p>
               <h2 id="area-brief-title"></h2>
               <p id="area-brief-summary"></p>
               <dl class="area-facts">
                 <dt>Scope</dt>
                 <dd id="area-brief-scope"></dd>
-                <dt>Review target</dt>
+                <dt>Task target</dt>
                 <dd id="area-brief-target"></dd>
               </dl>
               <h3>Acceptance checks</h3>

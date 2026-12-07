@@ -67,14 +67,16 @@ node packages/universal/src/cli.mjs serve --workspace /absolute/customer-data
 Follow the printed private link and select **Areas**. The map works in an empty
 initialized workspace. Select Interface, Model, Adapter, Session, Workspace, or
 Delivery to inspect its responsibilities and open its representative source file.
+Each area shows a dated snapshot of its shipped capabilities, local verification,
+and next agent task. Read the task target for any prerequisites before handing it off.
 File links resolve against the running Daedlo code. A standalone package lists a
 checkout path when the corresponding code was not included in the installation.
 
-Select **Interface → Prepare agent handoff → Copy agent brief**, then paste it
-into your agent chat. The first brief is the local Universal Stop integration
-review. It carries the pinned revisions, affected files, checks and expected
-result. When clipboard access is unavailable the brief can be selected and
-copied manually.
+Choose **Prepare agent handoff → Copy agent brief** in the selected area, then
+paste the brief into your agent chat. Interface opens first with the Universal
+Stop integration review. The other five areas each supply their own brief
+with its scope, source files, checks and expected result. If clipboard access
+is unavailable, select the brief and copy it manually.
 
 The catalog pins the configuration and authored-source identity. Changes require
 review and an explicit revision; older revisions and histories remain retained:

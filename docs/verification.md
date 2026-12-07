@@ -1,5 +1,20 @@
 # Verification record
 
+## Shipped capabilities, local verification and next tasks in Areas · 2026-12-07
+
+The local candidate records a December 7 snapshot for each of the six areas.
+The first handoff remains the pinned Universal Stop review. Each other area
+now opens its own brief with a target, source paths, acceptance checks and any
+prerequisite. Copying a brief is a read-only operation.
+
+On the previous Areas commit `698e1d7`, Chromium reached Interface through
+the Universal CLI but could not find a Shipped section. The updated CLI/browser
+regression verified all six summaries, the default Stop selection, copying the
+correct brief for every area, manual copy after clipboard denial, and returning
+to the originating area. It observed zero write requests or page errors. The
+focused browser and API regressions plus the existing server suite passed all
+21 tests on macOS ARM64 with Node 24.22.2 and cached Playwright 1.65.0.
+
 ## Universal Areas and the Stop review handoff · 2026-12-07
 
 The local source candidate adds Areas to the Universal workspace. On macOS

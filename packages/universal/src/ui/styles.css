@@ -793,6 +793,32 @@ tr:last-child td {
 .area-detail p:not(.eyebrow) {
   color: #43584e;
 }
+.area-detail-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 3px 12px;
+  flex-wrap: wrap;
+}
+.area-snapshot {
+  font-size: 12px;
+}
+.area-progress {
+  margin: 15px 0 0;
+  padding: 11px 14px;
+  background: #f5f8f6;
+  border-radius: 6px;
+}
+.area-progress dt {
+  font-weight: 650;
+  font-size: 13px;
+}
+.area-progress dd {
+  margin: 2px 0 0;
+}
+.area-progress dd + dt {
+  margin-top: 9px;
+}
 .area-facts {
   margin: 16px 0;
   display: grid;
@@ -819,13 +845,14 @@ tr:last-child td {
   flex-wrap: wrap;
   font-size: 12px;
   color: var(--muted);
+  margin: 5px 0;
 }
 .area-task-meta .pill {
   margin: 0;
   padding: 2px 7px;
 }
 .area-task h3 {
-  margin: 10px 0 5px;
+  margin: 4px 0;
 }
 #area-prepare,
 #area-copy {

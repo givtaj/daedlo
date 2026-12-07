@@ -13,7 +13,7 @@ import { initializeWorkspace } from "../packages/universal/vendor/tools/lib/work
 const repo = fileURLToPath(new URL("../", import.meta.url));
 
 test(
-  "the Universal CLI serves six source-backed areas and a copyable local Stop review",
+  "the Universal CLI shows shipped and local work with a copyable next task for each area",
   { timeout: 35000 },
   async () => {
     const dir = await realpath(
@@ -87,7 +87,34 @@ test(
       const endpoint = new URL("/api/areas", origin);
       const response = await fetch(endpoint, { headers });
       assert.equal(response.status, 200);
-      const { areas, task } = await response.json();
+      const { areas, task, tasks, asOf } = await response.json();
+      const overview = page.locator("#area-overview");
+      await overview
+        .getByRole("heading", { name: "Interface", exact: true })
+        .waitFor();
+      assert.equal(
+        await overview.getByText("Shipped", { exact: true }).count(),
+        1,
+        "The initial Interface overview must distinguish shipped work from local verification",
+      );
+      assert.match(asOf, /^\d{4}-\d{2}-\d{2}$/);
+      assert.equal(
+        await page.locator("#area-as-of").getAttribute("datetime"),
+        asOf,
+      );
+      assert.equal(tasks[0].id, "universal-stop-review");
+      assert.deepEqual(tasks[0], task);
+      const byId = new Map(tasks.map((next) => [next.id, next]));
+      const modelTask = byId.get(
+        areas.find((area) => area.id === "model").nextTaskId,
+      );
+      assert.notEqual(modelTask.id, task.id);
+      assert.equal(
+        await overview
+          .getByRole("heading", { name: task.title, exact: true })
+          .isVisible(),
+        true,
+      );
       assert.deepEqual(areas.map((a) => a.name).sort(), [
         "Adapter",
         "Delivery",
@@ -96,6 +123,10 @@ test(
         "Session",
         "Workspace",
       ]);
+      const copy = page.getByRole("button", { name: "Copy agent brief" });
+      await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+        origin,
+      });
       for (const area of areas) {
         await page
           .getByRole("button", { name: area.name, exact: true })
@@ -103,6 +134,28 @@ test(
         await page
           .getByRole("heading", { name: area.name, exact: true })
           .waitFor();
+        assert.ok(
+          area.shipped?.trim() && area.localVerified?.trim(),
+          area.name,
+        );
+        for (const text of [
+          area.shipped,
+          area.localVerified,
+          "Next agent task",
+        ])
+          await overview.getByText(text, { exact: true }).waitFor();
+        const next = byId.get(area.nextTaskId);
+        assert.ok(next, "Each area must select a known next task");
+        assert.ok(
+          next.primaryArea === area.id || next.relatedAreas.includes(area.id),
+          area.name + " must hand off a task scoped to this area",
+        );
+        assert.equal(
+          await overview
+            .getByRole("heading", { name: next.title, exact: true })
+            .isVisible(),
+          true,
+        );
         assert.equal(area.source.available, true, area.name);
         await page
           .getByRole("button", { name: area.source.path, exact: true })
@@ -112,20 +165,29 @@ test(
           await page.locator("#area-source-content").textContent(),
           await readFile(join(repo, area.source.path), "utf8"),
         );
+        await page
+          .getByRole("button", { name: "Prepare agent handoff" })
+          .click();
+        await page
+          .locator("#area-handoff")
+          .getByRole("heading", { name: next.title, exact: true })
+          .waitFor();
+        await copy.click();
+        assert.equal(
+          await page.evaluate(() => navigator.clipboard.readText()),
+          next.brief,
+        );
+        await page
+          .getByRole("button", { name: "Back to " + area.name, exact: true })
+          .click();
+        await overview
+          .getByRole("heading", { name: area.name, exact: true })
+          .waitFor();
       }
       await page
         .getByRole("button", { name: "Interface", exact: true })
         .click();
       await page.getByRole("button", { name: "Prepare agent handoff" }).click();
-      const copy = page.getByRole("button", { name: "Copy agent brief" });
-      await context.grantPermissions(["clipboard-read", "clipboard-write"], {
-        origin,
-      });
-      await copy.click();
-      assert.equal(
-        await page.evaluate(() => navigator.clipboard.readText()),
-        task.brief,
-      );
       assert.match(task.brief, /206ba28/);
       assert.match(task.brief, /08df5ea/);
       assert.match(task.brief, /3\.4/);
@@ -142,6 +204,11 @@ test(
       const manual = page.locator("#area-brief-text");
       await manual.waitFor();
       assert.equal(await manual.inputValue(), task.brief);
+      await page.getByRole("button", { name: "Model", exact: true }).click();
+      await page.getByRole("button", { name: "Prepare agent handoff" }).click();
+      await copy.click();
+      await manual.waitFor();
+      assert.equal(await manual.inputValue(), modelTask.brief);
       await page.getByRole("button", { name: "History", exact: true }).click();
       await page.getByRole("heading", { name: "Recorded runs" }).waitFor();
       await page
