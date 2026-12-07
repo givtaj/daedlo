@@ -119,6 +119,101 @@ JavaScript disabled. Layout fit 1440, 390 and 320 px. Local Wrangler/workerd
 served the nested guide and its canonical redirect. These checks cover a local
 publication candidate and the released notebook example.
 
+## Standalone Universal recorder alpha.7
+
+On 2026-12-07 two normalized offline packs from `7c1c34b629c51c044407003ca70ee8883993ba9e` produced the same 72,517 bytes and verification receipt. The tarball SHA-256 is `a4199e7bbcacbdac2644f5e22f3c17bd1275af13665ad48ba3b86e8d05b773a2`. Two independent consumers on the same macOS ARM64 host matched all 28 Git, archive and installed files. Both used npm 11.21.2, locked Playwright 1.65.0 and cached Chromium 158.0.8127.18.
+
+| Node | Installed viewer | Installed CLI | Timed Save / Stop | Expiry from poll start |
+| --- | --- | --- | --- | --- |
+| 22.23.4 | 4 PASS | 7 PASS | PASS | 3,001.2 ms |
+| 24.22.2 | 4 PASS | 7 PASS | PASS | 3,001.6 ms |
+
+Each timed run sent one Save after a healthy 3.4-second response and independently read one row. An expired click sent zero control requests. A fresh response enabled one Stop for the current run. Its report reopened after exit 0 with stopped execution, saved effect and all owned resources closed. In the replacement case an old run ID returned 409 and the replacement completed. The workspace-managed recorder launch and authenticated History remain separate open gates.
+
+[Measured acceptance](verification/recorder-alpha7.json) · [Install, project map and follow-up](standalone-recorder-alpha7.md)
+
+## Universal recorder slow status and exact journal reopening · 2026-12-05
+
+The local candidate at `206ba28f38bd762a235ac29969c0ae09a6bf2708`
+includes the report fix at `537bd67`. Both review findings reproduced on
+`6949255`. Checks used Node 24.22.2 and cached Playwright 1.65.0 on macOS ARM64.
+
+- **Save and Stop.** With valid viewer status replies taking 3.4 seconds,
+  Chromium showed Connected and dispatched one Save on both alpha.7 and the
+  fixed recorder. The reviewed recorder displayed Disconnected and disabled
+  Save. With a paused run, a slow reply enabled Resume while Stop stayed
+  disabled. A fresh reply then authorized Stop for that run. Another case
+  held the first read indefinitely and delayed a later recovery by 4.1
+  seconds. Save recovered and Stop stayed expired. All four browser cases
+  and three HTTP/session cases passed.
+- **Journal reopening.** For an adapter rejection with a null code, the
+  fixed recorder preserved the null in the result and omitted the unavailable
+  code on the terminal event. After writer close, a newly opened workspace
+  returned a report strictly equal to the original. The same comparison passed
+  on alpha.7. On `6949255` the JSON bytes matched but the objects differed.
+  A known code round-tripped on all three revisions. All five finalization
+  cases passed, including a missing presentation error message.
+- **CLI.** All seven source CLI cases passed. A delayed Stop for the old run
+  returned HTTP 409. Two additional journal-backed CLI runs stopped before
+  and after a save. Independent readback found zero and one row respectively.
+  Both journals reopened with complete history and exactly one matching
+  finished report.
+
+The focused checks in this checkout can be repeated with:
+
+```sh
+node --test --test-concurrency=1 tests/universal-recorder-finalization.test.mjs \
+  tests/universal-stop-run.test.mjs tests/universal-stop-run-browser.test.mjs \
+  tests/universal-viewer-slow-recovery.test.mjs
+CLI_TEST_BINARY="$PWD/packages/universal-runtime/src/cli.mjs" \
+  node --test packages/runtime/tests/cli-stop-browser.mjs
+```
+
+## Universal recorder run-bound Stop · 2026-12-03
+
+On recorder commit `07bc992`, Chromium kept Stop disabled
+when a fresh viewer status identified an active run but the adapter could no
+longer observe the application. The same source accepted an HTTP Stop without
+a run ID. During development, a held observation also delayed acknowledgement
+of a Stop that had already reached the session.
+
+The revised recorder sends the active run ID with Stop. The session compares it
+at dispatch and acknowledges an accepted request immediately. A later run
+refuses the old ID with HTTP 409. Repeating the request during the same run
+produces one Stop event. Before the first status, after transport failure or
+browser closure, and three seconds after the last eligible poll began, the
+viewer disables Stop. A bounded status request permits recovery on a fresh
+poll while an earlier request is still withheld.
+
+Seven Chromium cases passed through the source `daedlo-universal-runtime` CLI
+on macOS ARM64 with Node 24.22.2 and Playwright 1.65.0. They covered connected
+Stop, ordinary Pause/Resume, observation loss before and after a save, transport
+loss and recovery, a stalled poll, and a delayed Stop arriving during a
+replacement run. Stopping before dispatch left zero rows. Stopping after
+dispatch retained one independently read row. The delayed request returned
+409 and the two deliberate saves produced two rows. Each case compared the
+result with the CLI shutdown report and checked owned-resource cleanup.
+
+Two recorder HTTP/session checks and one browser timing check also passed. The
+latter held a status request indefinitely, verified that a stale click sent
+zero controls, and restored Stop through a fresh poll. A TypeScript check
+confirmed that concrete sessions expose `stopRun(id)` and custom session
+facades can omit the capability.
+
+These checks run from the repository root with its locked test dependencies
+and Chromium available.
+
+```sh
+node --test tests/universal-stop-run.test.mjs tests/universal-stop-run-browser.test.mjs
+CLI_TEST_BINARY="$PWD/packages/universal-runtime/src/cli.mjs" \
+  node --test packages/runtime/tests/cli-stop-browser.mjs
+```
+
+The CLI checks used a disposable application, an independent row readback and
+the repository's protocol fixture. Packaged installation, workspace-shell
+managed launch and customer acceptance remain separate checks. Public Universal
+alpha.7 retains its published recording runtime alpha.6.
+
 ## Disposable note sample for first-time readers · 2026-12-03
 
 Before implementation the stock starter produced a connected viewer in the Ready
@@ -252,6 +347,60 @@ arm64 with Node 24.22.2, Rust 1.96.0 and Chromium 158.0.8127.18. The exercise
 covered synthetic fixtures and local staged pages. Later-day human use and
 public website deployment are outside this result.
 [Worked handoff](agent-onboarding.md#worked-first-flow-handoff)
+
+## Universal alpha.7 npm shortcut — 2026-11-28
+
+Fresh macOS ARM64 installations of the alpha.7 workspace on Node 22.23.4 and
+24.22.2 ran `daedlo-universal` from PATH. Both printed help and returned exit
+status 1 for an invalid command. The same test on alpha.6 returned exit status
+0 with empty output. The workspace archive has SHA-256
+`7cda746ce1b5e31bb5a558d330dd29b453f81a47d7ee6d185ffb7c60bd2414b4`.
+
+With Node 24, the alpha.6 recording runtime and the alpha.9 model SDK, the
+notebook made one browser request to save a note. The application recorded one
+write and independently returned that note. The installed shortcut verified a
+four-file backup and restored the complete history listing and run report.
+Both matched the originals byte for byte. A second installation in a macOS
+account matched all 111 files in the verified archive and read the expected
+synthetic run report from a fresh login shell.
+[Installation, live recording and restore](universal-alpha7-release.md)
+
+## Universal alpha.6 with live recording — 2026-11-27
+
+The public prerelease pairs the separately installed workspace and recording runtime,
+both version 0.1.0-alpha.6. The 334,195-byte workspace archive reproduces SHA-256
+`3f32ad5cbad60c649b96b0c989bbb47eb168d325f46b9d1a717ce4b5bbf8a6f9`.
+The recording runtime SHA-256 is
+`40c49a9152870bd31a0df87354f0ef55c00830f6a6d41da9c4e1155d09cc261a`.
+These distributions use the explicit integration runner. The ordinary basic
+installer and signed update feed retain their existing versions.
+
+| Local gate | Observed result |
+| --- | --- |
+| Reproducible packages | Node 22.23.4 and 24.22.2 reproduced both tarballs and their verification records. |
+| Storage regressions | 279 tests passed on each Node pin. These cover journal and catalog recovery, target isolation, schema migration, backup and restore. |
+| Public recording example | On macOS ARM64, Node 24.22.2 and the installed packages saved one synthetic note in Chromium. Independent application readback found one row, the browser observed one write attempt, and the installed workspace returned the matching completed report. |
+| Isolated application acceptance | Two synthetic accounts retained one distinct row each. A transport abort and an expressly retried lost response accounted for four browser attempts and three upstream requests. All 15 reports survived process replacement, full restore and compatible rollback. Storage-only recovery submitted no further application writes. |
+
+The downloadable components comprise the workspace, the newly named recording
+runtime and the previously published alpha.9 Rust model SDK. Application-specific
+models, authentication and data stay with each integration. See the
+[installation and rollback guide](universal-release.md) for exact component
+identities and the runnable public example.
+
+All five hosted jobs passed for the tagged commit. The Node 22 and 24 builds
+each reproduced the nine release files and verified a live save using the
+packaged SDK. An anonymous macOS ARM64 installation verified all nine downloads
+and matched 139 installed npm files. Its browser submitted one write and the
+application returned one note. The installed CLI verified a four-file backup
+and restored the original run report exactly.
+[Exact-commit CI](https://github.com/givtaj/daedlo/actions/runs/46059831497) ·
+[Public release and checksums](https://github.com/givtaj/daedlo/releases/tag/universal-v0.1.0-alpha.6)
+
+On that macOS installation the npm Universal CLI symlink exited successfully
+with empty output. Running the CLI file in the installed workspace package with
+Node produced help, history and backup results. Use the
+[corrected alpha.6 CLI commands](universal-alpha6-cli.md).
 
 ## Installed model migration waits for Revert · 2026-11-25
 
@@ -4563,8 +4712,8 @@ implementation is unchanged from `42ef2a3`; the later `b74e830` checkpoint chang
 only documentation. The source and exact installed-package test evidence below
 remains inspectable; these tests were not rerun for this availability review.
 
-The temporary Roots consumer `/private/tmp/roots-daedlo-resume-20261019` is absent
-at this check. Its ignored Roots acceptance receipts and native evidence are not
+The temporary Roots consumer from October 19 is absent at this check.
+Its ignored Roots acceptance receipts and native evidence are not
 available at their recorded locations. The cause of the directory's disappearance
 has not been established. The final integration archive and strict closure were
 not completed, and no replacement is claimed. Recovery is in progress; recovered
