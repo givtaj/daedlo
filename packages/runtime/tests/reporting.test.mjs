@@ -2,15 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { createDriverSession } from "../src/session.mjs";
+import { createResourceScope } from "../src/resources.mjs";
 
 const enginePath = fileURLToPath(new URL("./fake-engine.mjs", import.meta.url));
-async function fixture(t, { effect, identity = {}, repetitions = 1 } = {}) {
+async function fixture(
+  t,
+  { effect, identity = {}, repetitions = 1, resources } = {},
+) {
   const facts = { text: "original", saved: false };
   let effects = 0;
   const driver = await createDriverSession({
     page: { isClosed: () => false },
     enginePath,
     identity,
+    resources,
     adapter: {
       model: { id: "test", version: "1" },
       observe: async () => ({ connected: true, session: "alpha", facts }),
@@ -37,6 +42,35 @@ async function fixture(t, { effect, identity = {}, repetitions = 1 } = {}) {
     driver.execute(id, params, (await driver.snapshot()).revision);
   return { driver, facts, command, effects: () => effects };
 }
+
+test("a resource snapshot taken for a completed report sees the prior publication", async (t) => {
+  let inspectCapture, duringCapture;
+  const resources = {
+    ...createResourceScope(),
+    snapshot() {
+      const inspect = inspectCapture;
+      inspectCapture = undefined;
+      inspect?.();
+      return [];
+    },
+  };
+  const f = await fixture(t, { resources });
+  const prior = await f.command();
+  inspectCapture = () => {
+    duringCapture = f.driver.report();
+  };
+  const next = await f.command();
+  assert.equal(duringCapture.runId, next.runId);
+  assert.deepEqual(duringCapture.completedRunIds, [prior.runId]);
+  assert.deepEqual(duringCapture.lastResult, prior);
+  assert.equal(
+    duringCapture.events.some(
+      (e) => e.runId === next.runId && e.type === "run_completed",
+    ),
+    false,
+  );
+  assert.deepEqual(f.driver.report({ runId: next.runId }).lastResult, next);
+});
 
 for (const targetStatus of ["not_attempted", "uncertain"])
   test(`recipe reports saved setup separately from ${targetStatus} target`, async (t) => {

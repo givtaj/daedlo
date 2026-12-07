@@ -20,8 +20,8 @@ const safety = new Map([
   ["installed-cli-stalled-finalization", 3],
   ["installed-scoped-finalization", 3],
   ["installed-resource-ownership", 5],
-  ["installed-viewer-finalization", 4],
-  ["installed-active-run", 5],
+  ["installed-viewer-finalization", 5],
+  ["installed-active-run", 7],
   ["installed-viewer-grid", 28],
   ["installed-viewer-restart", 1],
 ]);
