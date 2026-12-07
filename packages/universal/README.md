@@ -56,6 +56,26 @@ separate live surface. Closing Universal closes only native sessions it owns,
 subject to their draft/evidence/cleanup guards. Already-running attached owners
 survive. Incomplete cleanup retains its handles for an explicit retry.
 
+### Explore Areas and hand off a review (local source candidate)
+
+From this source checkout, open your existing workspace with:
+
+```sh
+node packages/universal/src/cli.mjs serve --workspace /absolute/customer-data
+```
+
+Follow the printed private link and select **Areas**. The map works in an empty
+initialized workspace. Select Interface, Model, Adapter, Session, Workspace, or
+Delivery to inspect its responsibilities and open its representative source file.
+File links resolve against the running Daedlo code. A standalone package lists a
+checkout path when the corresponding code was not included in the installation.
+
+Select **Interface → Prepare agent handoff → Copy agent brief**, then paste it
+into your agent chat. The first brief is the local Universal Stop integration
+review. It carries the pinned revisions, affected files, checks and expected
+result. When clipboard access is unavailable the brief can be selected and
+copied manually.
+
 The catalog pins the configuration and authored-source identity. Changes require
 review and an explicit revision; older revisions and histories remain retained:
 

@@ -2,6 +2,7 @@ import http from "node:http";
 import { publicImportedRun } from "./archive-http.mjs";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { listAreas, readAreaSource } from "./areas.mjs";
 import {
   knowledgeRoute,
   knowledgeBodyLimit,
@@ -413,6 +414,12 @@ function route(requestUrl, origin) {
   const query = new URL(requestUrl, origin).searchParams;
   let result;
   if (pathname === "/api/targets") result = { kind: "targets" };
+  else if (pathname === "/api/areas") result = { kind: "areas" };
+  else if (pathname.startsWith("/api/areas/source/"))
+    result = {
+      kind: "areaSource",
+      key: segment(pathname.slice("/api/areas/source/".length)),
+    };
   else {
     const match =
       /^\/api\/targets\/([^/]+)\/(runs|imports|index|launch)(?:\/([^/]+))?$/.exec(
@@ -537,6 +544,7 @@ export async function createUniversalServer({
   const assets = {
     "/": ["index.html", "text/html; charset=utf-8"],
     "/app.mjs": ["app.mjs", "text/javascript; charset=utf-8"],
+    "/areas.mjs": ["areas.mjs", "text/javascript; charset=utf-8"],
     "/styles.css": ["styles.css", "text/css; charset=utf-8"],
   };
   function staticAsset(requestUrl) {
@@ -551,8 +559,10 @@ export async function createUniversalServer({
       new Set(keys).size !== keys.length ||
       keys.some(
         (key) =>
-          !["target", "run", "source"].includes(key) || !id(query.get(key)),
+          !["target", "run", "source", "view"].includes(key) ||
+          !id(query.get(key)),
       ) ||
+      (query.has("view") && query.get("view") !== "areas") ||
       (query.has("run") && !query.has("target")) ||
       (query.has("source") &&
         (query.get("source") !== "archive" ||
@@ -623,6 +633,12 @@ export async function createUniversalServer({
             });
             res.end(result.binary);
           } else json(res, 200, result.json);
+        } else if (requested.kind === "areas") {
+          json(res, 200, await listAreas());
+        } else if (requested.kind === "areaSource") {
+          const source = await readAreaSource(requested.key);
+          if (!source) fail("not_found");
+          json(res, 200, source);
         } else if (requested.kind === "targets") {
           const values = await catalog.listTargets();
           if (!Array.isArray(values)) fail("invalid_response");

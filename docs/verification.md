@@ -1,5 +1,32 @@
 # Verification record
 
+## Universal Areas and the Stop review handoff · 2026-12-07
+
+The local source candidate adds Areas to the Universal workspace. On macOS
+ARM64 with Node 24.22.2 and cached Playwright 1.65.0, Chromium opened the
+private link from the actual `serve` command with an empty, initialized
+workspace. The reviewed base `08df5ea` failed the first browser check because
+its navigation had no Areas button.
+
+On the candidate, selecting each of the six areas opened source text identical
+to the corresponding file in the checkout. The Interface task produced the
+pinned Universal Stop review brief. Clipboard copy and manual copy after
+clipboard denial both preserved the full text. Direct entry and reload worked.
+Opening areas, reading files, and preparing the brief issued only read requests.
+
+An intermediate change discarded an unsubmitted Evidence note on Back and
+restored the wrong view on Forward. Both navigation assertions now pass. The
+Areas browser and API checks and the existing server suite passed (21 tests),
+as did four neighboring History, archive, and Evidence navigation checks. A
+standalone package layout exposed its own catalog source and identified the
+Rust source as checkout-only. This is a local feature preview.
+
+From the source root, run the focused regression with:
+
+```sh
+node --test --test-concurrency=1 tests/universal-areas-server.test.mjs tests/universal-areas-browser.test.mjs
+```
+
 ## Universal recorder slow status and exact journal reopening · 2026-12-05
 
 The local candidate at `206ba28f38bd762a235ac29969c0ae09a6bf2708`

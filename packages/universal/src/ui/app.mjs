@@ -1,3 +1,5 @@
+import { bindAreas } from "./areas.mjs";
+
 const $ = (selector) => document.querySelector(selector);
 const sessionKey = "daedlo-universal-access";
 const locationUrl = new URL(location.href);
@@ -16,10 +18,11 @@ if (locationUrl.hash) {
   locationUrl.hash = "";
   history.replaceState(null, "", locationUrl);
 }
+let selectionUrl = locationUrl;
 
 let catalogVersion = null;
 let currentRun = null,
-  knowledgeView = false,
+  workspaceView = "history",
   knowledgeGeneration = 0,
   evidenceGeneration = 0;
 let recordBusy = false,
@@ -52,6 +55,7 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
+const loadAreas = bindAreas(api, node);
 const words = (value) =>
   typeof value === "string" && value ? value.replaceAll("_", " ") : "Unknown";
 const effectStatus = (value) =>
@@ -110,8 +114,9 @@ function updateUrl(runId, replace = false, sourceKind = "journal") {
   if (runId && sourceKind === "archive")
     url.searchParams.set("source", "archive");
   else url.searchParams.delete("source");
+  selectionUrl = url;
   if (url.href !== location.href)
-    history[replace ? "replaceState" : "pushState"](null, "", url);
+    history[replace ? "replaceState" : "pushState"]({ workspaceView }, "", url);
 }
 function controls() {
   $("#launch").disabled = !selected || launching || !liveLaunch;
@@ -442,7 +447,7 @@ async function loadRun(runId, sourceKind = "journal") {
       panel.dataset.sourceKind = "archive";
       currentRun = { ...result, sourceKind };
       updateRunSource();
-      if (knowledgeView) await loadEvidence();
+      if (workspaceView === "knowledge") await loadEvidence();
       return;
     }
     const report = result.report,
@@ -513,10 +518,10 @@ async function loadRun(runId, sourceKind = "journal") {
       "secondary compact",
     );
     review.type = "button";
-    review.addEventListener("click", () => setWorkspaceView(true));
+    review.addEventListener("click", () => setWorkspaceView("knowledge"));
     content.append(review);
     updateRunSource();
-    if (knowledgeView) await loadEvidence();
+    if (workspaceView === "knowledge") await loadEvidence();
   } catch (error) {
     if (current !== generation || requestId !== detailGeneration) return;
     resetDetail();
@@ -557,7 +562,8 @@ async function selectTarget(
   const current = generation;
   await loadRuns();
   if (runId && current === generation) await loadRun(runId, sourceKind);
-  if (knowledgeView && current === generation) await loadKnowledge();
+  if (workspaceView === "knowledge" && current === generation)
+    await loadKnowledge();
 }
 $("#target-select").addEventListener("change", (event) => {
   void selectTarget(event.target.value);
@@ -633,6 +639,20 @@ $("#launch").addEventListener("click", async () => {
 });
 addEventListener("popstate", () => {
   const url = new URL(location.href);
+  const selectionChanged = ["target", "run", "source"].some(
+    (key) => url.searchParams.get(key) !== selectionUrl.searchParams.get(key),
+  );
+  selectionUrl = url;
+  setWorkspaceView(
+    url.searchParams.get("view") === "areas"
+      ? "areas"
+      : history.state?.workspaceView === "knowledge"
+        ? "knowledge"
+        : "history",
+    false,
+  );
+  // Moving between views of the same selection keeps unsaved notes and run detail.
+  if (!selectionChanged) return;
   void selectTarget(url.searchParams.get("target") || targets[0]?.id, {
     navigate: false,
     runId: url.searchParams.get("run"),
@@ -739,13 +759,30 @@ function updateRunSource() {
   }
   reviewControls();
 }
-function setWorkspaceView(review) {
-  knowledgeView = review;
-  $("#history-view").hidden = review;
-  $("#target-knowledge").hidden = !review;
-  $("#history-tab").setAttribute("aria-pressed", String(!review));
-  $("#knowledge-tab").setAttribute("aria-pressed", String(review));
-  if (review) void loadKnowledge();
+function setWorkspaceView(view, navigate = true) {
+  const areasOpen = view === "areas";
+  if (navigate) {
+    const url = new URL(location.href);
+    if (areasOpen) url.searchParams.set("view", "areas");
+    else url.searchParams.delete("view");
+    if (url.href !== location.href) {
+      history.replaceState({ workspaceView }, "", location.href);
+      history.pushState({ workspaceView: view }, "", url);
+    } else if (history.state?.workspaceView !== view)
+      history.replaceState({ workspaceView: view }, "", url);
+  }
+  workspaceView = view;
+  document.body.classList.toggle("show-areas", areasOpen);
+  $("#target-header").hidden = areasOpen;
+  $(".live-panel").hidden = areasOpen;
+  $("#areas-header").hidden = !areasOpen;
+  $("#history-view").hidden = view !== "history";
+  $("#target-knowledge").hidden = view !== "knowledge";
+  $("#areas-view").hidden = !areasOpen;
+  for (const name of ["history", "knowledge", "areas"])
+    $("#" + name + "-tab").setAttribute("aria-pressed", String(name === view));
+  if (areasOpen) void loadAreas();
+  if (view === "knowledge") void loadKnowledge();
 }
 function sourceButtons(refs) {
   const links = node("div", null, "source-links");
@@ -761,7 +798,7 @@ function sourceButtons(refs) {
     button.type = "button";
     button.addEventListener("click", () => {
       updateUrl(ref.runId);
-      setWorkspaceView(false);
+      setWorkspaceView("history");
       void loadRun(ref.runId);
     });
     links.append(button);
@@ -1308,10 +1345,13 @@ async function composeRevision(record, asKnowledge = false) {
     if (current === generation) reviewNotice(errorMessage(error));
   }
 }
-$("#history-tab").addEventListener("click", () => setWorkspaceView(false));
-$("#knowledge-tab").addEventListener("click", () => setWorkspaceView(true));
+$("#history-tab").addEventListener("click", () => setWorkspaceView("history"));
+$("#knowledge-tab").addEventListener("click", () =>
+  setWorkspaceView("knowledge"),
+);
+$("#areas-tab").addEventListener("click", () => setWorkspaceView("areas"));
 $("#choose-evidence-run").addEventListener("click", () => {
-  setWorkspaceView(false);
+  setWorkspaceView("history");
   $("#history-heading").scrollIntoView({ block: "start" });
 });
 $("#reload-knowledge").addEventListener("click", () => void loadKnowledge());
@@ -1447,6 +1487,9 @@ $("#evidence-form").addEventListener("submit", async (event) => {
     }
   }
 });
+
+if (locationUrl.searchParams.get("view") === "areas")
+  setWorkspaceView("areas", false);
 
 try {
   const result = await api("/api/targets");

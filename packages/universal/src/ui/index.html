@@ -34,7 +34,7 @@
       </p>
     </aside>
     <main>
-      <header class="workspace-header">
+      <header class="workspace-header" id="target-header">
         <div>
           <p class="eyebrow">WORKSPACE HISTORY</p>
           <h1 id="target-title">Recorded work</h1>
@@ -43,6 +43,14 @@
           </p>
         </div>
         <span class="pill">History view</span>
+      </header>
+      <header class="workspace-header" id="areas-header" hidden>
+        <div>
+          <h1>Areas</h1>
+          <p class="subtle">
+            Explore Daedlo’s code and prepare a review for an agent.
+          </p>
+        </div>
       </header>
       <p id="page-error" class="notice error" role="alert" hidden></p>
       <section class="live-panel" aria-labelledby="live-heading">
@@ -72,7 +80,170 @@
         <button id="knowledge-tab" type="button" aria-pressed="false">
           Evidence &amp; knowledge
         </button>
+        <button
+          id="areas-tab"
+          type="button"
+          aria-pressed="false"
+          aria-controls="areas-view"
+        >
+          Areas
+        </button>
       </nav>
+      <section id="areas-view" aria-label="Daedlo product areas" hidden>
+        <p id="areas-message" class="subtle" role="status"></p>
+        <button type="button" id="areas-retry" class="secondary compact" hidden>
+          Retry area map
+        </button>
+        <div id="areas-content" class="areas-layout panel" hidden>
+          <section class="area-map" aria-labelledby="area-map-title">
+            <h2 id="area-map-title">System map</h2>
+            <div
+              class="area-graph"
+              role="group"
+              aria-label="Choose an area. Session exchanges commands with Interface, decisions with Model, and actions and observations with Adapter. Workspace records run evidence."
+            >
+              <button
+                type="button"
+                class="area-node"
+                data-area="interface"
+                aria-label="Interface"
+              >
+                <strong>Interface</strong><small>Commands &amp; status</small>
+              </button>
+              <span class="area-edge interface-edge" aria-hidden="true"
+                >↕</span
+              >
+              <button
+                type="button"
+                class="area-node"
+                data-area="model"
+                aria-label="Model"
+              >
+                <strong>Model</strong><small>Rules &amp; decisions</small>
+              </button>
+              <span class="area-edge model-edge" aria-hidden="true">↔</span>
+              <button
+                type="button"
+                class="area-node"
+                data-area="session"
+                aria-label="Session"
+              >
+                <strong>Session</strong><small>Active run</small>
+              </button>
+              <span class="area-edge adapter-edge" aria-hidden="true">↔</span>
+              <button
+                type="button"
+                class="area-node"
+                data-area="adapter"
+                aria-label="Adapter"
+              >
+                <strong>Adapter</strong><small>Actions &amp; facts</small>
+              </button>
+              <span class="area-edge workspace-edge" aria-hidden="true">↓</span>
+              <button
+                type="button"
+                class="area-node"
+                data-area="workspace"
+                aria-label="Workspace"
+              >
+                <strong>Workspace</strong><small>Run history</small>
+              </button>
+            </div>
+            <p class="area-history-link">
+              <b>Workspace → Interface</b> Reopen a recorded run
+            </p>
+            <div class="area-delivery">
+              <button
+                type="button"
+                class="secondary compact"
+                data-area="delivery"
+              >
+                Delivery
+              </button>
+              <span>Packages and verifies all five areas.</span>
+            </div>
+          </section>
+          <section class="area-detail" aria-live="polite">
+            <div id="area-overview">
+              <p class="eyebrow">SELECTED AREA</p>
+              <h2 id="area-title"></h2>
+              <p id="area-description"></p>
+              <dl class="area-facts">
+                <dt>Connects to</dt>
+                <dd id="area-connections"></dd>
+                <dt>Start in</dt>
+                <dd id="area-source"></dd>
+              </dl>
+              <div class="area-task">
+                <div class="area-task-meta">
+                  <span id="area-task-owner"></span
+                  ><span class="pill" id="area-task-status"></span>
+                </div>
+                <h3 id="area-task-title"></h3>
+                <p id="area-task-note"></p>
+                <button type="button" id="area-prepare">
+                  Prepare agent handoff
+                </button>
+              </div>
+            </div>
+            <div id="area-handoff" hidden>
+              <button type="button" id="area-back" class="secondary compact">
+                Back to Interface
+              </button>
+              <p class="eyebrow">AGENT HANDOFF · LOCAL REVIEW</p>
+              <h2 id="area-brief-title"></h2>
+              <p id="area-brief-summary"></p>
+              <dl class="area-facts">
+                <dt>Scope</dt>
+                <dd id="area-brief-scope"></dd>
+                <dt>Review target</dt>
+                <dd id="area-brief-target"></dd>
+              </dl>
+              <h3>Acceptance checks</h3>
+              <ul id="area-checks"></ul>
+              <details class="area-file-list">
+                <summary>Source &amp; checks</summary>
+                <div id="area-task-sources"></div>
+              </details>
+              <details id="area-brief-preview">
+                <summary>Full agent brief</summary>
+                <textarea
+                  id="area-brief-text"
+                  rows="8"
+                  readonly
+                  aria-label="Agent brief"
+                ></textarea>
+              </details>
+              <button type="button" id="area-copy">Copy agent brief</button>
+              <span id="area-copy-status" role="status" class="subtle"></span>
+            </div>
+          </section>
+        </div>
+        <section
+          id="area-source-panel"
+          class="panel"
+          aria-labelledby="area-source-title"
+          hidden
+        >
+          <header>
+            <h2 id="area-source-title"></h2>
+            <button
+              type="button"
+              id="area-close-source"
+              class="secondary compact"
+            >
+              Close source
+            </button>
+          </header>
+          <p id="area-source-status" class="subtle" role="status"></p>
+          <pre
+            id="area-source-content"
+            tabindex="0"
+            aria-label="Source contents"
+            hidden
+          ></pre>
+        </section>
+      </section>
       <div id="history-view" class="history-grid">
         <section class="panel history-panel" aria-labelledby="history-heading">
           <header class="panel-header">

@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import test from "node:test";
+import { createUniversalServer } from "../packages/universal/src/server.mjs";
+
+async function fixture(t, create = createUniversalServer) {
+  const unexpected = () =>
+    assert.fail("Areas must be independent of workspace operations");
+  const server = await create({
+    catalog: {
+      listTargets: unexpected,
+      listRuns: unexpected,
+      getRun: unexpected,
+      indexTarget: unexpected,
+    },
+    launch: unexpected,
+  });
+  t.after(() => server.close());
+  const { origin, hash } = new URL(server.url);
+  const headers = { Authorization: "Bearer " + hash.slice(7) };
+  return {
+    origin,
+    get: (path, options) => fetch(origin + path, { headers, ...options }),
+  };
+}
+
+test("Areas exposes only its named sources through the authenticated read-only API", async (t) => {
+  const { origin, get } = await fixture(t);
+  assert.equal((await fetch(origin + "/api/areas")).status, 401);
+  const response = await get("/api/areas");
+  assert.equal(response.status, 200);
+  const { areas, task } = await response.json();
+  assert.deepEqual(areas.map((a) => a.name).sort(), [
+    "Adapter",
+    "Delivery",
+    "Interface",
+    "Model",
+    "Session",
+    "Workspace",
+  ]);
+  for (const source of [...areas.map((area) => area.source), ...task.sources]) {
+    assert.equal(source.available, true, source.path);
+    assert.equal((await fetch(origin + source.url)).status, 401);
+    const body = await (await get(source.url)).json();
+    assert.equal(body.path, source.path);
+    assert.equal(
+      body.content,
+      await readFile(new URL("../" + source.path, import.meta.url), "utf8"),
+    );
+  }
+  assert.equal((await get("/api/areas/source/unlisted")).status, 404);
+  assert.equal((await get("/api/areas?path=extra")).status, 400);
+  assert.equal((await get("/api/areas", { method: "POST" })).status, 404);
+  assert.equal((await get("/?view=areas")).status, 200);
+  assert.equal((await get("/?view=unknown")).status, 400);
+  assert.doesNotMatch(task.brief, /#token=|\/Users\/|\/private\/tmp\//);
+});
+
+test("installed Universal distinguishes available package code from checkout-only files", async (t) => {
+  const temporary = await mkdtemp(join(tmpdir(), "universal-areas-package-"));
+  t.after(() => rm(temporary, { recursive: true, force: true }));
+  const src = join(temporary, "node_modules", "@daedlo", "universal", "src");
+  await cp(new URL("../packages/universal/src/", import.meta.url), src, {
+    recursive: true,
+  });
+  const installed = await import(pathToFileURL(join(src, "server.mjs")).href);
+  const { get } = await fixture(t, installed.createUniversalServer);
+  const response = await get("/api/areas");
+  assert.equal(response.status, 200);
+  const { areas, task } = await response.json();
+  const workspace = areas.find((a) => a.id === "workspace");
+  assert.equal(workspace.source.available, true);
+  assert.equal((await get(workspace.source.url)).status, 200);
+  const model = areas.find((a) => a.id === "model");
+  assert.equal(model.source.available, false);
+  assert.equal(model.source.url, null);
+  assert.ok(task.brief.includes("source checkout containing " + task.head));
+});
