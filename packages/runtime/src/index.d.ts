@@ -56,6 +56,46 @@ export interface ExecutionContext {
   select(locator: Locator, value: string): Promise<void>;
   press(locator: Locator, key: string): Promise<void>;
   getSpeed(): "slow" | "normal" | "fast";
+  /**
+   * Record the run's first failed check. Returns false once a check is already
+   * recorded or the run has finished. It does not stop the handler; throw after
+   * recording to fail the step. Invalid details are omitted, never reported.
+   */
+  recordFailure(failure: FailedCheck): boolean;
+}
+export type WriteDisposition = "not_dispatched" | "dispatched" | "unknown";
+/** Reviewed public value: null, boolean, finite number or 1-120 characters without markup, URLs or control characters. */
+export type FailedCheckValue = string | number | boolean | null;
+export interface FailedCheck {
+  /** Stable public check ID, 1-64 ASCII letters/digits or . _ : - */
+  check: string;
+  /** Static public label, 1-120 characters. */
+  label?: string;
+  expected?: FailedCheckValue;
+  observed?: FailedCheckValue;
+  /** Match count only; never a selector or DOM. */
+  locator?: { matches: number };
+  /** Safe method, reviewed route label and response status; never a URL, headers or body. */
+  request?: {
+    method: "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS";
+    route?: string;
+    status?: number;
+  };
+  /** Integration-authored business-write dispatch disposition. */
+  write: WriteDisposition;
+  /** Business writes dispatched by this step, 0..16. */
+  writes?: number;
+}
+export interface FirstFailure extends Omit<FailedCheck, "check"> {
+  runId: string;
+  /** Zero-based recipe step; 0 for a direct command. */
+  step: number;
+  command: string;
+  /** Whether this step had dispatched a guarded effect when the check was recorded. */
+  phase: "before_effect" | "after_effect";
+  /** null when the supplied identifier was invalid; all details are then omitted. */
+  check: string | null;
+  detailsOmitted?: true;
 }
 export type EffectStatus = "saved" | "uncertain" | "rejected" | "not_attempted";
 export interface OperationEffect {
@@ -167,6 +207,8 @@ export interface Result {
     label: string;
   };
   effect: EffectReport;
+  /** First integration-recorded failed check, retained independently of events. */
+  firstFailure?: FirstFailure;
   presentation?: PresentationProgress;
   error_code?: string;
   error?: string;
