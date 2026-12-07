@@ -1,0 +1,47 @@
+# Local images only. Build the bounded context before starting this service.
+services:
+  ownership:
+    image: ${DAEDLO_UNIVERSAL_IMAGE:?set the exact locally built image}
+    pull_policy: never
+    init: true
+    healthcheck:
+      test: [CMD, node, -e, "require('node:fs').accessSync('/tmp/ownership-ready')"]
+      interval: 1s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - ownership:/ownership
+    tmpfs:
+      - /tmp:mode=1777
+    user: "1000:1000"
+    entrypoint: ["node", "/opt/daedlo/container/universal/ownership.mjs"]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: "no"
+  universal:
+    image: ${DAEDLO_UNIVERSAL_IMAGE:?set the exact locally built image}
+    pull_policy: never
+    user: "1000:1000"
+    pid: service:ownership
+    depends_on:
+      ownership:
+        condition: service_healthy
+    environment:
+      DAEDLO_WORKSPACE: /workspace/data
+      DAEDLO_PORT: "43110"
+      DAEDLO_PUBLIC_ORIGIN: http://127.0.0.1:${DAEDLO_UNIVERSAL_PORT:-43110}
+    ports:
+      - "127.0.0.1:${DAEDLO_UNIVERSAL_PORT:-43110}:43110"
+    volumes:
+      - workspace:/workspace
+      - ownership:/ownership:ro
+    shm_size: 1gb
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 30s
+    restart: "no"
+volumes:
+  workspace:
+  ownership:

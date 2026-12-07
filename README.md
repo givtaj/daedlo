@@ -20,6 +20,13 @@ The [verification record](docs/verification.md) owns current publication status,
 measured acceptance and limits; [alpha delivery](docs/alpha-release.md) owns the
 product scope. Use the exact verified release kit and its installation instructions.
 
+**Historical R6 container source.** This review branch preserves the Linux container
+recipe, ownership service and synthetic acceptance fixtures from R6 revision
+`1d1a87646003b7e03b01a16693317a1e166ee21b`. Its build-context preparer requires
+the earlier `buildUniversalArchive` interface, which the public alpha.7 packer
+does not export. A fresh-host build requires a port and separate container
+acceptance. [Recipe](container/universal/Dockerfile) · [Context preparer](scripts/release/universal-container.mjs) · [Fixtures](tests/fixtures/r6)
+
 Alpha.12 brings shared native status polling, phase timings for slow reads, and
 private setup diagnostics for the runtime permissions and selected Chromium.
 Its managed starter shows how to measure draft and write safety independently
