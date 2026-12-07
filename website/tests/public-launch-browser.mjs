@@ -217,13 +217,19 @@ export async function checkPublicLaunchBrowser({
       const inspect = hero.getByRole("link", {
         name: /inspect the recorded run/i,
       });
-      const entry = hero.locator('a[href="/guide.html#first-flow"]');
+      const sample = hero.getByRole("link", { name: /run a sample save/i });
+      const entry = hero.locator('a[href="/install.html#agent"]');
+      assert.equal(
+        await sample.getAttribute("href"),
+        "/docs#sample-save",
+        `${label}: the first hero action must be the runnable sample.`,
+      );
       assert.equal(
         await entry.isVisible(),
         true,
         `${label}: the hero needs a visible route for visitors trying Daedlo on their own app.`,
       );
-      for (const link of [inspect, entry]) {
+      for (const link of [sample, inspect, entry]) {
         const box = await link.boundingBox();
         assert.ok(
           box &&
@@ -231,18 +237,33 @@ export async function checkPublicLaunchBrowser({
             box.x + box.width <= viewport.width &&
             box.y >= 0 &&
             box.y + box.height <= viewport.height,
-          `${label}: both hero actions must fit in the first screen.`,
+          `${label}: every hero action must fit in the first screen.`,
         );
       }
-      await inspect.focus();
-      await page.keyboard.press("Tab");
-      assert.equal(
-        await entry.evaluate((link) => document.activeElement === link),
-        true,
-        `${label}: the first-flow link must follow the recording action in keyboard order.`,
-      );
+      await sample.focus();
+      for (const [next, name] of [
+        [inspect, "recording"],
+        [entry, "own-app"],
+      ]) {
+        await page.keyboard.press("Tab");
+        assert.equal(
+          await next.evaluate((link) => document.activeElement === link),
+          true,
+          `${label}: the ${name} link must follow the sample in keyboard order.`,
+        );
+      }
+      await sample.focus();
       await page.keyboard.press("Enter");
-      await page.waitForURL(origin + guide + "#first-flow");
+      await page.waitForURL(origin + "/docs#sample-save");
+      assert.equal(await page.locator("#sample-save:target").isVisible(), true);
+      await layout("sample walkthrough");
+      await screenshot("hero-sample", false);
+      await open("/");
+      await entry.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForURL(origin + "/install.html#agent");
+      assert.equal(await page.locator("#agent:target").isVisible(), true);
+      await open(guide + "#first-flow");
       assert.equal(await page.locator("#first-flow:target").isVisible(), true);
       await layout("first-flow guide");
       await screenshot("first-flow", false);

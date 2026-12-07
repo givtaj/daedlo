@@ -165,11 +165,10 @@ export async function checkOnboardingBrowser({
       for (const term of [
         "Swagger",
         "standalone",
-        "managed",
+        "Apple silicon",
         "Node.js",
         "npm",
         "Cargo",
-        "Python 3",
         "Chromium",
       ]) {
         assert.ok(
@@ -178,6 +177,32 @@ export async function checkOnboardingBrowser({
         );
       }
     }
+    const start = await context();
+    await open(start.page, "/install.html");
+    const sample = start.page.locator("#sample");
+    const sampleLink = sample.locator('a[href="/docs#sample-save"]');
+    assert.equal(
+      await sampleLink.isVisible(),
+      true,
+      "Get started must offer the sample save before the Codex route.",
+    );
+    const sampleBox = await sampleLink.boundingBox();
+    assert.ok(
+      sampleBox && sampleBox.y + sampleBox.height <= 900,
+      "The sample save must be visible on the first screen of get started.",
+    );
+    assert.ok(
+      sampleBox.y <
+        (await start.page.locator("#onboarding-prompt").boundingBox()).y,
+      "The sample save must come before the Codex prompt.",
+    );
+    await noOverflow(start.page, "desktop get started");
+    await screenshot(start.page, "desktop-get-started.png");
+    await start.owned.close();
+    receipt.checks.push({
+      name: "desktop get started shows the sample save before the Codex prompt",
+      status: "PASS",
+    });
     const desktop = await context();
     await open(desktop.page);
     await inspectCopyGuidance(desktop.page);
@@ -418,17 +443,53 @@ export async function checkOnboardingBrowser({
         status: "PASS",
       });
     }
+    const managedPrompt = desktop.page.locator("#managed-prompt");
+    assert.equal(await managedPrompt.count(), 1);
+    assert.equal(await managedPrompt.getAttribute("tabindex"), "0");
+    const managedPayload = await managedPrompt.evaluate((element) =>
+      element.textContent.trim(),
+    );
+    assert.match(managedPayload, /docs\/ninja-update\.md/);
+    assert.ok(
+      managedPayload.includes("https://daedlo.com/updates/preview.json"),
+      "The rendered managed prompt must name the signed feed.",
+    );
+    assert.doesNotMatch(managedPayload, /{{|}}/);
+    const before = await desktop.page.evaluate(
+      () => window.__onboardingCopies.length,
+    );
+    await desktop.page
+      .getByRole("button", { name: "Copy managed-update prompt", exact: true })
+      .click();
+    await desktop.page.waitForFunction(
+      (expected) =>
+        document.querySelector("#managed-copy-status")?.textContent.trim() ===
+        expected,
+      success,
+    );
+    assert.deepEqual(
+      await desktop.page.evaluate(
+        (start) => window.__onboardingCopies.slice(start),
+        before,
+      ),
+      [managedPayload],
+      "The managed-update button must copy exactly the managed prompt.",
+    );
+    receipt.checks.push({
+      name: "desktop managed-update prompt copies its own complete payload",
+      status: "PASS",
+    });
     const entry = desktop.page.locator('a[href="/install.html#agent"]');
     assert.ok(
       (await entry.count()) >= 1,
-      "Updates must point to the canonical onboarding prompt.",
+      "Updates must point first-time visitors to the first-run prompt.",
     );
     assert.equal(
       await desktop.page
         .locator("blockquote, #onboarding-prompt, #copy-onboarding-prompt")
         .count(),
       0,
-      "Updates must not maintain a competing prompt.",
+      "Updates must not repeat the first-run prompt.",
     );
     await entry.first().click();
     assert.equal(new URL(desktop.page.url()).pathname, "/install.html");

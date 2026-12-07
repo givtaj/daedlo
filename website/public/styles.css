@@ -1753,7 +1753,8 @@ h1 {
   color: var(--blue);
   margin-top: 12px;
 }
-#onboarding-prompt {
+#onboarding-prompt,
+#managed-prompt {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   overflow-y: auto;
@@ -1766,7 +1767,8 @@ h1 {
   color: #343e5c;
   margin: 10px 0 18px;
 }
-#onboarding-prompt:focus-visible {
+#onboarding-prompt:focus-visible,
+#managed-prompt:focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: 3px;
 }
@@ -1813,7 +1815,8 @@ h1 {
   .onboarding-details {
     padding: 16px;
   }
-  #onboarding-prompt {
+  #onboarding-prompt,
+  #managed-prompt {
     max-height: 280px;
     padding: 14px;
   }

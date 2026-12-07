@@ -28,17 +28,23 @@ every framework. No WASM conversion or application rewrite is required.
 
 ## Give an agent the onboarding job
 
-The public entrypoint is [Get started](https://daedlo.com/install#agent): open the
-application repository in Codex and copy its one complete prompt. It includes the
-frozen kit URL/digests, installation, first-flow acceptance and Ninja-Update
-registration. The update page links back to the same prompt. The source/template
-owns this website handoff; the published alpha.3 kit remains immutable.
+The public entrypoint is [Get started](https://daedlo.com/install#agent). It offers
+the [sample save](https://daedlo.com/docs#sample-save) first, then a first-run
+prompt for the application repository open in Codex. That prompt includes the
+frozen kit URL and archive digest, installation, one existing flow and one
+negative case through the plain runtime CLI. It deliberately leaves out native
+setup, Ninja-Update registration, the signed feed and upgrade rehearsal. Those
+have their own later prompt on the
+[updates page](https://daedlo.com/updates#setup-title). The source/template owns
+this website handoff; the published alpha.3 kit remains immutable.
 
 For every scoped npm install, use both `--prefix` and `--workspaces=false` and
 verify ancestor manifests/locks remain unchanged, including when a bundled
-example omits the workspace flag. Design new QA integrations for the managed
-contract from the outset; review unsupported existing contracts without changing
-accepted behavior silently. A successful website copy is not customer acceptance.
+example omits the workspace flag. Start a new QA integration with the plain
+runtime CLI so the first flow needs no registration; add the managed contract
+when the team asks for upgrades and rollback. Review unsupported existing
+contracts without changing accepted behavior silently. A successful website copy
+is not customer acceptance.
 
 The portable [Daedlo skill](../skills/daedlo/SKILL.md) contains the
 workflow and its supporting references. Start with the verified portable tools

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="One Codex prompt to install Daedlo, connect your project, verify a first flow and keep its supported launch route. Assisted alpha for macOS arm64."
+      content="Run a sample save in three commands, then use one short Codex prompt to install Daedlo and verify a first flow in your own app. Assisted alpha for macOS arm64."
     />
     <meta name="theme-color" content="#f6f3eb" />
     <link rel="canonical" href="https://daedlo.com/install.html" />
@@ -28,32 +28,49 @@
         <a class="docs-link" href="/docs">Docs</a>
         <a href="https://github.com/givtaj/daedlo">GitHub</a>
         <a class="install-link" aria-current="page" href="/install.html"
-          >Start with Codex <span aria-hidden="true">↗</span></a
+          >Get started <span aria-hidden="true">↗</span></a
         >
       </nav>
     </header>
     <main class="guide-main install-main wrap" id="main">
       <div class="reference-hero">
         <div>
-          <p class="kicker">Assisted alpha / {{VERSION}}</p>
-          <h1>One prompt. <i class="editorial">Your first verified flow.</i></h1>
+          <p class="kicker">Get started / {{VERSION}}</p>
+          <h1>Start with a sample. <i class="editorial">Then your own flow.</i></h1>
         </div>
         <div class="reference-summary">
           <p class="guide-intro">
-            Assisted alpha for macOS arm64 with Codex. Your agent installs Daedlo,
-            connects your project, verifies one real flow and leaves its launch
-            commands.
-            Linux and Windows onboarding are unverified.
+            Run the sample save first. Then connect one flow in your own app.
+            That second step is an assisted alpha for macOS arm64 with Codex
+            and is verified on Apple silicon Macs only. Linux and Windows
+            onboarding are unverified.
           </p>
         </div>
       </div>
+      <section class="onboarding-card" id="sample" aria-labelledby="sample-title">
+        <div class="prompt-heading">
+          <div>
+            <span class="section-number">START HERE / NO CODEX NEEDED</span>
+            <h2 id="sample-title">Run a sample save</h2>
+            <p class="prompt-intro">
+              Three commands run a disposable note editor on macOS or Linux,
+              with no Codex, account or Docker. You watch one save succeed and
+              one get refused, then read both reports. Have Node.js 22 or 24
+              with npm and rustup.
+            </p>
+          </div>
+          <a class="button primary" href="/docs#sample-save"
+            >Run a sample save <span aria-hidden="true">→</span></a
+          >
+        </div>
+      </section>
       <p class="guide-demo-link">
-        Using Docker Compose?
+        Ready for your own app? The steps below use Codex. Using Docker Compose?
         <a href="/compose.html"
           >Build Daedlo images locally for your existing stack →</a
         >
       </p>
-      <ol class="onboarding-steps" aria-label="Get started in three steps">
+      <ol class="onboarding-steps" aria-label="Connect your own app in three steps">
         <li>
           <span class="section-number">01 / OPEN YOUR PROJECT</span>
           <p>
@@ -82,14 +99,14 @@
             <dl class="onboarding-routes">
               <div>
                 <dt>A flow in your app</dt>
-                <dd>Codex connects your browser actions and checks what the app kept. You get a managed viewer you can reopen and update.</dd>
+                <dd>Codex connects your browser actions and checks what the app kept. You get a command to run the flow again.</dd>
               </div>
               <div>
                 <dt>An API operation in Swagger UI</dt>
                 <dd>Codex prepares a profile of allowed operations and a standalone command to run it again. Writes need explicit permission.</dd>
               </div>
             </dl>
-            <p class="prompt-intro">For managed setup on macOS arm64, have Node.js 22+ with npm, Rust and Cargo 1.96+, and Python 3. Playwright fetches its matching Chromium separately.</p>
+            <p class="prompt-intro">On an Apple silicon Mac, have Node.js 22+ with npm, and Rust and Cargo 1.96+. Playwright fetches its matching Chromium separately.</p>
           </div>
           <button
             class="button primary"
@@ -115,27 +132,25 @@
         <pre
           id="onboarding-prompt"
           tabindex="0"
-          aria-label="Complete Codex onboarding prompt"
+          aria-label="Complete Codex first-run prompt"
         >
-Set up Daedlo end to end for the application repository open in this Codex chat: install the verified release, connect one existing flow, verify it, and configure its supported launch and update route. Do the integration work and leave a working handoff.
+Set up Daedlo for the application repository open in this Codex chat and verify one existing flow. Keep this first run small: install the verified release, connect one flow, check one negative case, and leave the command to run it again.
 
-1. Inspect this repository's instructions, accepted models, flows and existing tooling. Preserve unrelated dirty work, dependencies, services, live browser sessions and application data. Reuse agreed behavior; inspect the actual UI before describing it. Ask only for unresolved intended behavior, test-environment access or permission for effects. Use disposable test data; onboarding does not authorize new application features or production writes. Already onboarded? Verify and reuse the accepted integration instead of replacing it.
+1. Inspect this repository's instructions, accepted models, flows and tooling. Preserve unrelated dirty work, dependencies, services, live browser sessions and application data. Use disposable test data; this setup does not authorize new application features or production writes. Ask only about unresolved intended behavior, test-environment access or permission for effects. Already onboarded? Verify and reuse the accepted integration instead of replacing it.
 
-2. Use a durable fresh directory outside the application and any npm workspace. Download https://daedlo.com/downloads/{{VERSION}}/daedlo-{{VERSION}}.zip over HTTPS. Verify its SHA-256 is {{ZIP_SHA256}} before extraction or execution; stop on mismatch. Read the extracted START_HERE.md and AGENT_START.md. Verify the tools archive against {{TOOLS_SHA256}}, install it using the exact START_HERE.md block, and verify the bundle against {{MANIFEST_SHA256}}. For every scoped npm install use both --prefix and --workspaces=false, and verify ancestor manifests and locks remain unchanged. Preflight the documented Node, Rust, Python and matching Playwright/Chromium requirements; preserve working toolchains. For an existing managed installation, safely stop the old owner using its original tools and configuration before starting the new tools. Preserve the same configuration, registration, store, publisher trust and signed checkpoint, plus the old tools, browser cache, accepted installations and reports. A runtime update does not replace the tools. If the old owner cannot safely stop, preserve it and follow the installed recovery guide; the new tools cannot retrofit an older running child.
+2. Use a durable fresh directory outside the application and any npm workspace. Download https://daedlo.com/downloads/{{VERSION}}/daedlo-{{VERSION}}.zip over HTTPS. Verify its SHA-256 is {{ZIP_SHA256}} before extraction or execution; stop on mismatch. Run the exact install block in the extracted START_HERE.md, which verifies the tools archive and the bundle. For every scoped npm install use both --prefix and --workspaces=false.
 
-3. Read the installed tools' skills/{{SKILL_NAME}}/SKILL.md and its references, docs/agent-onboarding.md, docs/contracts.md, docs/managed-integration.md, docs/evidence-reporting.md, docs/native-setup.md, docs/managed-abandonment.md, docs/model-migration.md and docs/ninja-update.md. Install the complete bundled skill for Codex without overwriting local customizations; explicitly read it if discovery is unavailable. For Swagger UI/API driving, read integrations/swagger/README.md and use its shipped standalone model, session helper and project. The frozen alpha.11 Swagger guide names alpha.10 files. Use the verified bundle/manifest.json entries artifacts.runtime.file and artifacts.engine.file and the matching extracted crate directory for those commands. Set runtimeRoot to the exact matching installed runtime; set the real docs/schema URLs, explicit allowOperations and separate allowWrites. Keep credentials out of the profile and shared reports. Verify the supported OpenAPI subset and fail closed on unavailable capabilities. For standalone Swagger, skip steps 5 and 6 and retain the accepted kit, profile and rebuilt model for deliberate replacement. Swagger native managed onboarding and updates are unsupported. For other application flows, build a separate QA integration through the public Rust model and JavaScript adapter interfaces. Rust owns states, guards, outcomes and recipes; do not duplicate the transition graph in JavaScript. Use examples/managed-starter as the native integration reference and return the exact session created through the injected runtime to the viewer and launcher. Put application policy and persistence proof in the adapter; do not replace or proxy the managed session. Review unsupported existing contracts instead of silently rewriting accepted behavior.
+3. Read AGENT_START.md, then the installed tools' skills/{{SKILL_NAME}}/SKILL.md and its references/onboarding.md. Build a separate QA integration for the plain runtime CLI, using examples/starter as the reference. The Rust model owns states, guards and outcomes; the JavaScript adapter observes, acts and collects evidence. For a Swagger UI request, use integrations/swagger/README.md and its standalone project instead: set runtimeRoot, explicit allowOperations and separate allowWrites, and keep credentials out of the profile. Skip native setup, managed registration, the update feed and Ninja-Update in this run, even where the installed files recommend them. They are a separate later step.
 
-4. Verify one agreed existing flow in a visible local viewer using a separate controlled browser. Inspect the UI and distinguish execution from the application outcome. For a save, independently read back persisted data for the exact operation and verify reload; await that proof in adapter.evidence() or adapter.effectStatus() before finalizing the run. Keep later proof in a separate record tied to runId without rewriting the original report. Test a relevant negative case, including independent no-write evidence where applicable. In-memory retention is 16 completed reports and at most 200 events per report; inspect truncation. Native startup archives each finalized run immediately; archive failure must block further actions and restart until retry-evidence succeeds without replaying an action. For an existing custom runner, follow the explicit immediate-capture pattern in docs/evidence-reporting.md. Close only owned resources, relaunch and repeat. Keep credentials, customer data and private traces out of shared records.
+4. Start the installed daedlo CLI with --project and --report, and open the printed URL of its visible local viewer. Run one agreed existing flow. For a save, independently read back the persisted record for that exact operation and check it again after reload; await that proof in adapter.evidence() or adapter.effectStatus() before finalizing the run. Then run one relevant negative case and check independently that nothing was written.
 
-5. For a managed application integration, reuse an existing registration and store; only register a new accepted integration when none exists, following docs/ninja-update.md. Inventory the exact model, states, flows, adapter, transitive source, configuration, dependency locks, instructions and custom skills. Keep tools, the managed store, authored project and application data separate. Add a reviewed createManagedLaunch entrypoint using the injected runtime and engine, real draftState evidence, and acceptance/health hooks that actually verify this flow with disposable data. These hooks are trusted code, not an OS sandbox: exclude production endpoints and credentials. Active/paused runs and unsaved or unknown drafts must block restart; startup only connects and observes, never replays flows.
-
-6. For that managed integration, pin publisher daedlo and key daedlo-release-2026-10 from the verified tools' docs/update-trust/production.json and bundled public PEM. Configure https://daedlo.com/updates/preview.json on channel preview; never replace the key from an unverified feed or bypass signature, expiry or compatibility checks. Prepare and validate the current release as the initial managed installation, then verify managed startup and the local update screen. Keep its private loopback token local. Rehearse upgrade, rejected-candidate preservation and rollback only when compatible published versions and a verified previous installation exist; otherwise record those drills as NOT RUN with the missing prerequisite. Revert selects the previous verified installation; it does not undo business writes or promise browser login/draft preservation. Keep the accepted browser cache and previous installation available.
-
-7. Leave project-specific launch and update commands, pinned versions, model/application identities, acceptance evidence, cleanup results and reusable project instructions. Report installation, first-flow acceptance, Ninja-Update registration and upgrade/rollback rehearsal separately as PASS, FAIL, BLOCKED or NOT RUN. Do not call this project ready based only on a download, example fixture or a receipt without actual checks.</pre
+5. Close only owned resources, relaunch and repeat the flow. Leave the launch command, fixture steps and saved report. Report installation, the flow and the negative case separately as PASS, FAIL, BLOCKED or NOT RUN, and say how many setup attempts the first run took. Do not call this project ready from a download or an example fixture alone.</pre
         >
         <p class="install-note">
-          Already have Daedlo? The same prompt reuses your accepted integration
-          and completes the missing setup.
+          This first run uses the plain <code>daedlo</code> CLI and skips
+          managed setup. Need upgrades and rollback later?
+          <a href="/updates.html#setup-title">Add managed updates</a> with a
+          separate prompt.
         </p>
       </section>
       <section class="guide-block" id="run" aria-labelledby="run-title">
@@ -152,9 +167,10 @@ Set up Daedlo end to end for the application repository open in this Codex chat:
         <p><a href="/docs#first-example">Read a worked result</a> or
           <a href="/docs#troubleshooting">troubleshoot your run</a>. For a source checkout,
           <a href="https://github.com/givtaj/daedlo/blob/main/docs/agent-onboarding.md#worked-first-flow-handoff">rerun the handoff example on GitHub</a>.</p>
-        <p>Codex records installation, first-flow acceptance, managed registration,
-          and upgrade or rollback rehearsal separately. Check the status of each
-          before using it. <a href="/updates.html">Managed updates and rollback →</a></p>
+        <p>Codex reports installation, the flow and the negative case separately,
+          with the number of setup attempts. Check the status of each before
+          relying on it. Managed registration, upgrades and rollback are a later
+          step. <a href="/updates.html">Managed updates and rollback →</a></p>
         <p class="install-note">
           The default controlled browser is headless Chromium streamed into the
           visible local viewer. Authored checks run without an AI agent or model
@@ -165,8 +181,8 @@ Set up Daedlo end to end for the application repository open in this Codex chat:
         <summary>Manual download and installation</summary>
         <p class="install-note">
           These instructions install the same kit as the Codex prompt. For a
-          managed browser flow, Codex builds the application-specific Rust model
-          and JavaScript adapter that connect it to your app.
+          browser flow, Codex builds the application-specific Rust model and
+          JavaScript adapter that connect it to your app.
         </p>
         <section class="download-card" aria-labelledby="download-title">
           <div class="download-card-heading">
@@ -320,49 +336,6 @@ NODE
           </dl>
         </section>
       </details>
-      <section class="guide-block" aria-labelledby="managed-recovery-title">
-        <h2 id="managed-recovery-title">
-          Recovery and model changes need the new tools
-        </h2>
-        <p>
-          Already using Daedlo? A runtime update keeps your existing tools.
-          Follow the
-          <a href="/updates.html#alpha12-tools-title">alpha.12 tools upgrade</a>
-          before using these commands. Keep the same configuration and managed
-          store, and safely stop the old owner before starting the new tools.
-        </p>
-        <p>
-          If ordinary guarded Stop cannot observe the model, use
-          <code>abandon-review</code> before an explicit <code>abandon</code>.
-          The reachable, idle owner must independently prove current draft
-          safety and absence of pending requests or unresolved effects. Unknown
-          safety, active work and a pre-existing user pause block cleanup.
-          Attached resources remain intact; only owned resources are closed.
-        </p>
-        <p>
-          The original uncertain report stays uncertain. Later independent
-          verification belongs in a separate linked record; cleanup never
-          replays an application command. New tools cannot retrofit an older
-          running child. Read the packaged
-          <code>docs/managed-abandonment.md</code> or the
-          <a
-            href="https://github.com/givtaj/daedlo/blob/v{{VERSION}}/docs/managed-abandonment.md"
-            >reviewed abandonment guide</a
-          >
-          before confirming cleanup.
-        </p>
-        <p>
-          For intentional model changes, review both complete descriptors before
-          activation. The
-          <a
-            href="https://github.com/givtaj/daedlo/blob/v{{VERSION}}/docs/model-migration.md"
-            >model migration guide</a
-          >
-          also ships as <code>docs/model-migration.md</code>. It preserves the
-          same store, history and rollback installation, requires normal safe
-          restart checks, and never overwrites current authored files on Revert.
-        </p>
-      </section>
       <section class="guide-block" aria-labelledby="development-restarts-title">
         <h2 id="development-restarts-title">
           Keep context while your app restarts
@@ -519,27 +492,14 @@ NODE
         </section>
       </details>
       <section class="guide-block" aria-labelledby="license-title">
-        <h2 id="license-title">
-          Public component licences, with their history intact.
-        </h2>
+        <h2 id="license-title">Your app stays yours.</h2>
         <p>
-          From 0.1.4-alpha.4, Daedlo’s public core uses Apache-2.0. Required
-          legacy MIT and third-party licence notices remain included. This
-          change does not revoke permissions already granted for earlier
-          releases.
-        </p>
-        <p>
-          The published 0.1.4-alpha.3 kit remains MIT AND Apache-2.0: Daedlo
-          additions use MIT; Roots-derived portions retain Apache-2.0. Its
-          downloads and included licence texts and notices are unchanged.
-        </p>
-        <p>
-          Your application, models, flows, adapters and data are separate from
-          Daedlo’s public-core licence. Integrating Daedlo does not transfer
-          ownership or require you to publish them. Third-party code you include
-          keeps its own terms. Alpha.4 uses Daedlo package and skill names.
-          Earlier downloads retain their original browser-driver names; follow
-          the instructions bundled with the version you install.
+          Daedlo’s public core uses Apache-2.0. Your application, models, flows,
+          adapters and data stay yours; integrating Daedlo does not require you
+          to publish them.
+          <a href="/updates.html#license-title"
+            >Licence history and earlier releases →</a
+          >
         </p>
         <div class="guide-callout">
           <p>

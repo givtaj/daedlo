@@ -32,13 +32,15 @@ test("copied onboarding prompt routes Swagger to the shipped standalone integrat
     html.match(/id="onboarding-prompt"[\s\S]*?>([\s\S]*?)<\/pre/)[1],
   );
   assert.match(prompt, /integrations\/swagger\/README\.md/);
+  assert.match(prompt, /standalone/i);
   assert.match(prompt, /runtimeRoot/);
   assert.match(prompt, /allowOperations/);
   assert.match(prompt, /allowWrites/);
-  assert.match(prompt, /standalone Swagger[^.]*skip steps 5 and 6/i);
-  assert.match(prompt, /5\. For a managed application integration/);
-  assert.match(prompt, /6\. For that managed integration/);
-  assert.match(prompt, /Swagger[^.]*native managed[^.]*unsupported/i);
+  const updates = await read("templates/updates.html");
+  const managed = flat(
+    updates.match(/id="managed-prompt"[\s\S]*?>([\s\S]*?)<\/pre/)[1],
+  );
+  assert.match(managed, /Swagger[^.]*native managed[^.]*unsupported/i);
 });
 
 test("installation copy separates API transport evidence from persistence and full OpenAPI conformance", async () => {
@@ -77,13 +79,10 @@ test("alpha7 migration guidance names the changed QA dependency closure", async 
   assert.match(html, /normal application dependencies[^.]*unchanged/i);
 });
 
-test("the public install prompt and guide correct the frozen alpha.11 Swagger filenames", async () => {
-  const install = await read("templates/install.html");
-  const prompt = install.match(
-    /id="onboarding-prompt"[\s\S]*?>([\s\S]*?)<\/pre/,
-  )[1];
+test("the integration guide corrects the frozen alpha.11 Swagger filenames", async () => {
+  // The alpha.12 Swagger guide reads these names from the verified manifest,
+  // so the first-run prompt no longer repeats the alpha.11 correction.
   for (const [location, text] of [
-    ["copied prompt", prompt],
     ["integration guide", await read("public/guide.html")],
   ]) {
     assert.ok(

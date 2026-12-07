@@ -28,7 +28,7 @@
         <a class="docs-link" href="/docs">Docs</a>
         <a href="https://github.com/givtaj/daedlo">GitHub</a>
         <a class="install-link" href="/install.html"
-          >Start with Codex <span aria-hidden="true">↗</span></a
+          >Get started <span aria-hidden="true">↗</span></a
         >
       </nav>
     </header>
@@ -54,12 +54,16 @@
         <h2 id="first-flow-title">Choose a starting point</h2>
         <ul class="guide-routes">
           <li>
+            <a href="/docs#sample-save">Run a sample save</a>
+            <p>Start here. Three commands run a disposable note editor on macOS or Linux, with no Codex or account. You see one save succeed and one get refused.</p>
+          </li>
+          <li>
             <a href="#read-a-result">Inspect a recorded save</a>
             <p>Follow a Roots Journal entry from a keyboard save to the row that survived reload. You can read the evidence without installing Daedlo.</p>
           </li>
           <li>
             <a href="/install.html#agent">Connect your browser flow</a>
-            <p>On macOS arm64, open your project in Codex. Use the setup prompt to run one existing flow in the local viewer and check its outcome.</p>
+            <p>On macOS arm64, open your project in Codex. Use the first-run prompt to run one existing flow in the local viewer and check its outcome.</p>
           </li>
           <li>
             <a href="#swagger">Check a Swagger response</a>
@@ -87,7 +91,7 @@
       </section>
       <section class="guide-block">
         <h2>2. Connect your application</h2>
-        <p>For a managed browser flow, Codex connects two parts in your project.</p>
+        <p>For a browser flow, Codex connects two parts in your project.</p>
         <ul>
           <li>
             <strong>A Rust state model</strong> describes observed facts,
@@ -101,7 +105,7 @@
         <p>
           Daedlo supplies the runtime and local viewer. Your integration supplies
           the fixture and the check that establishes success. The
-          <a href="https://github.com/givtaj/daedlo/blob/main/examples/managed-starter/README.md#run-acceptance">managed starter’s acceptance run</a>
+          <a href="https://github.com/givtaj/daedlo/blob/main/examples/starter/README.md#use-the-copied-starter-with-an-exact-installed-release">starter’s acceptance run</a>
           shows how to exercise that contract with disposable data.
         </p>
         <p>
@@ -233,10 +237,10 @@
       <div class="guide-download">
         <div>
           <p class="eyebrow">Ready for your first flow?</p>
-          <p>The complete kit includes the agent handoff and setup guide.</p>
+          <p>Start with the sample save, then connect your own app with one short prompt.</p>
         </div>
         <a class="button primary" href="/install.html"
-          >Start with Codex <span aria-hidden="true">→</span></a
+          >Get started <span aria-hidden="true">→</span></a
         >
       </div>
       <a class="back-link" href="/index.html">← Back to Daedlo</a>

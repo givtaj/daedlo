@@ -85,6 +85,11 @@ test("every current page carries the homepage navigation and local theme", async
       ["/index.html", "/demo.html", "/docs", repository, "/install.html"],
       name + " must expose the same masthead destinations as the homepage",
     );
+    assert.equal(
+      links(header).at(-1).label,
+      "Get started ↗",
+      name + " must not send every visitor straight to the Codex route",
+    );
     assert.ok(
       html.includes('href="/site.css"'),
       name + " must load the shared local stylesheet",
@@ -422,4 +427,36 @@ test("homepage roadmap separates unreleased development from planned teaching", 
   assert.ok(teaching, "The existing teaching plan must remain discoverable.");
   assert.match(text(teaching), /planned/i);
   assert.match(text(teaching), /not included|not yet implemented/i);
+});
+
+test("the homepage leads with the sample save and says what Roots is", async () => {
+  const home = await read("public/index.html");
+  const hero = [
+    ...home.matchAll(/<section\b([^>]*)>([\s\S]*?)<\/section\s*>/gi),
+  ].find((match) => /\bhero\b/.test(match[1]))?.[2];
+  assert.ok(hero, "The homepage needs its hero section.");
+  assert.match(
+    text(hero),
+    /In Roots, our own app,/,
+    "Name what Roots is where the first proof mentions it.",
+  );
+  const actions = links(
+    hero.match(/<div class="actions">([\s\S]*?)<\/div>/)?.[1] ?? "",
+  );
+  assert.deepEqual(
+    actions.map(({ href }) => href),
+    ["/docs#sample-save", "#record", "/install.html#agent"],
+    "The sample save is the first action; the recording and own-app route follow.",
+  );
+  assert.match(actions[0].label, /^Run a sample save/);
+  const next = section(home, "preview");
+  assert.ok(next, "The homepage needs its try-it section.");
+  assert.ok(
+    next.indexOf('href="/docs#sample-save"') >= 0 &&
+      next.indexOf('href="/docs#sample-save"') <
+        next.indexOf('href="/install.html#agent"'),
+    "Offer the sample before the Codex route.",
+  );
+  assert.match(text(next), /no Codex/i);
+  assert.match(text(next), /three commands/i);
 });

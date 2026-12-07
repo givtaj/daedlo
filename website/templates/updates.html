@@ -28,7 +28,7 @@
         <a class="docs-link" href="/docs">Docs</a>
         <a href="https://github.com/givtaj/daedlo">GitHub</a>
         <a class="install-link" href="/install.html"
-          >Start with Codex <span aria-hidden="true">↗</span></a
+          >Get started <span aria-hidden="true">↗</span></a
         >
       </nav>
     </header>
@@ -246,22 +246,72 @@
       <section class="guide-block" aria-labelledby="setup-title">
         <h2 id="setup-title">1. Set up managed updates once</h2>
         <p>
-          Use the
-          <a href="/install.html#agent">single Codex onboarding prompt</a> to
-          install Daedlo, connect your first flow and register Ninja-Update
-          together. It also reuses an existing accepted integration. You do not
-          need a second setup prompt.
+          Managed updates are a later step. First verify one flow with the
+          <a href="/install.html#agent">first-run prompt</a>; it runs through
+          the plain <code>daedlo</code> CLI and needs no registration. Add
+          managed updates when your team wants to install a new version, test
+          it separately and keep a way back.
         </p>
         <p>
-          The agent verifies the {{VERSION}} tools in a separate directory,
-          reads
-          <code>docs/ninja-update.md</code>, and supplies your real paths, model
-          identity and managed launcher. Acceptance checks use disposable data.
-          The registration records dependency locks and custom skills alongside
-          the model, states, flows, adapter and configuration. The old tools
-          cannot upgrade the manager itself.
+          Open the same application repository in Codex and paste the prompt
+          below. Besides the first-run tools you also need Python 3. The agent
+          reads <code>docs/ninja-update.md</code> in the verified {{VERSION}}
+          tools and supplies your real paths, model identity and managed
+          launcher. Acceptance checks use disposable data. The registration
+          records dependency locks and custom skills alongside the model,
+          states, flows, adapter and configuration. The old tools cannot upgrade
+          the manager itself.
         </p>
-        <p>
+      </section>
+      <section class="onboarding-card" id="managed-setup" aria-labelledby="managed-setup-title">
+        <div class="prompt-heading">
+          <div>
+            <h2 id="managed-setup-title">Add managed updates to a verified flow</h2>
+            <p class="prompt-intro">Assisted alpha for macOS arm64 with Codex. Standalone Swagger profiles stay standalone.</p>
+          </div>
+          <button
+            class="button primary"
+            id="copy-managed-prompt"
+            type="button"
+            hidden
+          >
+            Copy managed-update prompt
+          </button>
+        </div>
+        <p
+          id="managed-copy-status"
+          class="copy-status"
+          role="status"
+          aria-live="polite"
+        ></p>
+        <noscript
+          ><p>
+            Select the prompt below and copy it manually. JavaScript is only
+            needed for the copy button.
+          </p></noscript
+        >
+        <pre
+          id="managed-prompt"
+          tabindex="0"
+          aria-label="Complete Codex managed-update prompt"
+        >
+Add managed updates to the Daedlo integration in the application repository open in this Codex chat. Keep the accepted first flow working; this step adds registration, the signed update feed and a way back.
+
+1. Start from the accepted integration and its verified Daedlo {{VERSION}} kit. If no first flow has been verified yet, stop and use the first-run prompt at https://daedlo.com/install first. Preserve unrelated dirty work, dependencies, services, live browser sessions and application data. Use disposable test data. Swagger native managed onboarding and updates are unsupported; keep a standalone Swagger profile standalone.
+
+2. Read the installed tools' docs/native-setup.md, docs/ninja-update.md, docs/managed-integration.md, docs/evidence-reporting.md, docs/managed-abandonment.md and docs/model-migration.md. Preflight the documented Node, Rust, Python and matching Playwright/Chromium requirements; preserve working toolchains. For every scoped npm install use both --prefix and --workspaces=false. Use examples/managed-starter as the native integration reference and return the exact session created through the injected runtime to the viewer and launcher. Put application policy and persistence proof in the adapter; do not replace or proxy the managed session.
+
+3. Reuse an existing registration and store; only register a new accepted integration when none exists, following docs/ninja-update.md. Inventory the exact model, states, flows, adapter, transitive source, configuration, dependency locks, instructions and custom skills. Keep tools, the managed store, authored project and application data separate. Add a reviewed createManagedLaunch entrypoint using the injected runtime and engine, real draftState evidence, and acceptance/health hooks that actually verify this flow with disposable data. These hooks are trusted code, not an OS sandbox: exclude production endpoints and credentials. Active/paused runs and unsaved or unknown drafts must block restart; startup only connects and observes, never replays flows.
+
+4. Pin publisher daedlo and key {{KEY_ID}} from the verified tools' docs/update-trust/production.json and bundled public PEM. Configure {{FEED_URL}} on channel preview; never replace the key from an unverified feed or bypass signature, expiry or compatibility checks. Prepare and validate the current release as the initial managed installation, then verify managed startup and the local update screen. Keep its private loopback token local.
+
+5. In-memory retention is 16 completed reports and at most 200 events per report; inspect truncation. Native startup archives each finalized run immediately; archive failure must block further actions and restart until retry-evidence succeeds without replaying an action. Keep later proof in a separate record tied to runId without rewriting the original report.
+
+6. For an existing managed installation, safely stop the old owner using its original tools and configuration before starting the new tools. Preserve the same configuration, registration, store, publisher trust and signed checkpoint, plus the old tools, browser cache, accepted installations and reports. A runtime update does not replace the tools. If the old owner cannot safely stop, preserve it and follow the installed recovery guide; the new tools cannot retrofit an older running child.
+
+7. Rehearse upgrade, rejected-candidate preservation and rollback only when compatible published versions and a verified previous installation exist; otherwise record those drills as NOT RUN with the missing prerequisite. Revert selects the previous verified installation; it does not undo business writes or promise browser login/draft preservation. Leave project-specific launch and update commands and pinned versions. Report Ninja-Update registration and upgrade/rollback rehearsal separately as PASS, FAIL, BLOCKED or NOT RUN.</pre
+        >
+        <p class="install-note">
           A signed download alone does not establish that your application
           behaves correctly. Unsupported contracts or source changes need
           review. The sections below are the trust and operating reference for
@@ -460,6 +510,30 @@ printf '%s  %s\n' '{{KEY_SHA256}}' '{{KEY_ID}}.pem' | shasum -a 256 -c -</code><
           limits.
         </p>
       </section>
+      <section class="guide-block" aria-labelledby="license-title">
+        <h2 id="license-title">
+          Public component licences, with their history intact.
+        </h2>
+        <p>
+          From 0.1.4-alpha.4, Daedlo’s public core uses Apache-2.0. Required
+          legacy MIT and third-party licence notices remain included. This
+          change does not revoke permissions already granted for earlier
+          releases.
+        </p>
+        <p>
+          The published 0.1.4-alpha.3 kit remains MIT AND Apache-2.0: Daedlo
+          additions use MIT; Roots-derived portions retain Apache-2.0. Its
+          downloads and included licence texts and notices are unchanged.
+        </p>
+        <p>
+          Your application, models, flows, adapters and data are separate from
+          Daedlo’s public-core licence. Integrating Daedlo does not transfer
+          ownership or require you to publish them. Third-party code you include
+          keeps its own terms. Alpha.4 uses Daedlo package and skill names.
+          Earlier downloads retain their original browser-driver names; follow
+          the instructions bundled with the version you install.
+        </p>
+      </section>
     </main>
     <footer class="site-footer-links wrap">
       <p>Daedlo · Make “it works” something you can show.</p>
@@ -497,5 +571,6 @@ printf '%s  %s\n' '{{KEY_SHA256}}' '{{KEY_ID}}.pem' | shasum -a 256 -c -</code><
         </ul>
       </nav>
     </footer>
+    <script src="/onboarding.js" defer></script>
   </body>
 </html>

@@ -144,6 +144,11 @@
   border-bottom: 1px solid var(--ink);
   text-decoration: none;
 }
+.docs-layout + .universal-entry {
+  margin-top: clamp(36px, 5vw, 64px);
+  border-top: 1px solid var(--ink);
+  border-bottom: 0;
+}
 .universal-entry strong {
   text-decoration: underline;
   text-underline-offset: 0.2em;

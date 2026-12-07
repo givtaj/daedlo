@@ -189,11 +189,18 @@
   border: 1px solid var(--ink);
   border-top-width: 3px;
 }
-#onboarding-prompt {
+#onboarding-prompt,
+#managed-prompt {
   border-radius: 0;
   border-color: var(--line);
   background: #eeece4;
   color: var(--ink);
+}
+.guide-block + .onboarding-card {
+  margin-top: 28px;
+}
+.reference-hero + .onboarding-card {
+  margin-top: clamp(28px, 3.4vw, 44px);
 }
 .onboarding-card .prompt-heading {
   align-items: end;

@@ -33,6 +33,7 @@ test("the public docs give readers on-site paths to an example, setup and troubl
     "/demo-evidence.json",
     "/install.html#agent",
     "/compose.html#prerequisites",
+    "/updates.html#managed-recovery-title",
   ]) {
     assert.ok(
       main.includes(`href="${target}"`),
@@ -72,8 +73,39 @@ test("a visitor can run the disposable save before connecting an application", a
   assert.match(sample, /rejected\.json/);
   assert.match(sample, /not_attempted/);
   assert.match(sample, /no viewer URL/i);
-  assert.ok(html.indexOf('id="first-example"') < html.indexOf('id="sample-save"'));
-  assert.ok(html.indexOf('id="sample-save"') < html.indexOf('id="setup"'));
+});
+
+test("the sample save is the first thing a docs reader meets, with requirements CI actually covers", async () => {
+  const html = await docs();
+  const contents =
+    html.match(/<nav class="docs-contents"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
+  assert.deepEqual(
+    [...contents.matchAll(/href="#([^"]+)"/g)].map((match) => match[1]),
+    ["sample-save", "first-example", "setup", "troubleshooting"],
+    "The on-page contents must start with the runnable sample.",
+  );
+  const order = ["sample-save", "first-example", "setup", "troubleshooting"].map(
+    (id) => html.indexOf(`<section id="${id}"`),
+  );
+  assert.ok(order.every((position) => position >= 0));
+  assert.deepEqual(
+    order,
+    [...order].sort((left, right) => left - right),
+    "The sample must come before the recorded result and assisted setup.",
+  );
+  assert.ok(
+    html.indexOf('class="universal-entry"') > html.indexOf('id="troubleshooting"'),
+    "The separate Universal prerelease belongs below the first-run material.",
+  );
+  const sample = html.match(/<section id="sample-save"[^>]*>([\s\S]*?)<\/section>/)[1];
+  assert.match(sample, /Node\.js 22 or 24/);
+  assert.doesNotMatch(
+    sample,
+    /24\.22\.2|22\.23\.4|11\.21\.2/,
+    "Do not turn testers away with exact patch pins that CI does not need.",
+  );
+  assert.match(sample, /without Codex/i);
+  assert.match(sample, /macOS or Linux/);
 });
 
 test("the docs lead into the released Universal recording and history workflow", async () => {

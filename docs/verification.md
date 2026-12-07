@@ -1,5 +1,60 @@
 # Verification record
 
+## Sample save as the front door and a shorter first-run prompt · December 7, 2026
+
+Before this change, the **Start with Codex** link in every masthead led to a
+924-word prompt that also set up registration, the signed update feed and
+upgrade rehearsal. The docs page opened with the Universal prerelease and a
+recorded result. The sample came after both and asked for exact Node 24.22.2
+and npm 11.21.2. Against that source, 16 of the 112 revised website checks
+failed, including “A first-run prompt should stay under 400 words; this one has
+924.” The three new [first-run guidance checks](../tests/release-first-run-guidance.test.mjs)
+failed against `c37fec2`: the README showed no sample commands, the onboarding
+guide started new integrations on the managed contract and no tester guide
+existed.
+
+The staged homepage, docs page and Get started page now lead with the sample
+save. The first-run prompt has 379 words and one archive digest. It installs
+the verified kit and checks one flow and one negative case through the plain
+`daedlo` CLI. It tells Codex to skip native setup, managed registration and the
+update feed. Managed setup has its own later prompt on the updates page, which
+also keeps the upgrade, recovery and licence history. The README, docs index
+and onboarding guide follow the same order. The new [tester guide](tester-guide.md)
+asks for the time each step took and every request for help.
+
+On macOS arm64 with Node 22.20.0, npm 10.9.3 and Rust 1.96.0, the three sample
+commands completed in an export of the pinned sample source
+`6fb9fecea563058298417d3f0c16754b5376e57d`. That source's own sample check
+passed 2 of 2. Toolchains and download caches already existed. Hosted CI runs
+the sample on Linux with Node 22.23.4 and 24.22.2. These results support the
+relaxed “Node.js 22 or 24” requirement. An Intel Mac and Windows remain
+untested.
+
+The digest rendered into the first-run prompt matched the staged alpha.12
+archive, and the install block from that kit's `START_HERE.md` completed. Every
+file named by either prompt exists in the installed tools, and the alpha.12 CLI
+accepts `--project` and `--report`.
+
+The staged site passed 112 website tests and the 13-page link and archive
+check. Chromium copied both prompts with their rendered values and selected the
+text when clipboard access was denied. The sample stayed above the Codex prompt
+on the first screen of Get started. The three hero actions were followed by
+keyboard at 1365 × 900 and 390 × 844, and layout fit 1440, 390 and 320 px.
+Desktop and phone screenshots of the homepage, Get started, docs, guide and
+updates pages were inspected.
+
+`npm run check` and all 343 runtime tests passed. Of 882 release tests, 881
+passed and one was skipped. An earlier run without the workspace build failed
+three native browser tests on a missing `target/debug/notebook-engine`; they
+passed after `cargo build --workspace --locked`, which CI also runs first. A
+one-off check resolved all 66 local links and anchors in the five edited
+Markdown files.
+
+Neither prompt has been run by Codex against an application, and no outside
+tester session has taken place. Both remain NOT RUN. The site still installs
+alpha.12. These are local source and staged-site results. Production rollout
+requires separate approval.
+
 ## Opening a named repository from GitHub’s repository list · December 7, 2026
 
 **Passed in the Daedlo panel in desktop Chrome on macOS.** From GitHub’s

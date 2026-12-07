@@ -1,8 +1,13 @@
-const prompt = document.getElementById("onboarding-prompt");
-const button = document.getElementById("copy-onboarding-prompt");
-const status = document.getElementById("copy-status");
+const prompts = [
+  ["onboarding-prompt", "copy-onboarding-prompt", "copy-status"],
+  ["managed-prompt", "copy-managed-prompt", "managed-copy-status"],
+];
 
-if (prompt && button && status) {
+for (const [promptId, buttonId, statusId] of prompts) {
+  const prompt = document.getElementById(promptId);
+  const button = document.getElementById(buttonId);
+  const status = document.getElementById(statusId);
+  if (!prompt || !button || !status) continue;
   button.hidden = false;
   button.addEventListener("click", async () => {
     button.disabled = true;
