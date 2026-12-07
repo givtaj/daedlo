@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 import { createDriverSession, createViewer } from "../src/index.mjs";
 
@@ -125,16 +125,75 @@ test(
       assert.equal(await writes(), 1);
       const firstReport = driver.report({ runId: first.runId });
       await ui.waitForFunction(
-        (id) => document.querySelector("#run-id").textContent.includes(id),
+        (id) =>
+          document.querySelector("#result-identity").textContent.includes(id),
         first.runId,
       );
       receipt.setup = "PASS";
+      const downloadLink = ui.getByRole("link", {
+        name: "Download HTML report",
+      });
+      assert.equal(
+        await downloadLink.count(),
+        1,
+        "The finished run must offer its own HTML report",
+      );
+      const openReport = ui.getByRole("link", { name: "Open run report" });
+      assert.equal(
+        await openReport.count(),
+        1,
+        "The completed result must open directly in the browser",
+      );
+      const [opened] = await Promise.all([
+        ui.waitForEvent("popup"),
+        openReport.click(),
+      ]);
+      await opened.waitForLoadState();
+      assert.ok(
+        (await opened.locator("body").innerText()).includes(first.runId),
+      );
+      assert.equal(await opened.locator("script").count(), 0);
+      await opened.close();
+      const [download] = await Promise.all([
+        ui.waitForEvent("download"),
+        downloadLink.click(),
+      ]);
+      const offlinePath = join(output, "finished.html");
+      assert.equal(
+        download.suggestedFilename(),
+        "daedlo-" + first.runId + ".html",
+      );
+      await download.saveAs(offlinePath);
+      assert.equal(
+        (
+          await ui.request.get(
+            new URL("/reports/" + first.runId + ".html", viewer.url).href,
+            { headers: { "sec-fetch-site": "cross-site" } },
+          )
+        ).status(),
+        403,
+      );
+      const frozen = await monitor.newPage();
+      await frozen.goto(pathToFileURL(offlinePath).href);
+      assert.ok(
+        (await frozen.locator("body").innerText()).includes(first.runId),
+      );
+      assert.equal(await frozen.locator("script").count(), 0);
+      await frozen.close();
 
       running = driver.execute("save", {}, (await driver.snapshot()).revision);
       await beginEntered.promise;
       const active = await driver.snapshot();
       const secondId = active.runId;
       assert.notEqual(secondId, first.runId);
+      assert.equal(
+        (
+          await ui.request.get(
+            new URL("/reports/" + secondId + ".html", viewer.url).href,
+          )
+        ).status(),
+        404,
+      );
       assert.deepEqual(active.lastResult, first);
       await ui.waitForFunction(
         (id) => document.querySelector("#run-id").textContent.includes(id),
@@ -175,6 +234,10 @@ test(
         "Previous run result",
       );
       const firstIdentity = await ui.locator("#result-identity").innerText();
+      assert.equal(
+        await downloadLink.getAttribute("href"),
+        "/reports/" + first.runId + ".html",
+      );
       assert.ok(firstIdentity.includes(first.runId));
       assert.ok(firstIdentity.includes(first.finishedAt));
       assert.equal(await ui.locator("#outcome-label").innerText(), "Saved");
@@ -301,6 +364,7 @@ test(
         "A matching result stays pending until owned transient finalization finishes",
       );
       assert.equal(await writes(), 2);
+      assert.equal(await downloadLink.count(), 0);
 
       endRelease.resolve();
       const second = await running;

@@ -2,6 +2,7 @@
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { chromeTabOrigin } from "../chrome-tab-origin.mjs";
+import { renderRunReport } from "./run-report.mjs";
 import { viewerAddress } from "./address.mjs";
 import { randomUUID } from "node:crypto";
 import { finished } from "node:stream/promises";
@@ -501,6 +502,7 @@ export async function createViewer({
       driver.connected === true;
     return {
       frontend,
+      hasRunReports: typeof session.report === "function",
       lifecycle: lifecycle(),
       ...(onDisconnect ? { canDisconnect: true } : {}),
       ...(closed ? { terminal: closeNotice() } : {}),
@@ -600,7 +602,33 @@ export async function createViewer({
       }
       try {
         const path = new URL(req.url, url).pathname;
-        if (req.method === "GET" && assets.has(path)) {
+        const download = /^\/reports\/([\w-]{1,128})\.html$/.exec(path);
+        if (req.method === "GET" && download) {
+          if (
+            (req.headers.origin && req.headers.origin !== expectedOrigin) ||
+            req.headers["sec-fetch-site"] === "cross-site"
+          )
+            return json(res, 403, {
+              ok: false,
+              error: "Same-origin requests are required",
+            });
+          if (!checkOrigin()) return browserDisconnected(res);
+          const runId = download[1];
+          const report = session.report?.({ runId });
+          if (report?.runId !== runId)
+            return json(res, 404, {
+              ok: false,
+              error: "Completed run report unavailable",
+            });
+          const html = renderRunReport(report);
+          res.writeHead(200, {
+            "Content-Type": "text/html; charset=utf-8",
+            "Content-Disposition": `inline; filename="daedlo-${runId}.html"`,
+            "Content-Security-Policy":
+              "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+          });
+          res.end(html);
+        } else if (req.method === "GET" && assets.has(path)) {
           const asset = assets.get(path);
           res.writeHead(200, { "Content-Type": asset.type });
           res.end(asset.body);

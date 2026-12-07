@@ -2,12 +2,13 @@
 // Browser Driver adaptation of the Roots driver: generalized model, execution and viewer interfaces; later lifecycle and reporting changes. See THIRD_PARTY_NOTICES.md and licenses/Apache-2.0.txt at the package root.
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import {
   attachOpenChrome,
   chromeEndpointFromAddress,
   matchesChromeOrigin,
 } from "./open-chrome.mjs";
+import { renderRunReport } from "./viewer/run-report.mjs";
 import { viewerAddress } from "./viewer/address.mjs";
 import {
   createDriverSession,
@@ -18,6 +19,9 @@ import {
 const usage = `daedlo --project PATH [--port NUMBER] [--headed] [--use-my-open-chrome] [--report PATH]
        [--chrome-address 127.0.0.1:PORT]
        [--host 127.0.0.1|0.0.0.0 --public-origin http://127.0.0.1:PUBLISHED_PORT]
+
+daedlo report-html RUN.json > RUN.html
+Render a frozen per-run receipt as an offline HTML page.
 
 Start a trusted project's local Daedlo integration.
 The project module exports createProject({resources}) and returns:
@@ -117,7 +121,20 @@ async function launchOwnedPage(
   return { page, context };
 }
 async function main() {
-  const opt = options(process.argv.slice(2));
+  const args = process.argv.slice(2);
+  if (args[0] === "report-html") {
+    if (args.length !== 2) throw Error("Usage: daedlo report-html RUN.json");
+    const source = await readFile(args[1], "utf8");
+    let report;
+    try {
+      report = JSON.parse(source);
+    } catch {
+      throw Error("Expected a JSON run receipt.");
+    }
+    process.stdout.write(renderRunReport(report));
+    return;
+  }
+  const opt = options(args);
   if (opt.help) {
     console.log(usage);
     return;

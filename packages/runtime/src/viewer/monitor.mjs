@@ -120,6 +120,7 @@ function renderResults(driver) {
   const active = Boolean(driver.busy);
   const sameRun = Boolean(driver.runId && result?.runId === driver.runId);
   const finalization = currentFinalization(driver);
+  $("report-links").hidden = true;
   $("active-result").hidden = !active;
   $("active-result").dataset.runId = driver.runId || "";
   $("active-run-identity").textContent = driver.runId
@@ -170,6 +171,18 @@ function renderResults(driver) {
         ? `Finished ${text(result.finishedAt)}`
         : "Completion time unavailable",
     ].join(" · ");
+    if (
+      latest?.hasRunReports &&
+      result.finishedAt &&
+      typeof result.runId === "string" &&
+      /^[\w-]{1,128}$/.test(result.runId)
+    ) {
+      const href = "/reports/" + result.runId + ".html";
+      $("open-report").href = href;
+      $("download-report").href = href;
+      $("download-report").download = "daedlo-" + result.runId + ".html";
+      $("report-links").hidden = false;
+    }
     displayResult(result);
   } else {
     delete $("last-result").dataset.attribution;
@@ -1026,6 +1039,7 @@ function renderConnection() {
 
 function staleObservation() {
   statusFresh = false;
+  $("report-links").hidden = true;
   if (latest) latest = { ...latest, connected: false };
   const driver = latest?.driver || {};
   renderPresentation(driver, false);

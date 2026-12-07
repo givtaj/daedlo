@@ -74,6 +74,16 @@ At most 200 events are retained; `eventRange` gives the first/last sequence and
 `retainedFirst`/`truncated` so partial history is explicit. These in-memory reports
 contain public summaries, not raw facts, command parameters or persistence proof.
 
+After a run finishes, choose **Open run report** in its result card to inspect
+the outcome, persistence, cleanup, verified commands and event timeline. Choose
+**Download HTML report** to keep an offline copy. A previous run's links stay
+bound to that run while its result is visible.
+
+To reopen an archived per-run receipt after shutdown, run
+`daedlo report-html saved.json > saved.html` in your private evidence directory.
+The command accepts a frozen `session.report({runId})` receipt. The CLI's
+`--report` shutdown file contains a session summary with different scope.
+
 `endRun({runId,command,recipe})` is awaited after every active run, including
 rejection, stop and failure, before its report is captured. It cleans only owned
 transient resources such as injected routes; it must not replay application

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import {
   mkdir,
@@ -13,7 +13,7 @@ import { createServer } from "node:net";
 import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -51,7 +51,7 @@ test("SIGTERM to the CLI cancels the sample compiler during startup", async (t) 
     join(bin, "cargo"),
     `#!/usr/bin/env node
 import net from "node:net";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 if (process.argv[2] !== "rustc") {
   spawn(process.execPath, [process.argv[1], "rustc", ...process.argv.slice(2)], {stdio: "ignore"});
 } else {
@@ -294,6 +294,37 @@ test("npm sample:save leaves the verified result and guarded refusal inspectable
   assert.ok(
     code === 0 || code === 130 || signal === "SIGINT",
     [code, signal, stderr].join(" "),
+  );
+  const offlinePage = await browser.newPage();
+  const renderArchive = (path) =>
+    spawnSync(
+      process.execPath,
+      ["packages/runtime/src/cli.mjs", "report-html", path],
+      { cwd: root, encoding: "utf8" },
+    );
+  for (const [path, report] of [
+    [savedPath, saved],
+    [rejectedPath, rejected],
+  ]) {
+    const rendered = renderArchive(path);
+    assert.equal(
+      rendered.status,
+      0,
+      "CLI must render a frozen receipt after the viewer exits: " +
+        rendered.stderr,
+    );
+    assert.match(rendered.stdout, /<!doctype html>/i);
+    const html = join(output, basename(path, ".json") + ".html");
+    await writeFile(html, rendered.stdout, { mode: 0o600, flag: "wx" });
+    await offlinePage.goto(pathToFileURL(html).href);
+    assert.ok(
+      (await offlinePage.locator("body").innerText()).includes(report.runId),
+    );
+  }
+  assert.notEqual(
+    renderArchive(sessionReport).status,
+    0,
+    "Session snapshots cannot stand in for per-run evidence",
   );
   const finalReport = await parseFile(sessionReport);
   assert.equal(finalReport.lastResult.runId, rejected.runId);
