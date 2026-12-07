@@ -1,5 +1,90 @@
 # Verification record
 
+## D1 · Self-contained Universal image · 2026-12-03
+
+The local Linux ARM64 candidate ran the released Universal workspace
+`0.1.0-alpha.7` and recorder `0.1.0-alpha.6` from its own filesystem.
+The R6 base alone failed the package check with workspace alpha.6 and a
+missing recorder. The candidate matched all 111 workspace files and 28 recorder
+files against the two pinned release archives. Both installed CLIs ran with
+networking disabled and no mounts. The build reused the base's 16 layers and
+added two. Docker reported 1,902,112,740 bytes for the candidate and
+1,900,683,442 bytes for the base. The tested image ID was
+`sha256:7f8d44008fbcaa8c0d60322579d442188ff4ad71cba8998f366dbc60b5dcd9be`.
+[Build pins and replay instructions](../container/universal-local/README.md)
+
+Six idle start/stop cycles reused one Universal service instance. Each
+returned an empty run list and left the workspace's 18 files (193,277 payload
+bytes) identical. The disposable notebook counted zero POSTs and zero writes.
+One explicit `daedlo-universal run-reviewed` save produced run
+`aa2ac407-7780-417e-bb0e-288f399641f3`. After a service restart, the
+authenticated operator UI showed Completed, Success, Saved and Complete
+Journal for that run. Its indexed report matched the host export, and the
+original report bytes remained identical (SHA-256
+`cc1914f723b34fbf01cd55d834e1ae3edbca89aba9f2ab10084586aa0cf3ac71`).
+One independent fixture snapshot, taken after the last service stop, found
+one POST, one write, one matching alpha note and an empty beta notebook.
+
+The service ran as UID 1000 with a one-CPU, 768 MiB limit. One settled idle
+sample measured 23.23 MiB and 0.00% CPU for Universal, 16.84 MiB for its
+ownership coordinator and 20.95 MiB for the fixture. The workspace occupied
+284 KiB throughout the idle runs and 320 KiB after the save and after reopen.
+The service writable layer held at 8 KiB. All eight service stops exited zero.
+Teardown removed the project's containers, processes, two volumes and network.
+Those counts were still zero 30 and 120 seconds later. The shared Docker VM
+disk occupied 2,748 KiB less than the lifecycle baseline immediately after
+teardown and 3,396 KiB less at both delayed samples.
+Other Docker work shared the host during the build, so the daemon-wide disk
+change includes unrelated activity.
+
+The local build requires the cached R6 base and a classic-builder-capable
+daemon. Independent delivery on a clean host and the intended deployment CPU
+architecture remain open. The separate Fargate acceptance gate uses a disposable
+Swagger flow, independent effect readback, preserved reports and clean exit.
+
+## D1 · Daedlo Universal local Docker · 2026-12-03
+
+Two start–run–stop cycles passed on Linux ARM64 under Docker Desktop 29.9.3
+on an ARM64 Mac. The deployed bytes were the published Universal workspace
+0.1.0-alpha.7 and recorder 0.1.0-alpha.6 from the alpha.7 release. Both archives
+were checksum-verified and mounted read-only over existing R6 image inputs.
+The runtime image ID was `sha256:9edaf604f0cb4f2e2286d6f9d9183754f47f214909e71acc79a24f1ce6af7780`.
+The conformance fixture image ID was `sha256:702b378647dc8d6783fcf24942551d22652c2dc9d51d1f16bd141262b993a0ba`.
+The R6 Compose recipe came from `1d1a87646003b7e03b01a16693317a1e166ee21b`.
+The proof reused the images, Node 24.22.2, Playwright 1.65.0, Chromium and
+the prebuilt Linux notebook model. Both service ports were loopback-only.
+
+Repeated Compose starts returned the same Universal container ID. The
+disposable fixture and ownership coordinator were its two support containers.
+The Universal service ran non-root with all capabilities dropped, one vCPU,
+768 MiB RAM and a 160-PID limit. Each support container had 0.25 vCPU and
+128 MiB RAM. Each explicit reviewed run performed one save. An exclusive
+per-cycle claim in the integration runner refused repeated submission before
+opening a writer. After each service stop, one independent fixture readback
+counted one then two rows, two distinct operation IDs and two POSTs in total.
+Universal indexed exactly one then two completed runs. Their history reports
+matched the host-exported canonical reports, and the first report survived
+restart byte-for-byte.
+
+The first reviewed run exited normally. The second received SIGTERM through
+the R6 entrypoint after the saved report was durable and before cleanup.
+Both exited zero. The normal Compose stop and the explicit service SIGTERM
+also exited zero. The fixture handled browser shutdown explicitly after a
+preliminary trial exposed a conflict with Playwright's own SIGTERM handler.
+
+After each run the serving container returned to one process, with zero
+browser or model processes. Project counts after teardown were zero for
+containers, processes, volumes and networks. Images (73) and build-cache
+entries (263) matched baseline. The service writable layer held at 48 KiB.
+The allocated workspace grew from 292 to 328 to 356 KiB with two runs and
+reports. In the clean replay the Docker Desktop sparse VM disk allocation
+was 536 KiB above its starting value immediately after teardown. About 113 seconds
+later it measured 4 KiB below baseline, with zero project resources retained.
+These VM-wide samples cover two cycles. Long-run disk behavior remains open.
+The proof covers local
+package mounts, normal exit and post-save SIGTERM on ARM64. A self-contained
+alpha.7 image and other platforms have separate acceptance.
+
 ## Universal alpha.7 npm shortcut — 2026-11-28
 
 Fresh macOS ARM64 installations of the alpha.7 workspace on Node 22.23.4 and

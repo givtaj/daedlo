@@ -1,0 +1,72 @@
+# The service and its ownership coordinator run the same immutable candidate.
+# Only the separate target uses the R6 notebook acceptance image.
+x-common: &common
+  pull_policy: never
+  read_only: true
+  user: '1000:1000'
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  restart: 'no'
+  logging:
+    driver: local
+    options: {max-size: 256k, max-file: '1', compress: 'false'}
+
+services:
+  ownership:
+    <<: *common
+    image: ${D1_IMAGE:?}
+    network_mode: none
+    init: true
+    cpus: 0.25
+    mem_limit: 128m
+    pids_limit: 64
+    entrypoint: [node, /opt/daedlo/container/universal/ownership.mjs]
+    tmpfs: ['/tmp:mode=1777']
+    volumes: ['ownership:/ownership']
+    healthcheck:
+      test: [CMD, node, -e, "require('node:fs').accessSync('/tmp/ownership-ready')"]
+      interval: 1s
+      timeout: 3s
+      retries: 15
+  universal:
+    <<: *common
+    image: ${D1_IMAGE:?}
+    pid: service:ownership
+    depends_on:
+      ownership: {condition: service_healthy}
+    cpus: 1.0
+    mem_limit: 768m
+    pids_limit: 160
+    shm_size: 128m
+    tmpfs: ['/tmp:rw,size=192m,mode=1777', '/home/node:rw,size=16m,uid=1000,gid=1000,mode=0700']
+    environment:
+      DAEDLO_WORKSPACE: /workspace/data
+      DAEDLO_PORT: '43110'
+      DAEDLO_PUBLIC_ORIGIN: http://127.0.0.1:${D1_PORT:?}
+    ports: ['127.0.0.1:${D1_PORT:?}:43110']
+    volumes:
+      - workspace:/workspace
+      - ownership:/ownership:ro
+      - type: bind
+        source: ${D1_INTEGRATION:?}
+        target: /integration
+        read_only: true
+        bind: {create_host_path: false}
+    stop_grace_period: 20s
+  fixture:
+    <<: *common
+    image: ${D1_FIXTURE_IMAGE:?}
+    init: true
+    cpus: 0.25
+    mem_limit: 128m
+    pids_limit: 64
+    entrypoint: [node, /opt/daedlo/acceptance/acceptance.mjs, fixture]
+    ports: ['127.0.0.1:${D1_FIXTURE_PORT:?}:4181']
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:4181/__acceptance/metrics').then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>process.exitCode=1)"]
+      interval: 1s
+      timeout: 3s
+      retries: 15
+volumes:
+  workspace:
+  ownership:
