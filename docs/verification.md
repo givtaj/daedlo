@@ -1,5 +1,24 @@
 # Verification record
 
+## Live attachment to an everyday Chrome on macOS · December 7, 2026
+
+**Passed through the standard CLI and live viewer.** Desktop Chrome
+158.0.8127.108 showed its server running at `127.0.0.1:9222`. Default
+channel discovery failed because macOS denied the read of
+`DevToolsActivePort`. The new `--chrome-address` regression first failed
+with an unknown option. With the address supplied, Daedlo connected through
+Chrome's native approval endpoint to the user's existing public portfolio tab.
+
+The viewer rendered a live image. Its read-only homepage check confirmed the
+page title, author heading, projects section and Daedlo link and returned
+`completed / success / not_attempted`. The viewer accepted **Disconnect**
+with HTTP 202 and the CLI exited with code 0. Its resource report recorded
+the debugging connection, viewer and session as closed, and the user's
+browser, context and tab as attached. A separate read-only macOS lookup
+confirmed that the portfolio URL was still open in Chrome after CLI exit.
+This public page required no login. Saved-password autofill, passkeys and
+external sign-in remain untested.
+
 ## Use my open Chrome · December 7, 2026
 
 **Local CLI and installed-package acceptance passed on macOS arm64.** The
@@ -16,8 +35,8 @@ The test ran with Playwright 1.65.0 using bundled Chromium and Google Chrome
 passed the Chrome test. Its tarball SHA-256 was
 `d50ff67cce40e285671aac4cc8662dfbe132006f9f61872ec35b7fdb7cb1b7aa`.
 The test mapped the Playwright `chrome` channel to a disposable profile's
-loopback endpoint. Chrome's native approval dialog, saved-password autofill,
-passkeys and an external identity provider remain untested. The signed-in
+loopback endpoint. That fixture did not exercise Chrome's native approval
+dialog, saved-password autofill, passkeys or an external identity provider. The signed-in
 fixture viewer and its Disconnect control were visually inspected.
 
 Before implementation the real-browser CLI check expected a readiness prompt

@@ -3,7 +3,11 @@
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { writeFile } from "node:fs/promises";
-import { attachOpenChrome, matchesChromeOrigin } from "./open-chrome.mjs";
+import {
+  attachOpenChrome,
+  chromeEndpointFromAddress,
+  matchesChromeOrigin,
+} from "./open-chrome.mjs";
 import { viewerAddress } from "./viewer/address.mjs";
 import {
   createDriverSession,
@@ -12,6 +16,7 @@ import {
 } from "./index.mjs";
 
 const usage = `daedlo --project PATH [--port NUMBER] [--headed] [--use-my-open-chrome] [--report PATH]
+       [--chrome-address 127.0.0.1:PORT]
        [--host 127.0.0.1|0.0.0.0 --public-origin http://127.0.0.1:PUBLISHED_PORT]
 
 Start a trusted project's local Daedlo integration.
@@ -23,6 +28,7 @@ The two creation routes are mutually exclusive. By default the CLI starts its ow
                        at chrome://inspect/#remote-debugging and allow the connection in Chrome.
                        Sign in and select the app tab at the terminal prompt.
                        Disconnect in the viewer or press Ctrl+C to leave Chrome and its tabs open.
+--chrome-address       With --use-my-open-chrome, use the loopback server address shown in Chrome's remote debugging settings.
 Existing attached resources are preserved. The CLI does not automatically dispatch commands.
 Trusted project factories may perform explicitly configured startup actions.
 The viewer binds to loopback by default. Container binding requires an explicit
@@ -50,6 +56,7 @@ function options(args) {
         "--port",
         "--report",
         "--host",
+        "--chrome-address",
         "--public-origin",
       ].includes(args[i])
     )
@@ -65,11 +72,15 @@ function options(args) {
       if (!["127.0.0.1", "0.0.0.0"].includes(value))
         throw Error("Host must be 127.0.0.1 or 0.0.0.0");
       result.host = value;
-    } else if (key === "public-origin") result.publicOrigin = value;
+    } else if (key === "chrome-address")
+      result.chromeEndpoint = chromeEndpointFromAddress(value);
+    else if (key === "public-origin") result.publicOrigin = value;
     else result[key] = resolve(value);
   }
   if (!result.project)
     throw Error("--project is required. Use --help for the project contract.");
+  if (result.chromeEndpoint && !result.useOpenChrome)
+    throw Error("--chrome-address requires --use-my-open-chrome.");
   if (result.useOpenChrome && result.host === "0.0.0.0")
     throw Error(
       "Use my open Chrome requires a loopback viewer. Use --host 127.0.0.1.",
@@ -178,6 +189,7 @@ async function main() {
     const { page, context, origin } = opt.useOpenChrome
       ? await attachOpenChrome({
           chromium,
+          endpoint: opt.chromeEndpoint,
           projectUrl: project.frontend?.targetOrigin ?? project.url,
           resources,
           signal: startupController.signal,

@@ -104,6 +104,16 @@ asks you to sign in, complete the usual password, SSO or passkey prompt there.
 Press Enter in the Daedlo terminal when ready, then choose **Allow** in Chrome.
 Chrome grants browser-wide debugging access, so use a trusted project and adapter.
 
+If Chrome shows **Server running at** but Daedlo cannot discover it, copy the
+address from that settings page. For example, if it shows `127.0.0.1:9222`, run:
+
+```sh
+daedlo --project ./project.mjs --use-my-open-chrome --chrome-address 127.0.0.1:9222
+```
+
+Chrome still asks you to approve the connection. This option also works when
+the operating system restricts access to Chrome's discovery file.
+
 Daedlo uses the open tab at the project's origin. If several tabs match, enter
 a tab number to bring it to the front, then type `use` to confirm. If none
 match, open the app and press Enter to check again. The viewer starts on the

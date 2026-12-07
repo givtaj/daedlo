@@ -344,6 +344,11 @@ navigate or reload the page. This mode binds its viewer to host loopback.
 A failed connection ends startup. `CHROMIUM` and
 `--headed` apply only when launching an owned browser.
 
+An operator can supply the loopback address displayed by Chrome using
+`--use-my-open-chrome --chrome-address 127.0.0.1:PORT`. This opens Chrome's
+native approval WebSocket at `/devtools/browser` without reading a profile
+file. The CLI makes one connection to the selected destination.
+
 The CLI owns the debugging connection, viewer, session and project-owned
 fixtures. It registers the user's browser, context and tab as attached.
 Leaving the approved origin or closing the tab initiates the same shutdown as

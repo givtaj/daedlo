@@ -1,6 +1,15 @@
 import { createInterface } from "node:readline";
 import { chromeTabOrigin } from "./chrome-tab-origin.mjs";
 
+export function chromeEndpointFromAddress(address) {
+  const match = /^(127\.0\.0\.1|\[::1\]):([1-9]\d{0,4})$/.exec(address);
+  if (!match || match[0] !== address || Number(match[2]) > 65535)
+    throw Error(
+      "Use the loopback address shown by Chrome, such as 127.0.0.1:9222.",
+    );
+  return `ws://${address}/devtools/browser`;
+}
+
 export function matchesChromeOrigin(page, origin) {
   return (
     typeof origin === "string" &&
@@ -56,6 +65,7 @@ async function selectTab(context, origin, ask, waitForEnter) {
 
 export async function attachOpenChrome({
   chromium,
+  endpoint = "chrome",
   projectUrl,
   resources,
   signal,
@@ -116,14 +126,17 @@ export async function attachOpenChrome({
     output.write("Choose Allow in Chrome when prompted.\n");
     waitingForPermission = true;
     try {
-      browser = await chromium.connectOverCDP("chrome", {
+      browser = await chromium.connectOverCDP(endpoint, {
         noDefaults: true,
         timeout: 60000,
       });
     } catch {
       signal.throwIfAborted();
       throw Error(
-        "Could not connect to open Chrome. Check chrome://inspect/#remote-debugging, then try again and choose Allow in Chrome.",
+        "Could not connect to open Chrome. Check chrome://inspect/#remote-debugging and choose Allow when prompted." +
+          (endpoint === "chrome"
+            ? " If Chrome shows a server address, retry with --chrome-address followed by that address."
+            : ""),
       );
     } finally {
       waitingForPermission = false;

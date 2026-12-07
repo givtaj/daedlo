@@ -58,10 +58,10 @@ test("open Chrome requests the user's browser and stops on denial without launch
   const env = { ...process.env, PLAYWRIGHT_MODULE: module };
   delete env.CHROMIUM;
   const cli = fileURLToPath(new URL("../src/cli.mjs", import.meta.url));
-  const run = (input) =>
+  const run = (input, ...extra) =>
     spawnSync(
       process.execPath,
-      [cli, "--project", project, "--use-my-open-chrome"],
+      [cli, "--project", project, "--use-my-open-chrome", ...extra],
       {
         env,
         input,
@@ -88,6 +88,59 @@ test("open Chrome requests the user's browser and stops on denial without launch
     /private diagnostic sentinel|fallback launch sentinel|Daedlo monitor:/,
   );
   assert.match(result.stderr, /chrome:\/\/inspect\/#remote-debugging/);
+  for (const address of ["127.0.0.1:9222", "[::1]:23456"]) {
+    const explicit = run("\n", "--chrome-address", address);
+    assert.ifError(explicit.error);
+    assert.equal(explicit.status, 1, explicit.stderr);
+    assert.equal(
+      explicit.stdout.trim(),
+      JSON.stringify({
+        channel: `ws://${address}/devtools/browser`,
+        options: { noDefaults: true, timeout: 60000 },
+      }),
+      explicit.stderr,
+    );
+    assert.doesNotMatch(explicit.stderr, /private diagnostic sentinel/);
+  }
+  assert.match(result.stderr, /--chrome-address/);
+});
+
+test("refuses other Chrome addresses and incompatible launch modes before loading the project", () => {
+  const cli = fileURLToPath(new URL("../src/cli.mjs", import.meta.url));
+  const invalid = [
+    "https://127.0.0.1:9222",
+    "localhost:9222",
+    "0.0.0.0:9222",
+    "127.0.0.1:9222/",
+    "user@127.0.0.1:9222",
+    "127.0.0.1:65536",
+    "127.0.0.1:0",
+    "[::]:9222",
+    "127.0.0.1:9222\n",
+  ];
+  for (const address of [...invalid, "127.0.0.1:9222"]) {
+    const attach = invalid.includes(address);
+    const result = spawnSync(
+      process.execPath,
+      [
+        cli,
+        "--project",
+        "unloaded-project.mjs",
+        ...(attach ? ["--use-my-open-chrome"] : []),
+        "--chrome-address",
+        address,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.ifError(result.error);
+    assert.equal(result.status, 1);
+    assert.match(
+      result.stderr,
+      attach
+        ? /loopback address/
+        : /--chrome-address requires --use-my-open-chrome/,
+    );
+  }
 });
 
 function tab(address) {
