@@ -75,3 +75,23 @@ test("a visitor can run the disposable save before connecting an application", a
   assert.ok(html.indexOf('id="first-example"') < html.indexOf('id="sample-save"'));
   assert.ok(html.indexOf('id="sample-save"') < html.indexOf('id="setup"'));
 });
+
+test("the docs lead into the released Universal recording and history workflow", async () => {
+  const index = await docs();
+  assert.ok(
+    index.includes('href="/docs/universal"'),
+    "A reader at /docs needs an on-site entry to the Universal guide.",
+  );
+  const guide = await readFile(resolve(site, "docs/universal.html"), "utf8");
+  assert.ok(guide.includes('rel="canonical" href="https://daedlo.com/docs/universal"'));
+  for (const id of ["install", "record", "history", "backup", "troubleshooting"]) {
+    assert.ok(guide.includes(`href="#${id}"`) && guide.includes(`id="${id}"`), id);
+  }
+  assert.match(guide, /shasum -a 256 -c/);
+  assert.match(guide, /daedlo-universal --help/);
+  assert.match(guide, /universal-live\/record\.mjs/);
+  assert.match(guide, /history --workspace/);
+  assert.match(guide, /verify-backup --backup/);
+  assert.match(guide, /Example note/);
+  assert.ok(guide.includes('href="/docs#sample-save"'));
+});
