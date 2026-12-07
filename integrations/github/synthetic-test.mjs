@@ -38,13 +38,16 @@ function html(head, body) {
   );
 }
 const browser = await chromium.launch();
-async function fixture(homeDocument, destination, exercise) {
+async function fixture(homeDocument, destination, exercise, options = {}) {
   const context = await browser.newContext({ serviceWorkers: "block" });
   let session;
   try {
     let visits = 0;
     await context.route("**/*", (route) => {
-      switch (route.request().url()) {
+      const url = route.request().url();
+      if (options.repositoryPages?.has(url))
+        return route.fulfill(options.repositoryPages.get(url));
+      switch (url) {
         case project.url:
           return route.fulfill({
             contentType: "text/html",
@@ -63,7 +66,7 @@ async function fixture(homeDocument, destination, exercise) {
       }
     });
     const page = await context.newPage();
-    await page.goto(project.url);
+    await page.goto(options.start ?? project.url);
     session = await createDriverSession({
       page,
       context,
@@ -87,7 +90,229 @@ const valid = landing(
   myRepositories + filter + "<p>" + privateFixture + "</p>",
 );
 
+const repositoryAction = "open_repository";
+const repositoryFilter = '<input placeholder="Search repositories">';
+const requestedRepo = "fixture-org/sample-project";
+const otherRepo = "another-org/sample-project";
+const repoLink = (slug) => '<a href="/' + slug + '">' + slug + "</a>";
+const repoPage = (slug, account = fixtureLogin) => ({
+  contentType: "text/html",
+  body: html(
+    meta(account) +
+      '<meta name="octolytics-dimension-repository_nwo" content="' +
+      slug +
+      '">',
+    "<main>Repository</main>",
+  ),
+});
+function repositoryFixture(
+  content,
+  exercise,
+  {
+    response = repoPage(requestedRepo),
+    account = fixtureLogin,
+    otherResponse = repoPage(otherRepo),
+  } = {},
+) {
+  const repositoryPages = new Map([
+    [new URL("/" + requestedRepo, project.url).href, response],
+    [new URL("/" + otherRepo, project.url).href, otherResponse],
+  ]);
+  return fixture(
+    html(meta(account), link),
+    landing(content, account),
+    exercise,
+    {
+      start: repositories,
+      repositoryPages,
+    },
+  );
+}
+async function checkExactRepository() {
+  const list =
+    "<main>" +
+    myRepositories +
+    repositoryFilter +
+    repoLink(otherRepo) +
+    repoLink(requestedRepo) +
+    "</main>";
+  await repositoryFixture(list, async (session, page) => {
+    const panel = await page.context().newPage();
+    await panel.bringToFront();
+    const order = [];
+    const foreground = page.bringToFront.bind(page);
+    page.bringToFront = async () => {
+      await foreground();
+      order.push("foreground");
+    };
+    await page.exposeFunction("recordClick", () => order.push("clicked"));
+    await page
+      .getByRole("link", { name: requestedRepo, exact: true })
+      .evaluate((node) =>
+        node.addEventListener("click", (event) => {
+          if (event.isTrusted) window.recordClick();
+        }),
+      );
+    const before = await session.snapshot();
+    assert.equal(
+      before.commands.find((c) => c.id === repositoryAction)?.enabled,
+      true,
+      "A signed-in repositories list offers Open repository",
+    );
+    const result = await session.execute(
+      repositoryAction,
+      { repository: requestedRepo.toUpperCase() },
+      before.revision,
+    );
+    assert.equal(result.outcome?.kind, "success", result.error_code);
+    assert.deepEqual(order, ["foreground", "clicked"]);
+    assert.equal(
+      page.url(),
+      new URL("/" + requestedRepo, project.url).href,
+      "The exact owner/name wins",
+    );
+    const evidence = JSON.stringify([
+      result,
+      await session.snapshot(),
+    ]).toLowerCase();
+    assert.equal(evidence.includes(requestedRepo), false);
+    assert.equal(evidence.includes(otherRepo), false);
+  });
+}
+
+async function checkRepositoryFilter(requiresSubmission) {
+  const script = `<script>
+    const search = document.querySelector("main input");
+    function applyFilter() {
+      history.replaceState(null, "", "/repos?q=" + encodeURIComponent(search.value));
+      document.getElementById("match").hidden = search.value !== "sample-project";
+    }
+    search.form.addEventListener("submit", event => {
+      event.preventDefault();
+      if (event.isTrusted) applyFilter();
+    });
+    if (!${requiresSubmission}) search.addEventListener("input", applyFilter);
+  </script>`;
+  const content =
+    repoLink(requestedRepo) +
+    "<main>" +
+    myRepositories +
+    "<form>" +
+    repositoryFilter +
+    "</form>" +
+    repoLink(otherRepo) +
+    '<span id="match" hidden>' +
+    repoLink(requestedRepo) +
+    "</span></main>" +
+    script;
+  await repositoryFixture(content, async (session, page) => {
+    let submits = 0;
+    await page.exposeFunction("recordSubmission", () => {
+      submits++;
+    });
+    await page.locator("form").evaluate((form) =>
+      form.addEventListener("submit", (event) => {
+        if (event.isTrusted) window.recordSubmission();
+      }),
+    );
+    const before = await session.snapshot();
+    const result = await session.execute(
+      repositoryAction,
+      { repository: requestedRepo },
+      before.revision,
+    );
+    assert.equal(
+      result.outcome?.kind,
+      "success",
+      requiresSubmission
+        ? "A repository search that requires Enter must open the exact result"
+        : result.error_code,
+    );
+    assert.equal(submits, requiresSubmission ? 1 : 0);
+    assert.equal(page.url(), new URL("/" + requestedRepo, project.url).href);
+  });
+}
+async function checkRepositoryFailures() {
+  const listWith = (rows) =>
+    "<main>" + myRepositories + repositoryFilter + rows + "</main>";
+  for (const [name, content, options, expected, staysOnList] of [
+    [
+      "wrong account before click",
+      listWith(repoLink(requestedRepo)),
+      { account: "other-account" },
+      undefined,
+      true,
+    ],
+    [
+      "ambiguous match",
+      listWith(repoLink(requestedRepo) + repoLink(requestedRepo)),
+      {},
+      undefined,
+      true,
+    ],
+    [
+      "missing match",
+      repoLink(requestedRepo) + listWith(repoLink(otherRepo)),
+      {},
+      undefined,
+      true,
+    ],
+    [
+      "changed account on arrival",
+      listWith(repoLink(requestedRepo)),
+      { response: repoPage(requestedRepo, "other-account") },
+      "validation",
+      false,
+    ],
+    [
+      "different repository metadata",
+      listWith(repoLink(requestedRepo)),
+      { response: repoPage(otherRepo) },
+      "unknown",
+      false,
+    ],
+    [
+      "correct metadata on wrong route",
+      listWith(repoLink(requestedRepo)),
+      {
+        response: { status: 302, headers: { location: "/" + otherRepo } },
+        otherResponse: repoPage(requestedRepo),
+      },
+      "unknown",
+      false,
+    ],
+  ]) {
+    await repositoryFixture(
+      content,
+      async (session, page) => {
+        const before = await session.snapshot();
+        const result = await session.execute(
+          repositoryAction,
+          { repository: requestedRepo },
+          before.revision,
+        );
+        assert.equal(result.outcome?.kind, expected, name);
+        if (!expected) assert.equal(result.ok, false, name);
+        if (staysOnList)
+          assert.equal(new URL(page.url()).pathname, "/repos", name);
+        if (name === "correct metadata on wrong route")
+          assert.equal(new URL(page.url()).pathname, "/" + otherRepo, name);
+        if (name === "wrong account before click")
+          assert.equal(result.effect.status, "not_attempted", name);
+      },
+      options,
+    );
+  }
+}
+
 try {
+  await checkExactRepository();
+  await checkRepositoryFilter(true);
+  await checkRepositoryFilter(false);
+  await checkRepositoryFailures();
+  console.log(
+    "PASS exact repository navigation, search, source guards and destination checks",
+  );
   await fixture(
     html(meta(fixtureLogin), link),
     valid,
