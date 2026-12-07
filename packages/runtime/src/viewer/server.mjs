@@ -71,6 +71,30 @@ function completedResult(session) {
           .slice(0, 16)
           .map((operation) => fields(operation, ["id", "label", "status"]));
     }
+    if (result.firstFailure) {
+      const failure = result.firstFailure;
+      safe.firstFailure = fields(failure, [
+        "runId",
+        "step",
+        "command",
+        "phase",
+        "check",
+        "label",
+        "expected",
+        "observed",
+        "write",
+        "writes",
+        "detailsOmitted",
+      ]);
+      if (failure.locator)
+        safe.firstFailure.locator = fields(failure.locator, ["matches"]);
+      if (failure.request)
+        safe.firstFailure.request = fields(failure.request, [
+          "method",
+          "route",
+          "status",
+        ]);
+    }
     for (const key of ["cleanupError", "interruptionError"])
       if (result[key]) safe[key] = fields(result[key], ["error_code", "error"]);
     if (result.presentation)

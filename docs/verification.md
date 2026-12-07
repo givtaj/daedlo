@@ -1,5 +1,29 @@
 # Verification record
 
+## First failed check in completed reports · December 7, 2026
+
+**Passed in synthetic Node and Chromium checks; not customer acceptance.**
+Issue #61 adds an optional integration-authored first-failure record. A
+handler calls `recordFailure()` on its execution context, and the runtime
+keeps only the first record of each run in `lastResult.firstFailure` with the
+run, step, command and whether that step had dispatched a guarded effect.
+
+Seven of eight new [report checks](../packages/runtime/tests/first-failure.test.mjs)
+first failed on missing records; the generic-fallback check already passed.
+The [Chromium check](../packages/runtime/tests/viewer-first-failure-browser.mjs)
+first failed with no `firstFailure` on the pre-write result. After the change,
+all eight report checks and the Chromium check passed. They cover a real strict
+locator matching two buttons before any write (0 writes), a post-write
+assertion after one dispatched request answered 500, an `uncertain` effect kept
+separate from the dispatch record, a recipe step index, event truncation, an
+immutable completed report, refused late recording and the unchanged generic
+result without diagnostics. Private request URLs, bodies, selectors, markup
+and raw exceptions were absent from the report and viewer. The viewer panel
+was inspected at 1440 and 390 pixels wide without horizontal overflow.
+
+`npm test` (351), `npm run check`, and the viewer browser suites passed
+locally. The Rust engine is unchanged: it is stateless and records no checks.
+
 ## Opening a named repository from GitHub’s repository list · December 7, 2026
 
 **Passed in the Daedlo panel in desktop Chrome on macOS.** From GitHub’s

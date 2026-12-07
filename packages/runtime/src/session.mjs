@@ -6,6 +6,7 @@ import { validateDescriptor, validateParams } from "./catalog.mjs";
 import { DriverError, reject } from "./errors.mjs";
 import { executableHash, runtimeIdentity } from "./identity.mjs";
 import { publicEffectReport } from "./effects.mjs";
+import { publicFailureRecord } from "./failures.mjs";
 import { validatePresentations } from "./presentation.mjs";
 import { createVisibleCursor, supportsVisibleTyping } from "./motion.mjs";
 
@@ -120,7 +121,8 @@ export async function createDriverSession({
     closePromise,
     presentation = null,
     advanceRequested = false,
-    holdTick = null;
+    holdTick = null,
+    failureSlot = null;
   const completedCleanup = new Set();
   const pendingCleanup = new Map();
   let progress = { step: 0, total: 0, lastAction: null },
@@ -297,6 +299,11 @@ export async function createDriverSession({
     recipeContext,
   ) {
     const c = commands.get(id);
+    // Bind check recording to this run and step; a retained context cannot
+    // write into a later run or a completed report.
+    const slot = failureSlot,
+      step = progress.step;
+    let dispatched = false;
     let before = await authorize(
         id,
         params,
@@ -328,6 +335,7 @@ export async function createDriverSession({
       }
       // Keep the final control decision and dispatch in one synchronous turn.
       onEffect();
+      dispatched = true;
       emit("effect_started", { command: id });
       await fn();
       const next = await read();
@@ -395,6 +403,18 @@ export async function createDriverSession({
         await effect(() => locator.press(key, { timeout: 12000 }));
       },
       getSpeed: () => speed,
+      recordFailure(value) {
+        if (!slot?.open || slot.record) return false;
+        slot.record = {
+          runId: slot.runId,
+          step,
+          command: id,
+          phase: dispatched ? "after_effect" : "before_effect",
+          ...publicFailureRecord(value),
+        };
+        emit("check_failed", { command: id, phase: slot.record.phase });
+        return true;
+      },
     };
     await adapter.handlers[id](params, x);
     if (adapter.settle) await adapter.settle();
@@ -657,6 +677,7 @@ export async function createDriverSession({
     runId = randomUUID();
     activeRun = { command, recipe };
     progress = { step: 0, total: 1, lastAction: null };
+    const slot = (failureSlot = { runId, record: null, open: true });
     emit("run_started", { command, recipe });
     const firstEvent = events.at(-1).sequence;
     stageStarted(profile, 0);
@@ -795,6 +816,10 @@ export async function createDriverSession({
           );
         emit("run_finished", { execution, error_code: lastResult.error_code });
       } finally {
+        // The first failed check is independent of retained events, execution
+        // status and effect evidence. Later recording attempts are refused.
+        slot.open = false;
+        if (slot.record) lastResult.firstFailure = structuredClone(slot.record);
         try {
           // Release only owned transient fixture resources. Stop must not leave
           // a fault installed, and finalization must never replay app actions.

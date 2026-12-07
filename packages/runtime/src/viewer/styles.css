@@ -1129,6 +1129,36 @@ main {
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
+.first-failure {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border: 1px solid #eee1bd;
+  border-radius: 7px;
+  background: #fffaf0;
+  color: #72511c;
+  overflow-wrap: anywhere;
+}
+.first-failure h4 {
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+#first-failure-check {
+  margin: 3px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+#first-failure-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  line-height: 1.6;
+}
 .last-result .pill {
   margin-left: auto;
   font-size: 8px;
