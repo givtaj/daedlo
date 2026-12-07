@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Install Daedlo Universal, record a notebook save, inspect the run in local history, and verify a backup and restore." />
+    <meta name="theme-color" content="#f6f3eb" />
+    <link rel="canonical" href="https://daedlo.com/docs/universal" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/docs.css" />
+    <script defer src="/docs-copy.js"></script>
+    <title>Daedlo Universal — Record and inspect a run</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="masthead wrap">
+      <a class="brand" aria-label="Daedlo home" href="/index.html"
+        ><img src="/mark.svg" alt="" width="32" height="32" /><span
+          >daedlo<b>.</b></span
+        ></a
+      >
+      <nav aria-label="Main navigation">
+        <a class="wide-link" href="/demo.html">Recorded runs</a>
+        <a class="docs-link" aria-current="location" href="/docs">Docs</a>
+        <a href="https://github.com/givtaj/daedlo">GitHub</a>
+        <a class="install-link" href="/install.html"
+          >Start with Codex <span aria-hidden="true">↗</span></a
+        >
+      </nav>
+    </header>
+    <main id="main" class="universal-main wrap">
+      <nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="/docs">Docs</a><span aria-hidden="true">/</span><span aria-current="page">Universal</span></nav>
+      <header class="universal-intro">
+        <div>
+          <h1>Daedlo <i class="editorial">Universal.</i></h1>
+          <p>Keep a local history of browser runs for each app and environment. Record a notebook save, inspect what the app stored, then restore the same run in a second workspace.</p>
+          <a class="button" href="#install">Install Universal <span aria-hidden="true">↓</span></a>
+          <a class="release-link" href="https://github.com/givtaj/daedlo/releases/tag/universal-v0.1.0-alpha.7">Release 0.1.0-alpha.7</a>
+        </div>
+        <figure class="receipt-example">
+          <figcaption>First recording <span>example-notebook</span></figcaption>
+          <dl>
+            <div><dt>Browser write attempts</dt><dd>1</dd></div>
+            <div><dt>Server writes</dt><dd>1</dd></div>
+            <div><dt>Rows read back</dt><dd>1</dd></div>
+            <div><dt>Stored text</dt><dd>Example note</dd></div>
+          </dl>
+          <a href="#history">Find this run in history <span aria-hidden="true">→</span></a>
+        </figure>
+      </header>
+      <div class="docs-layout universal-layout">
+        <nav class="docs-contents universal-toc" aria-label="Universal guide">
+          <h2>Getting started</h2>
+          <a href="#install">Install Universal</a>
+          <a href="#record">Record a save</a>
+          <h2>Your workspace</h2>
+          <a href="#history">Inspect run history</a>
+          <a href="#backup">Back up and restore</a>
+          <a href="#targets">Connect another target</a>
+          <a href="#troubleshooting">Troubleshooting</a>
+        </nav>
+        <article class="docs-body universal-body" aria-label="Universal handbook">
+          <section id="install" aria-labelledby="install-title">
+            <h2 id="install-title">Install Universal</h2>
+            <p>This walkthrough uses a disposable app on your computer. The alpha.7 workspace stores the results. Its alpha.6 recording runtime drives Chromium, and its alpha.9 Rust SDK builds the notebook model.</p>
+            <h3>Before you start</h3>
+            <p>Use a Mac with Apple silicon or a Linux development machine. Have Node.js 24.22.2 or 22.23.4, npm 11.21.2, Git, Rust 1.96.0 with Cargo, native build tools, <code>curl</code> and <code>shasum</code>. Allow network access for the downloads. The notebook runs locally without a customer application or account.</p>
+            <p>Open Bash or zsh in a new, empty directory outside your app. Use the same terminal for each step so the paths below stay available.</p>
+            <h3>Download the three release files</h3>
+            <pre data-step="download"><code>release_dir="$(pwd -P)"
+base="https://github.com/givtaj/daedlo/releases/download/universal-v0.1.0-alpha.7"
+(
+  set -eu
+  for asset in daedlo-universal-0.1.0-alpha.7.tgz \
+               daedlo-universal-runtime-0.1.0-alpha.6.tgz \
+               daedlo-engine-0.1.4-alpha.9.crate
+  do
+    curl --proto '=https' -fsSL "$base/$asset" -o "$asset"
+  done
+)</code></pre>
+            <h3>Verify and install</h3>
+            <p>The checksums below come from the <a href="https://github.com/givtaj/daedlo/releases/tag/universal-v0.1.0-alpha.7">alpha.7 release notes</a>. All three files must match before npm installs the workspace and runtime under <code>consumer/</code>.</p>
+            <pre data-step="install"><code>export PATH="$release_dir/consumer/node_modules/.bin:$PATH"
+(
+  set -eu
+  shasum -a 256 -c &lt;&lt;'SHA256'
+7cda746ce1b5e31bb5a558d330dd29b453f81a47d7ee6d185ffb7c60bd2414b4  daedlo-universal-0.1.0-alpha.7.tgz
+40c49a9152870bd31a0df87354f0ef55c00830f6a6d41da9c4e1155d09cc261a  daedlo-universal-runtime-0.1.0-alpha.6.tgz
+aa870ad72c7e5224e014800c59aa7294c1cf47c712239a8c08813230cb939139  daedlo-engine-0.1.4-alpha.9.crate
+SHA256
+  npm install --prefix "$release_dir/consumer" --workspaces=false \
+    --ignore-scripts --no-audit --no-fund \
+    "$release_dir/daedlo-universal-0.1.0-alpha.7.tgz" \
+    "$release_dir/daedlo-universal-runtime-0.1.0-alpha.6.tgz"
+  daedlo-universal --help
+  playwright install chromium
+)</code></pre>
+            <p class="doc-check"><strong>Check</strong> Each file prints <code>OK</code>. The CLI help starts with <code>Daedlo Universal (optional installation)</code>.</p>
+          </section>
+          <section id="record" aria-labelledby="record-title">
+            <h2 id="record-title">Record a save</h2>
+            <p>Build the notebook’s model from the tagged example. The recorder opens its own app and browser, saves <code>Example note</code>, and reads the stored row back through a separate request. It closes the browser and leaves the workspace on disk.</p>
+            <pre data-step="record"><code>(
+  set -eu
+  git clone --depth 1 --branch universal-v0.1.0-alpha.7 \
+    https://github.com/givtaj/daedlo.git "$release_dir/source"
+  cd "$release_dir/source"
+  test "$(git rev-parse HEAD)" = dddcecc37a7b5823c3d46b260b2b2fb73bd55679 || {
+    echo "Unexpected release source commit" &gt;&amp;2
+    exit 1
+  }
+  sh examples/universal-live/build-model.sh \
+    "$release_dir/daedlo-engine-0.1.4-alpha.9.crate" "$release_dir/notebook-model"
+  node "$release_dir/notebook-model/examples/universal-live/record.mjs" \
+    --install "$release_dir/consumer" \
+    --output "$release_dir/notebook-work" \
+    --engine "$release_dir/notebook-model/target/debug/notebook-engine" \
+    &gt; "$release_dir/recording.json"
+  cat "$release_dir/recording.json"
+)</code></pre>
+            <p class="doc-check"><strong>Check</strong> In <code>recording.json</code>, <code>attemptedWrites</code>, <code>serverWrites</code> and <code>savedRows</code> each equal <code>1</code>. <code>readbackText</code> is <code>Example note</code>. Keep the <code>runId</code> to find this exact save again.</p>
+          </section>
+          <section id="history" aria-labelledby="history-title">
+            <h2 id="history-title">Inspect run history</h2>
+            <p>A workspace can hold many targets. Here, <code>example-notebook</code> identifies the disposable app, and the run ID identifies one execution. These commands read the existing journal after the browser has closed.</p>
+            <pre data-step="history"><code>workspace="$release_dir/notebook-work/data"
+run_id="$(node -p 'require(process.argv[1]).runId' "$release_dir/recording.json")"
+daedlo-universal history --workspace "$workspace" --target example-notebook
+daedlo-universal history --workspace "$workspace" --target example-notebook \
+  --run "$run_id"</code></pre>
+            <dl class="docs-evidence">
+              <div><dt>Execution</dt><dd>Find <code>save_example</code> with <code>execution: completed</code> in the history list.</dd></div>
+              <div><dt>Application effect</dt><dd>The run report records <code>effect.status: saved</code>. The recorder’s separate readback identifies the row and its stored text.</dd></div>
+              <div><dt>Journal</dt><dd><code>historyComplete: true</code> means the recorder finished the journal. Keep the report and the readback together when sharing a conclusion.</dd></div>
+            </dl>
+            <h3>Open the workspace in a browser</h3>
+            <pre><code>daedlo-universal serve --workspace "$workspace"</code></pre>
+            <p>Open the private local URL printed by the command. Select <strong>Notebook</strong>, open <strong>History</strong>, then select the run ID. The browser used for the save has closed. Its last result is still available here.</p>
+            <figure class="history-capture">
+              <img src="/universal-notebook-history.png" width="828" height="780" loading="lazy" alt="The notebook run in Universal shows Finished, Completed, Success, Saved and Complete Journal. Exactly one matching saved note was confirmed." />
+              <figcaption>Recorded run detail in Universal alpha.7. The live app state is unknown after shutdown. The journal keeps the save evidence.</figcaption>
+            </figure>
+            <p>Press Ctrl+C in the terminal to stop the workspace service before making a backup.</p>
+          </section>
+          <section id="backup" aria-labelledby="backup-title">
+            <h2 id="backup-title">Back up and restore</h2>
+            <p>Stop the workspace service and any recording sessions or other writers. The commands below create a backup, verify it, and restore it into a fresh directory. Your original workspace stays available for the comparison.</p>
+            <pre data-step="backup"><code>(
+  set -eu
+  backup="$release_dir/notebook-backup"
+  restored="$release_dir/notebook-restored"
+  daedlo-universal backup --workspace "$workspace" --output "$backup"
+  daedlo-universal verify-backup --backup "$backup"
+  daedlo-universal restore --backup "$backup" --workspace "$restored"
+  daedlo-universal history --workspace "$workspace" --target example-notebook \
+    &gt; "$release_dir/history.json"
+  daedlo-universal history --workspace "$restored" --target example-notebook \
+    &gt; "$release_dir/restored-history.json"
+  cmp "$release_dir/history.json" "$release_dir/restored-history.json"
+  echo "Restored history matches"
+)</code></pre>
+            <p class="doc-check"><strong>Check</strong> The backup and verification print the same <code>sha256</code>. The final line says <code>Restored history matches</code>. The restored target contains the original run ID.</p>
+          </section>
+          <section id="targets" aria-labelledby="targets-title">
+            <h2 id="targets-title">Connect another target</h2>
+            <p>Give each app, environment and account its own target identity. Supply its accepted model, guarded browser adapter, authorized browser context and an independent way to check the outcome. Keep credentials and browser profiles private.</p>
+            <p>For an existing integration, the <a href="https://github.com/givtaj/daedlo/blob/universal-v0.1.0-alpha.7/packages/universal/README.md">versioned workspace reference</a> explains target registration, configuration revisions and importing managed reports. For a first Daedlo flow, <a href="/docs#sample-save">run the basic save and rejection sample</a> or <a href="/docs#setup">connect your own app</a>.</p>
+          </section>
+          <section id="troubleshooting" aria-labelledby="troubleshooting-title">
+            <h2 id="troubleshooting-title">Troubleshooting</h2>
+            <h3>A checksum failed</h3>
+            <p>Stop at verification. Match the filename and digest to the alpha.7 release notes, download that file again from the same release, and repeat the checksum step before installing.</p>
+            <h3>The shell cannot find the command</h3>
+            <p>In the directory where you downloaded the files, run <code>./consumer/node_modules/.bin/daedlo-universal --help</code>. If that works, set <code>release_dir="$(pwd -P)"</code> there and repeat the <code>export PATH</code> line from <a href="#install">installation</a>. The published alpha.6 workspace uses a <a href="https://github.com/givtaj/daedlo/blob/affe85aedb84b265011e614e6e338bbcad0c83ee/docs/universal-alpha6-cli.md">different launcher</a>.</p>
+            <h3>Chromium or the model cannot start</h3>
+            <p>Run <code>playwright install chromium</code> using the local bin directory from the install step. For missing Linux browser libraries, use <code>playwright install --with-deps chromium</code>. For a compiler error, check <code>rustc --version</code>, Cargo and the host linker. On macOS, the linker comes with Xcode Command Line Tools.</p>
+            <h3>The output directory exists or history looks empty</h3>
+            <p>The example creates a fresh model directory and recording directory. To inspect an earlier run, read the <code>workspace</code>, <code>target</code> and <code>runId</code> in its <code>recording.json</code> and use those values with <code>history</code>. To repeat the whole walkthrough, start in another empty directory. Keep interrupted output for diagnosis.</p>
+            <p>For <code>target_not_found</code>, run <code>daedlo-universal targets --workspace "$workspace"</code> and use the registered ID for that workspace. This walkthrough registers <code>example-notebook</code>.</p>
+            <h3>A basic sample report gives <code>archive_unsupported</code></h3>
+            <p>The importer accepts completed managed-run archives. Open the basic sample’s raw <code>saved.json</code> and <code>rejected.json</code> directly. To create a journal you can browse in Universal, follow <a href="#record">Record a save</a>.</p>
+            <h3>A backup or restore refuses to start</h3>
+            <p>Stop the active writers, keep the original workspace, and choose unused destinations. For an interrupted backup, follow the <a href="https://github.com/givtaj/daedlo/blob/universal-v0.1.0-alpha.7/packages/universal/README.md">versioned recovery instructions</a> to inspect the recorded owner before retrying.</p>
+          </section>
+        </article>
+      </div>
+    </main>
+    <footer class="site-footer-links wrap">
+      <p>Daedlo · Make “it works” something you can show.</p>
+      <nav aria-label="Footer navigation">
+        <ul aria-label="Product and guides">
+          <li><a href="/demo.html">Recorded runs</a></li>
+          <li><a href="/workflow.html">Workflow illustrations</a></li>
+          <li><a href="/teaching.html">Teaching plan</a></li>
+          <li><a href="/index.html#story">Our story</a></li>
+          <li><a href="/guide.html">Integration guide</a></li>
+          <li><a href="/compose.html">Docker Compose</a></li>
+          <li><a href="/updates.html">Updates</a></li>
+        </ul>
+        <ul aria-label="Project and support">
+          <li><a href="https://github.com/givtaj/daedlo">GitHub</a></li>
+          <li>
+            <a href="https://github.com/givtaj/daedlo/releases">Releases</a>
+          </li>
+          <li>
+            <a href="https://github.com/givtaj/daedlo/blob/main/CONTRIBUTING.md"
+              >Contribute</a
+            >
+          </li>
+          <li>
+            <a href="https://github.com/givtaj/daedlo/blob/main/SUPPORT.md"
+              >Support</a
+            >
+          </li>
+          <li>
+            <a href="https://github.com/givtaj/daedlo/blob/main/docs/licensing.md"
+              >Apache-2.0 core</a
+            >
+          </li>
+          <li><a href="/privacy.html">Privacy &amp; contact</a></li>
+        </ul>
+      </nav>
+    </footer>
+  </body>
+</html>

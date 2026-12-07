@@ -1140,11 +1140,14 @@ test("live verifier checks exact deployed assets, canonical HTML redirects, cach
     "site.css",
     "guidebook.css",
     "docs.html",
+    "docs/universal.html",
     "docs.css",
+    "docs-copy.js",
     "recordings.css",
     "save-press.webp",
     "viewer-alpha11-workspace.webp",
     "viewer-alpha11-connections.webp",
+    "universal-notebook-history.png",
     "instrument-serif-italic.woff2",
     "instrument-serif-license.txt",
     "workflow.html",
@@ -1171,12 +1174,16 @@ test("live verifier checks exact deployed assets, canonical HTML redirects, cach
   }
   let mode = "good";
   const fetchImpl = async (url, options) => {
-    if (url === origin + "/index.html") {
+    if (url.endsWith(".html")) {
       assert.equal(options.redirect, "manual");
-      return new Response("", { status: 308, headers: { location: "/" } });
+      const path = new URL(url).pathname;
+      return new Response("", {
+        status: 308,
+        headers: { location: path === "/index.html" ? "/" : path.slice(0, -5) },
+      });
     }
     const canonical = url === origin + "/" ? origin + "/index.html" : url;
-    const body = served.get(canonical);
+    const body = served.get(canonical) ?? served.get(canonical + ".html");
     const headers = {
       "x-content-type-options": "nosniff",
       "content-length": String(body?.length ?? 0),
