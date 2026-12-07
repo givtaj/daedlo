@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { chromium } from "playwright";
-import { createViewer } from "../packages/universal-runtime/src/viewer/server.mjs";
+import { createViewer } from "../packages/runtime/src/viewer/server.mjs";
 
 test(
   "a slow recovery restores Save after Stop expires and the first status read remains stalled",

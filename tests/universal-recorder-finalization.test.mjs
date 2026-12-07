@@ -12,8 +12,8 @@ import {
   openRunJournal,
   readRunJournal,
 } from "../packages/universal/vendor/tools/lib/run-journal.mjs";
-import { DriverError } from "../packages/universal-runtime/src/errors.mjs";
-import { createDriverSession } from "../packages/universal-runtime/src/session.mjs";
+import { DriverError } from "../packages/runtime/src/errors.mjs";
+import { createDriverSession } from "../packages/runtime/src/session.mjs";
 
 const enginePath = fileURLToPath(
   new URL("../packages/runtime/tests/fake-engine.mjs", import.meta.url),

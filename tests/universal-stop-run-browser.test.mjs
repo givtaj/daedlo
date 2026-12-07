@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { chromium } from "playwright";
-import { createViewer } from "../packages/universal-runtime/src/viewer/server.mjs";
+import { createViewer } from "../packages/runtime/src/viewer/server.mjs";
 
 for (const state of ["idle", "paused"]) {
   test(
@@ -243,14 +243,19 @@ test(
       await ui.evaluate(() => window.olderStatus.ready);
       offline = true;
       await stop.dispatchEvent("click");
+      // The shared viewer reports a lost local viewer as a transport issue
+      // while it keeps reconnecting; the older decoded status cannot undo it.
       await ui
-        .locator("#connection-error")
-        .filter({ hasText: "local viewer is unavailable" })
+        .locator('#connection-error[data-reason="status_transport"]')
         .waitFor();
       await ui.evaluate(() => window.olderStatus.release());
       assert.equal(
         await ui.locator("#connection").textContent(),
-        "Disconnected",
+        "Reconnecting",
+      );
+      assert.equal(
+        await ui.locator("#connection-error").getAttribute("data-reason"),
+        "status_transport",
       );
       assert.equal(await stop.isDisabled(), true);
       await stop.dispatchEvent("click");

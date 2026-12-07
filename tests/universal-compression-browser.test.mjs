@@ -19,7 +19,7 @@ import {
 } from "../packages/universal/src/registration.mjs";
 import { createNotebookServer } from "../examples/notebook/server.mjs";
 import { createNotebookAdapter } from "../examples/notebook/adapter.mjs";
-import { createDriverSession } from "../packages/universal-runtime/src/index.mjs";
+import { createDriverSession } from "../packages/runtime/src/index.mjs";
 import { initializeWorkspace } from "../packages/universal/vendor/tools/lib/workspace.mjs";
 import {
   openRunJournal,
@@ -29,7 +29,7 @@ import { createNinjaEvidence } from "../packages/universal/vendor/tools/lib/ninj
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const { chromium } = createRequire(
-  new URL("../packages/universal-runtime/src/index.mjs", import.meta.url),
+  new URL("../packages/runtime/src/index.mjs", import.meta.url),
 )("playwright");
 const output = resolve(
   process.env.DAEDLO_UNIVERSAL_COMPRESSION_OUTPUT ??
@@ -307,7 +307,7 @@ test(
       ),
       runtimeVersion = JSON.parse(
         await fs.readFile(
-          new URL("../packages/universal-runtime/package.json", import.meta.url),
+          new URL("../packages/runtime/package.json", import.meta.url),
         ),
       ).version;
     await fs.access(enginePath);

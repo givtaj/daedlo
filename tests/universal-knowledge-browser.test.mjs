@@ -12,12 +12,12 @@ import { openCatalog } from "../packages/universal/src/catalog.mjs";
 import { createEvidenceStore } from "../packages/universal/src/evidence.mjs";
 import { createNotebookServer } from "../examples/notebook/server.mjs";
 import { createNotebookAdapter } from "../examples/notebook/adapter.mjs";
-import { createDriverSession } from "../packages/universal-runtime/src/index.mjs";
+import { createDriverSession } from "../packages/runtime/src/index.mjs";
 import { initializeWorkspace } from "../packages/universal/vendor/tools/lib/workspace.mjs";
 import { openRunJournal } from "../packages/universal/vendor/tools/lib/run-journal.mjs";
 
 const { chromium } = createRequire(
-  new URL("../packages/universal-runtime/src/index.mjs", import.meta.url),
+  new URL("../packages/runtime/src/index.mjs", import.meta.url),
 )("playwright");
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const output = resolve(
@@ -212,7 +212,7 @@ test(
     await fs.writeFile(join(sourceRoot, "adapter.mjs"), source);
     const runtimeVersion = JSON.parse(
       await fs.readFile(
-        new URL("../packages/universal-runtime/package.json", import.meta.url),
+        new URL("../packages/runtime/package.json", import.meta.url),
       ),
     ).version;
     for (const [id, session, environment] of [

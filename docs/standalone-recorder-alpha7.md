@@ -34,7 +34,7 @@ git clone --branch universal-recorder-v0.1.0-alpha.7 --depth 1 https://github.co
 node source/tests/universal-installed-stop-timing.mjs "$PWD/consumer" "$PWD/timing-evidence"
 ```
 
-Start with [AGENTS.md](../AGENTS.md), shared by Codex and Claude Code. The following paths identify the owners of the behavior.
+Start with [AGENTS.md](../AGENTS.md), shared by Codex and Claude Code. The following paths identify the owners of the behavior at the alpha.7 tag. After alpha.7 the recorder source lives only in `packages/runtime/src`, and `packages/universal-runtime` holds the package metadata.
 
 | Area | Start here |
 | --- | --- |

@@ -189,12 +189,21 @@ jobs:
         run: |
           exec 3>&1
           exec >"$RUNNER_TEMP/standalone-recorder.log" 2>&1
-          phase='pack the current recorder'
+          phase='reproduce the published recorder alpha.7 from its tag'
           trap 'echo "Standalone recorder verification failed during $phase." >&3' ERR
+          # The checkout ships the shared runtime source, so the published
+          # recorder is rebuilt from its own tag and must match its accepted bytes.
+          git fetch --depth=1 --no-tags origin refs/tags/universal-recorder-v0.1.0-alpha.7
+          test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "22004a5bb488ba0b54070799b94dbd9b52ed347e"
+          git worktree add --detach "$RUNNER_TEMP/recorder-alpha7-source" FETCH_HEAD
+          (cd "$RUNNER_TEMP/recorder-alpha7-source" && node scripts/release/universal.mjs --recorder-only --output "$RUNNER_TEMP/recorder-alpha7-pack")
+          (cd "$RUNNER_TEMP/recorder-alpha7-pack" && echo "a4199e7bbcacbdac2644f5e22f3c17bd1275af13665ad48ba3b86e8d05b773a2  daedlo-universal-runtime-0.1.0-alpha.7.tgz" | sha256sum --check --strict)
+          phase='pack the current recorder candidate'
           packages="$RUNNER_TEMP/standalone-recorder-pack"
           consumer="$RUNNER_TEMP/standalone-recorder-consumer"
           node scripts/release/universal.mjs --recorder-only --output "$packages"
-          archive="$packages/daedlo-universal-runtime-0.1.0-alpha.7.tgz"
+          version="$(node -p 'require("./packages/universal-runtime/package.json").version')"
+          archive="$packages/daedlo-universal-runtime-$version.tgz"
           test -f "$archive"
           phase='install the standalone archive'
           npm install --prefix "$consumer" --workspaces=false --ignore-scripts --no-audit --no-fund "$archive"
