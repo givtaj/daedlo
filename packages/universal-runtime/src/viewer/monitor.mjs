@@ -27,6 +27,12 @@ let latest,
   streamFailed = false,
   awaitingStream = false,
   lastStreamRetry = 0;
+const stopStatusMaxAgeMs = 3000;
+let refreshSequence = 0;
+let lastAppliedRefresh = 0;
+const pendingStatusReads = new Set();
+let stopDeadline = 0;
+let stopExpiryTimer;
 const commandViews = new Map(),
   recipeViews = new Map(),
   presentationViews = new Map(),
@@ -94,14 +100,20 @@ function displayResult(result) {
 // Render ownership from one snapshot. A command response can arrive after a
 // different client starts the next run, so it must not replace this view.
 function currentFinalization(driver) {
-  const finalization = driver.finalization;
-  return driver.busy &&
+  const finalization = driver?.finalization;
+  return driver?.busy &&
     driver.runId &&
     finalization?.runId === driver.runId &&
     ["effect_evidence", "run_cleanup"].includes(finalization.phase) &&
     ["pending", "stalled"].includes(finalization.status)
     ? finalization
     : null;
+}
+
+function finalizationLabel(finalization) {
+  return finalization.phase === "effect_evidence"
+    ? "Waiting for effect evidence"
+    : "Waiting for run cleanup";
 }
 
 function renderResults(driver) {
@@ -115,7 +127,7 @@ function renderResults(driver) {
     ? `Run ${text(driver.runId)}`
     : "Run identity unavailable";
   $("active-outcome-label").textContent = finalization
-    ? `${finalization.phase === "effect_evidence" ? "Waiting for effect evidence" : "Waiting for run cleanup"}; final application outcome pending`
+    ? `${finalizationLabel(finalization)}; final application outcome pending`
     : sameRun
       ? "Finalizing this run; final application outcome pending"
       : "Run in progress; final application outcome pending";
@@ -276,18 +288,9 @@ function renderPresentation(driver, connected) {
   if (!presentation) return;
   const running = presentation.status === "running";
   const holding = running && presentation.phase === "holding";
+  const finalization = running && currentFinalization(driver);
   $("presentation-panel").dataset.status = presentation.status;
   $("presentation-title").textContent = presentation.title;
-  $("presentation-phase").textContent =
-    running && !connected
-      ? "Connection unavailable"
-      : running && driver.paused
-        ? "Paused by presenter"
-        : running
-          ? holding
-            ? "Holding for explanation"
-            : "Executing stage"
-          : title(presentation.status);
   $("presentation-progress").textContent =
     `Stage ${presentation.stage} of ${presentation.total}`;
   $("presentation-meter").max = presentation.total || 1;
@@ -300,16 +303,32 @@ function renderPresentation(driver, connected) {
         );
   $("presentation-stage").textContent = presentation.stageTitle;
   $("presentation-explanation").textContent = presentation.explanation;
-  $("presentation-hold").textContent =
-    running && !connected
-      ? "Observation unavailable; inspect the connection."
+  const phase = $("presentation-phase");
+  const hint = $("presentation-hold");
+  if (finalization) {
+    phase.textContent = "Finalizing";
+    hint.textContent = finalizationLabel(finalization);
+    if (Number.isInteger(driver.progress?.step))
+      $("presentation-meter").value = driver.progress.step;
+  } else if (running && !connected) {
+    phase.textContent = "Connection unavailable";
+    hint.textContent = "Observation unavailable; inspect the connection.";
+  } else if (running) {
+    phase.textContent = driver.paused
+      ? "Paused by presenter"
       : holding
-        ? presentation.manual
-          ? "Waiting for Advance"
-          : `${Math.ceil(Math.max(0, presentation.remainingMs) / 1000)}s remaining${driver.paused ? " · countdown paused" : " · or Advance when ready"}`
-        : running
-          ? "Observing and executing guarded application actions…"
-          : "Presentation finished. Inspect the application outcome below.";
+        ? "Holding for explanation"
+        : "Executing stage";
+    hint.textContent = holding
+      ? presentation.manual
+        ? "Waiting for Advance"
+        : `${Math.ceil(Math.max(0, presentation.remainingMs) / 1000)}s remaining${driver.paused ? " · countdown paused" : " · or Advance when ready"}`
+      : "Observing and executing guarded application actions…";
+  } else {
+    phase.textContent = title(presentation.status);
+    hint.textContent =
+      "Presentation finished. Inspect the application outcome below.";
+  }
   $("presentation-reason").textContent = presentation.reason || "";
   $("presentation-reason").hidden = !presentation.reason;
 }
@@ -573,6 +592,18 @@ function buildDescriptor(descriptor) {
     $("recipes").append(node("p", "empty-state", "No authored recipes."));
 }
 
+function currentStopRunId() {
+  const id = latest?.controls?.stopRunId;
+  return performance.now() < stopDeadline &&
+    latest?.driver?.busy === true &&
+    typeof id === "string" &&
+    id.length > 0 &&
+    id.length <= 256 &&
+    id === latest.driver.runId
+    ? id
+    : null;
+}
+
 function updateAvailability() {
   const driver = latest?.driver;
   const blocked =
@@ -614,6 +645,7 @@ function updateAvailability() {
     advancePending ||
       !latest?.connected ||
       driver?.paused ||
+      currentFinalization(driver) ||
       presentation?.status !== "running" ||
       presentation?.phase !== "holding",
   );
@@ -621,7 +653,7 @@ function updateAvailability() {
   $("pause").hidden = Boolean(driver?.paused);
   $("resume").hidden = !driver?.paused;
   $("resume").disabled = !latest?.connected;
-  $("stop").disabled = !latest?.connected || !driver?.busy;
+  $("stop").disabled = !currentStopRunId();
   $("speed").disabled = !latest?.connected;
 }
 
@@ -977,12 +1009,62 @@ function reconnectImage() {
   $("browser-image").src = `/stream?reconnect=${lastStreamRetry}`;
 }
 
+function acceptStatusRead(read) {
+  if (read.controller.signal.aborted || read.sequence < lastAppliedRefresh)
+    return false;
+  lastAppliedRefresh = read.sequence;
+  for (const other of pendingStatusReads) {
+    if (other.sequence < read.sequence) other.controller.abort();
+  }
+  return true;
+}
+
 async function refresh() {
+  const started = performance.now();
+  const deadline = started + stopStatusMaxAgeMs;
+  const [original, previousProbe] = pendingStatusReads;
+  if (previousProbe) {
+    // Keep the original read. Give successive probes longer to answer even
+    // when the server defers one while an abandoned observation settles.
+    original.probeWindow *= 2;
+    previousProbe.controller.abort();
+    pendingStatusReads.delete(previousProbe);
+  }
+  const read = {
+    sequence: ++refreshSequence,
+    controller: new AbortController(),
+    probeWindow: stopStatusMaxAgeMs,
+    retryAt: started + (original?.probeWindow ?? stopStatusMaxAgeMs),
+  };
+  pendingStatusReads.add(read);
   try {
-    const response = await fetch("/status", { cache: "no-store" });
+    const response = await fetch("/status", {
+      cache: "no-store",
+      signal: read.controller.signal,
+      ...(original && { headers: { "X-Daedlo-Status-Probe": "1" } }),
+    });
+    if (original && response.status === 204) {
+      original.retryAt = performance.now() + stopStatusMaxAgeMs;
+      return;
+    }
     if (!response.ok) throw Error("Viewer status unavailable");
-    render(await response.json());
+    const snapshot = await response.json();
+    if (!acceptStatusRead(read)) return;
+    clearTimeout(stopExpiryTimer);
+    stopDeadline = deadline;
+    render(snapshot);
+    if (currentStopRunId())
+      stopExpiryTimer = setTimeout(
+        () => {
+          stopDeadline = 0;
+          updateAvailability();
+        },
+        Math.ceil(deadline - performance.now()),
+      );
   } catch {
+    if (!acceptStatusRead(read)) return;
+    clearTimeout(stopExpiryTimer);
+    stopDeadline = 0;
     if (latest) latest = { ...latest, connected: false };
     $("connection").textContent = "Disconnected";
     $("connection").classList.remove("connected");
@@ -1000,10 +1082,12 @@ async function refresh() {
       $("active-outcome-label").textContent =
         "Connection unavailable; final application outcome unknown";
     updateAvailability();
+  } finally {
+    pendingStatusReads.delete(read);
   }
 }
 
-for (const action of ["pause", "resume", "stop"])
+for (const action of ["pause", "resume"])
   $("" + action).addEventListener("click", async () => {
     try {
       await mutate("/control", { action });
@@ -1012,12 +1096,24 @@ for (const action of ["pause", "resume", "stop"])
       message(error.message, true);
     }
   });
+$("stop").addEventListener("click", async () => {
+  const runId = currentStopRunId();
+  if (!runId) return;
+  try {
+    await mutate("/control", { action: "stop", runId });
+  } catch (error) {
+    message(error.message, true);
+  } finally {
+    await refresh();
+  }
+});
 $("advance").addEventListener("click", async () => {
   const presentation = latest?.driver?.presentation;
   if (
     advancePending ||
     !latest?.connected ||
     latest.driver.paused ||
+    currentFinalization(latest.driver) ||
     presentation?.status !== "running" ||
     presentation?.phase !== "holding"
   )
@@ -1054,8 +1150,11 @@ $("browser-image").addEventListener("load", () => {
   awaitingStream = false;
   renderImage();
 });
-async function poll() {
-  await refresh();
+function poll() {
+  // Expiry revokes Stop independently of ordinary observation. A missing
+  // response can be recovered without discarding a healthy slow response.
+  const newest = Array.from(pendingStatusReads).at(-1);
+  if (!newest || performance.now() >= newest.retryAt) void refresh();
   setTimeout(poll, 500);
 }
 void poll();

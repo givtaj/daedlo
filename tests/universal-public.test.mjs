@@ -80,3 +80,61 @@ test("the hosted recipient installs the frozen components, checks both npm short
     ].sort(),
   );
 });
+
+test("the matrix tests the PR recorder installation separately from the verified release tag", () => {
+  const workflow = readFileSync(
+    new URL("../.github/workflows/ci.yml", import.meta.url),
+    "utf8",
+  );
+  const frozen = workflow.indexOf(
+    "git fetch --depth=1 --no-tags origin refs/tags/universal-v0.1.0-alpha.7",
+  );
+  assert.ok(
+    frozen > 0,
+    "Verify the immutable alpha.7 tag before reproducing its kit",
+  );
+  const section = workflow.slice(
+    frozen,
+    workflow.indexOf(
+      "- name: Exercise the packaged Universal live recording example",
+      frozen,
+    ),
+  );
+  assert.match(
+    section,
+    /git rev-parse 'FETCH_HEAD\^\{commit\}'\)" = "dddcecc37a7b5823c3d46b260b2b2fb73bd55679"/,
+  );
+  assert.match(
+    section,
+    /git worktree add --detach "\$RUNNER_TEMP\/universal-alpha7-source" FETCH_HEAD/,
+  );
+  assert.match(
+    section,
+    /cd "\$RUNNER_TEMP\/universal-alpha7-source"[\s\S]+node scripts\/release\/universal\.mjs --output/,
+  );
+  const current = workflow.indexOf(
+    "- name: Verify the standalone recorder from this checkout",
+  );
+  assert.ok(current > 0);
+  const candidate = workflow.slice(
+    current,
+    workflow.indexOf("\n      - name:", current + 1),
+  );
+  assert.match(
+    candidate,
+    /if: needs\.public-metadata\.outputs\.full == 'true'\n/,
+  );
+  assert.match(
+    candidate,
+    /node scripts\/release\/universal\.mjs --recorder-only/,
+  );
+  assert.match(candidate, /npm install --prefix "\$consumer"[^\n]*"\$archive"/);
+  assert.match(
+    candidate,
+    /node tests\/universal-installed-recorder\.mjs "\$packages" "\$consumer"/,
+  );
+  assert.match(
+    candidate,
+    /node tests\/universal-installed-stop-timing\.mjs "\$consumer"/,
+  );
+});

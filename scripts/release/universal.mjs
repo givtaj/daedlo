@@ -5,6 +5,7 @@ import fs from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readArchive } from "./public-kit.mjs";
 
 // These two frozen distributions are independent of the basic kit and its feed.
 const packages = fileURLToPath(new URL("../../packages/", import.meta.url));
@@ -93,11 +94,13 @@ async function pack(name, version, temporary, expectedSha) {
   const file = "daedlo-" + name + "-" + version + ".tgz";
   assert.equal(item.filename, file);
   const bytes = await fs.readFile(join(temporary, file));
-  assert.equal(
-    digest(bytes),
-    expectedSha,
-    "Packed bytes differ from the verified release candidate for " + name,
-  );
+  const sha256 = digest(bytes);
+  if (expectedSha !== undefined)
+    assert.equal(
+      sha256,
+      expectedSha,
+      "Packed bytes differ from the verified release candidate for " + name,
+    );
   const files = [];
   for (const { path } of item.files) {
     const source = await fs.readFile(join(directory, path));
@@ -105,16 +108,86 @@ async function pack(name, version, temporary, expectedSha) {
   }
   return {
     bytes,
-    archive: { file, bytes: bytes.length, sha256: expectedSha },
+    archive: { file, bytes: bytes.length, sha256 },
     files,
   };
 }
 
-async function build(output) {
+async function buildRecorder(temporary, output) {
+  const name = "universal-runtime";
+  const cwd = join(packages, name);
+  const git = (...args) => execFileSync("git", args, { cwd });
+  const sourceCommit = git("rev-parse", "HEAD").toString().trim();
+  assert.equal(
+    git("status", "--porcelain", "--untracked-files=all", "--", ".").length,
+    0,
+    "Standalone recorder packaging requires committed recorder files",
+  );
+  const manifest = JSON.parse(
+    git("show", sourceCommit + ":packages/universal-runtime/package.json"),
+  );
+  const runtime = await pack(name, manifest.version, temporary);
+  const archive = readArchive(runtime.bytes, "package");
+  const expectedFiles = git(
+    "ls-tree",
+    "-r",
+    "-z",
+    "--name-only",
+    sourceCommit,
+    "--",
+    "package.json",
+    ...manifest.files,
+  )
+    .toString()
+    .split("\0")
+    .filter(Boolean)
+    .sort();
+  assert.deepEqual(
+    [...archive.keys()].sort(),
+    expectedFiles,
+    "Packed member list differs from the committed recorder",
+  );
+  for (const file of expectedFiles) {
+    const source = git(
+      "show",
+      sourceCommit + ":packages/universal-runtime/" + file,
+    );
+    assert.ok(
+      archive.get(file).bytes.equals(source),
+      "Packed member differs from Git: " + file,
+    );
+  }
+  const receipt = {
+    kind: "daedlo-standalone-recorder",
+    name: manifest.name,
+    version: manifest.version,
+    sourceCommit,
+    archive: runtime.archive,
+    files: runtime.files,
+  };
+  await fs.mkdir(output, { mode: 0o700 });
+  try {
+    await fs.writeFile(join(output, runtime.archive.file), runtime.bytes, {
+      flag: "wx",
+    });
+    await fs.writeFile(
+      join(output, "UNIVERSAL_RUNTIME_VERIFICATION.json"),
+      formatted(receipt),
+      { flag: "wx" },
+    );
+  } catch (error) {
+    await fs.rm(output, { recursive: true, force: true });
+    throw error;
+  }
+  console.log(runtime.archive.sha256 + "  " + runtime.archive.file);
+}
+
+async function build(output, recorderOnly) {
   const temporary = await fs.mkdtemp(join(tmpdir(), "daedlo-universal-pack-"));
   try {
     await fs.writeFile(join(temporary, "npmrc"), "");
     await fs.writeFile(join(temporary, "global-npmrc"), "");
+    if (recorderOnly) return await buildRecorder(temporary, output);
     const universal = await pack(
       "universal",
       workspaceVersion,
@@ -196,9 +269,11 @@ async function build(output) {
 }
 
 const args = process.argv.slice(2);
+const recorderOnly = args[0] === "--recorder-only";
+if (recorderOnly) args.shift();
 if (args.length !== 2 || args[0] !== "--output" || !args[1]) {
   throw Error(
-    "Usage: node scripts/release/universal.mjs --output NEW_DIRECTORY",
+    "Usage: node scripts/release/universal.mjs [--recorder-only] --output NEW_DIRECTORY",
   );
 }
-await build(resolve(args[1]));
+await build(resolve(args[1]), recorderOnly);

@@ -240,7 +240,13 @@ export interface Snapshot {
   }>;
   presentation: PresentationProgress | null;
 }
-export interface DriverSession {
+interface RunStopControl {
+  /** Synchronously request cooperative Stop for this exact active run. */
+  stopRun(
+    runId: string,
+  ): { ok: true } | { ok: false; error_code: "run_not_active"; error: string };
+}
+export interface DriverSession extends Partial<RunStopControl> {
   startPresentation(id: string, revision: string): Promise<Result>;
   advancePresentation(stageId: string): {
     ok: boolean;
@@ -342,7 +348,7 @@ export function createDriverSession<F>(options: {
   presentations?: Presentation[];
   /** 1..60000ms, default 5000; marks finalization stalled without abandoning its hook. */
   finalizationWaitMs?: number;
-}): Promise<DriverSession>;
+}): Promise<DriverSession & RunStopControl>;
 export interface FrontendIdentity {
   name: string;
   targetOrigin: string | null;

@@ -7,6 +7,8 @@ Keep product status in docs/verification.md accurate; update it from actual test
 not intentions. This repository is being built from an approved Roots-derived
 design. Existing user agreement covers the documented acceptance scenarios.
 
+For the standalone Universal recorder, start from the [release checkpoint and project map](docs/standalone-recorder-alpha7.md).
+
 For customer onboarding or authoring feature flows, read
 `skills/daedlo/SKILL.md` and `docs/agent-onboarding.md`. Reuse accepted
 models and recorded product decisions; the agent performs the integration work.

@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - codex/universal-recorder
   pull_request:
   workflow_dispatch:
 
@@ -132,6 +133,11 @@ jobs:
           phase='storage tests'
           trap 'echo "Universal verification failed during $phase." >&3' ERR
           node --test --test-concurrency=3 tests/universal-*.test.mjs
+          phase='pin the source of the shipped kit'
+          git fetch --depth=1 --no-tags origin refs/tags/universal-v0.1.0-alpha.7
+          test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "dddcecc37a7b5823c3d46b260b2b2fb73bd55679"
+          git worktree add --detach "$RUNNER_TEMP/universal-alpha7-source" FETCH_HEAD
+          cd "$RUNNER_TEMP/universal-alpha7-source"
           phase='package reconstruction'
           node scripts/release/universal.mjs --output "$RUNNER_TEMP/universal-pack"
           phase='public SDK acquisition'
@@ -145,6 +151,7 @@ jobs:
         run: |
           exec 3>&1
           exec >"$RUNNER_TEMP/universal-install.log" 2>&1
+          cd "$RUNNER_TEMP/universal-alpha7-source"
           phase='package installation'
           trap 'echo "Universal recipient check failed during $phase." >&3' ERR
           npm install --prefix "$RUNNER_TEMP/universal-consumer" --workspaces=false --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP/universal-https/daedlo-universal-0.1.0-alpha.7.tgz" "$RUNNER_TEMP/universal-https/daedlo-universal-runtime-0.1.0-alpha.6.tgz"
@@ -175,6 +182,26 @@ jobs:
           phase='installed CLI help, history, backup and restore'
           node tests/universal-installed-cli.mjs "$RUNNER_TEMP/universal-smoke.json" >&3
           PATH="$RUNNER_TEMP/universal-global/bin:$PATH" node tests/universal-installed-cli.mjs "$RUNNER_TEMP/universal-smoke.json" >&3
+      - name: Verify the standalone recorder from this checkout
+        if: needs.public-metadata.outputs.full == 'true'
+        shell: bash
+        run: |
+          exec 3>&1
+          exec >"$RUNNER_TEMP/standalone-recorder.log" 2>&1
+          phase='pack the current recorder'
+          trap 'echo "Standalone recorder verification failed during $phase." >&3' ERR
+          packages="$RUNNER_TEMP/standalone-recorder-pack"
+          consumer="$RUNNER_TEMP/standalone-recorder-consumer"
+          node scripts/release/universal.mjs --recorder-only --output "$packages"
+          archive="$packages/daedlo-universal-runtime-0.1.0-alpha.7.tgz"
+          test -f "$archive"
+          phase='install the standalone archive'
+          npm install --prefix "$consumer" --workspaces=false --ignore-scripts --no-audit --no-fund "$archive"
+          phase='verify installed identity and exercise the viewer and CLI cases'
+          node tests/universal-installed-recorder.mjs "$packages" "$consumer"
+          phase='time Save and Stop through the installed command'
+          node tests/universal-installed-stop-timing.mjs "$consumer" "$RUNNER_TEMP/standalone-recorder-timing"
+          echo "Standalone recorder installation, viewer, CLI and timing checks passed." >&3
       - name: Retain only reviewed Universal release assets
         if: needs.public-metadata.outputs.full == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

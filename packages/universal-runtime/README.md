@@ -1,11 +1,20 @@
 # Daedlo Universal runtime
 
-This companion to `@daedlo/universal@0.1.0-alpha.6` provides guarded browser
-sessions and the version-1 live run journal capability. Install this package
-from the versioned Universal release assets in a dedicated integration directory.
-Use Node 22.23.4 or Node 24.22.2. The package depends on Playwright 1.65.0.
-An integration that launches Chromium must separately install its matching
-browser and provide its accepted Rust model and browser adapter.
+This standalone recorder for the Universal alpha.7 workspace provides
+guarded browser sessions and version-1 live run journals. A healthy slow status
+read keeps Save usable. Stop requires fresh status for the current run.
+
+Use Node 22.23.4 or 24.22.2 and npm 11.21.2. From the directory containing the
+verified recorder archive, install it in a fresh consumer and check its executable:
+
+```sh
+npm install --prefix ./recorder-consumer --workspaces=false --ignore-scripts --no-audit --no-fund ./daedlo-universal-runtime-0.1.0-alpha.7.tgz
+./recorder-consumer/node_modules/.bin/daedlo-universal-runtime --help
+```
+
+To run a project, supply its accepted Rust model, browser adapter and the
+Chromium build for Playwright 1.65.0. The published Universal alpha.7 kit
+includes recorder alpha.6. The standalone recorder uses its own archive.
 
 ```js
 import {
