@@ -87,9 +87,10 @@ const report = result.runId ? session.report({ runId: result.runId }) : null;
 Immediate refusals such as busy or missing revision have no active run and no
 completed report. For a result with a `runId`, a null report means unavailable,
 still active or evicted; do not substitute the current session snapshot and call
-it that run's evidence. Await the actual execution promise, not a viewer refresh
-or an intermediate `run_completed` event: final cleanup and capture may still be
-in progress at those times.
+it that run's evidence. Await the execution promise before looking up its report.
+Older runtimes can emit `run_completed` while cleanup is still pending. The
+Runtime Foundations source publishes the terminal event and completed report
+together after cleanup settles.
 
 `session.report()` without a run ID is a changing session view. Its last result
 can belong to an earlier run while another run is active. Saving it periodically

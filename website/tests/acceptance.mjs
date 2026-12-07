@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CONTROL_FILES, createWebsiteManifest } from "../scripts/manifest.mjs";
+import { CONTROL_FILES, createWebsiteManifest, publicAssetPath } from "../scripts/manifest.mjs";
 import {
   DEFAULT_WEBSITE_ROOT,
   parseOptions,
@@ -53,7 +53,7 @@ export async function checkWebsite({
   const pages = publicFiles.filter((name) => name.endsWith(".html"));
   for (const name of pages) {
     const html = await readFile(join(root, name), "utf8");
-    for (const match of html.matchAll(/(?:href|src)="([^"#]+)"/g)) {
+    for (const match of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
       const target = match[1];
       if (/^(https?:|mailto:)/.test(target)) continue;
       const url = new URL(target, `https://daedlo.test/${name}`);
@@ -62,7 +62,7 @@ export async function checkWebsite({
         "https://daedlo.test",
         `${name} has a valid local asset origin`,
       );
-      const path = decodeURIComponent(url.pathname).slice(1) || "index.html";
+      const path = publicAssetPath(decodeURIComponent(url.pathname));
       assert.ok(
         downloadable.has(path),
         `${name} references an existing, allowlisted public asset: ${target}`,

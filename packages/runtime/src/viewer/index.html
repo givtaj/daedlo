@@ -118,11 +118,15 @@
               ><i></i><i></i><i></i
             ></span>
             <div class="browser-address">
-              <span aria-hidden="true">▣</span><span>Controlled browser</span>
+              <span aria-hidden="true">▣</span
+              ><span id="browser-mode">Controlled browser</span>
             </div>
             <span id="mirror-status" class="mirror-tag" role="status"
               >Waiting for image</span
             >
+            <button type="button" id="disconnect-chrome" hidden>
+              Disconnect
+            </button>
           </div>
           <div class="browser-screen">
             <img
@@ -262,7 +266,9 @@
               ><button id="pause" class="secondary" type="button">Pause</button
               ><button id="resume" class="secondary" type="button" hidden>
                 Resume</button
-              ><button id="stop" class="stop" type="button">Stop</button>
+              ><button id="stop" class="stop" type="button" disabled>
+                Stop
+              </button>
             </div>
           </div>
           <div class="progress-track"><div id="progress-bar"></div></div>

@@ -24,6 +24,19 @@ const metadata = (version, digest) => ({
     },
   },
 });
+test("first-flow handoff points from recorded proof to a worked repeat run", async () => {
+  const html = await template();
+  const handoff =
+    html.match(/<section\b[^>]*\bid="run"[^>]*>([\s\S]*?)<\/section>/)?.[1] ??
+    "";
+  assert.ok(
+    handoff.includes("/demo.html#roots-recording"),
+    "Show the dated Roots evidence beside the handoff.",
+  );
+  assert.match(handoff, /negative case/i);
+  assert.match(handoff, /rerun/i);
+  assert.match(handoff, /agent-onboarding\.md#worked-first-flow-handoff/);
+});
 function promptFrom(html) {
   const matches = [
     ...html.matchAll(

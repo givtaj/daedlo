@@ -105,6 +105,12 @@ function fixture({ failScreenshot = false, failStart = false } = {}) {
     resume: async () => {
       calls.push(["resume"]);
     },
+    stopRun: (runId) => {
+      if (!snapshot.busy || runId !== snapshot.runId)
+        return { ok: false, error_code: "run_not_active" };
+      calls.push(["stopRun", runId]);
+      return { ok: true };
+    },
     stop: async () => {
       calls.push(["stop"]);
     },
@@ -427,7 +433,7 @@ test("serves a generic descriptor-driven viewer and a fresh snapshot without inl
 });
 
 test("dispatches exact command, recipe and controls, preserving outcome separate from execution", async (t) => {
-  const { viewer, calls } = await start(t);
+  const { viewer, calls, snapshot } = await start(t);
   const command = { id: "write", params: { title: "Hello" }, revision: "r1" };
   const result = await post(`${viewer.url}/command`, command, {
     origin: viewer.url,
@@ -443,8 +449,14 @@ test("dispatches exact command, recipe and controls, preserving outcome separate
       .status,
     409,
   );
-  for (const action of ["pause", "resume", "stop"])
+  for (const action of ["pause", "resume"])
     assert.equal((await post(`${viewer.url}/control`, { action })).status, 200);
+  Object.assign(snapshot, { busy: true, runId: "run-1" });
+  assert.equal(
+    (await post(`${viewer.url}/control`, { action: "stop", runId: "run-1" }))
+      .status,
+    200,
+  );
   assert.equal(
     (await post(`${viewer.url}/control`, { action: "speed", value: "fast" }))
       .status,
@@ -453,9 +465,97 @@ test("dispatches exact command, recipe and controls, preserving outcome separate
   assert.deepEqual(calls.slice(-4), [
     ["pause"],
     ["resume"],
-    ["stop"],
+    ["stopRun", "run-1"],
     ["speed", "fast"],
   ]);
+});
+
+test("viewer advertises a scoped Stop independently of application observation", async (t) => {
+  const { viewer, snapshot, session, page, calls } = await start(t);
+  const read = async () =>
+    JSON.parse((await request(`${viewer.url}/status`)).body);
+  assert.equal(
+    (await read()).controls?.stopRunId,
+    null,
+    "idle has no Stop target",
+  );
+  Object.assign(snapshot, { connected: false, busy: true, runId: "run-A" });
+  const held = await read();
+  assert.equal(held.connected, false);
+  assert.equal(
+    held.controls?.stopRunId,
+    "run-A",
+    "live controller identifies its busy run",
+  );
+  snapshot.runId = "";
+  assert.equal((await read()).controls.stopRunId, null);
+  snapshot.runId = "run-A";
+  page.isClosed = () => true;
+  assert.equal((await read()).controls.stopRunId, null);
+  const closed = await post(`${viewer.url}/control`, {
+    action: "stop",
+    runId: "run-A",
+  });
+  assert.equal(closed.status, 409);
+  assert.deepEqual(calls, []);
+  page.isClosed = () => false;
+  delete session.stopRun;
+  assert.equal((await read()).controls.stopRunId, null);
+});
+
+test("viewer rejects unbound Stop and dispatches delayed Stop only to its named run", async (t) => {
+  const { viewer, snapshot, calls, session } = await start(t);
+  const send = (body) => post(`${viewer.url}/control`, body);
+  Object.assign(snapshot, { connected: false, busy: true, runId: "run-A" });
+  for (const body of [
+    { action: "stop" },
+    { action: "stop", runId: "" },
+    { action: "stop", runId: 1 },
+    { action: "stop", runId: "run-A", value: "ignored" },
+    { action: "resume", runId: "run-A" },
+  ])
+    assert.equal((await send(body)).status, 400, JSON.stringify(body));
+  snapshot.runId = "run-B";
+  const delayed = await send({ action: "stop", runId: "run-A" });
+  assert.equal(delayed.status, 409);
+  assert.equal(JSON.parse(delayed.body).error_code, "run_not_active");
+  assert.deepEqual(calls, []);
+  const accepted = await send({ action: "stop", runId: "run-B" });
+  assert.equal(accepted.status, 200);
+  assert.deepEqual(calls, [["stopRun", "run-B"]]);
+  delete session.stopRun;
+  const unsupported = await send({ action: "stop", runId: "run-B" });
+  assert.equal(unsupported.status, 409);
+  assert.equal(JSON.parse(unsupported.body).error_code, "stop_unavailable");
+  assert.deepEqual(calls, [["stopRun", "run-B"]]);
+});
+
+test("accepted Stop replies before a stalled application observation settles", async (t) => {
+  const { viewer, snapshot, session, calls } = await start(t);
+  Object.assign(snapshot, { busy: true, runId: "run-A" });
+  const held = Promise.withResolvers();
+  const observing = Promise.withResolvers();
+  session.snapshot = async () => {
+    observing.resolve("observation");
+    await held.promise;
+    return snapshot;
+  };
+  const ack = post(`${viewer.url}/control`, { action: "stop", runId: "run-A" });
+  try {
+    assert.equal(
+      await Promise.race([ack.then(() => "ack"), observing.promise]),
+      "ack",
+      "after dispatch the HTTP acknowledgement must not wait for observation",
+    );
+    assert.deepEqual(JSON.parse((await ack).body), {
+      ok: true,
+      runId: "run-A",
+    });
+    assert.deepEqual(calls, [["stopRun", "run-A"]]);
+  } finally {
+    held.resolve();
+    await ack;
+  }
 });
 
 test("dispatches presentations and tokenized advance while preserving actionable refusals", async (t) => {
@@ -759,10 +859,15 @@ test("named frontend status binds the visible identity to observed target and mo
     assert.equal(JSON.parse(result.body).error_code, "frontend_mismatch");
   }
   assert.equal(f.calls.length, 0);
-  for (const action of ["pause", "stop"]) {
-    assert.equal((await post(`${viewer.url}/control`, { action })).status, 200);
+  Object.assign(f.snapshot, { busy: true, runId: "run-1" });
+  assert.equal((await status()).controls.stopRunId, null);
+  for (const body of [
+    { action: "pause" },
+    { action: "stop", runId: "run-1" },
+  ]) {
+    assert.equal((await post(`${viewer.url}/control`, body)).status, 200);
   }
-  assert.deepEqual(f.calls, [["pause"], ["stop"]]);
+  assert.deepEqual(f.calls, [["pause"], ["stopRun", "run-1"]]);
   actualUrl = frontend.targetOrigin + "/settings";
   f.snapshot.descriptor = { ...descriptor, id: "different-model" };
   assert.equal((await status()).frontend.matchesModel, false);

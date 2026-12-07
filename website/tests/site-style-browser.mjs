@@ -149,7 +149,11 @@ try {
       assert.equal(response.status(), file === missing ? 404 : 200, id);
       await page.evaluate(() => document.fonts.ready);
       if (name !== "small-phone" && file !== missing) {
-        const filename = name + "-" + file.replace(/\.html$/, "") + ".png";
+        const filename =
+          name +
+          "-" +
+          file.replaceAll("/", "-").replace(/\.html$/, "") +
+          ".png";
         await page.screenshot({ path: join(evidence, filename) });
         receipt.screenshots.push(filename);
       }

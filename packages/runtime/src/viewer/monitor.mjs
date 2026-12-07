@@ -25,6 +25,7 @@ let latest,
   descriptorKey,
   presentationKey,
   pending = false,
+  disconnectPending = false,
   startingPresentation = false,
   advancePending = false,
   streamFailed = false,
@@ -32,9 +33,15 @@ let latest,
   lastStreamRetry = 0,
   connectionIssue = null,
   statusFresh = false,
-  refreshPending = null,
+  stopExpiresAt = 0,
+  stopExpiryTimer,
+  statusSequence = 0,
+  lastSettledStatus = 0,
   lifecycleEvents = null;
 const endedLifecycles = new Set();
+// Status reads still waiting for the viewer. The first is the original read; a
+// later one is a recovery probe that the server may defer with 204.
+const pendingStatusReads = new Set();
 const STATUS_TIMEOUT_MS = 3000;
 const RECONNECT_GRACE_MS = 5000;
 const commandViews = new Map(),
@@ -104,14 +111,20 @@ function displayResult(result) {
 // Render ownership from one snapshot. A command response can arrive after a
 // different client starts the next run, so it must not replace this view.
 function currentFinalization(driver) {
-  const finalization = driver.finalization;
-  return driver.busy &&
+  const finalization = driver?.finalization;
+  return driver?.busy &&
     driver.runId &&
     finalization?.runId === driver.runId &&
     ["effect_evidence", "run_cleanup"].includes(finalization.phase) &&
     ["pending", "stalled"].includes(finalization.status)
     ? finalization
     : null;
+}
+
+function finalizationLabel(finalization) {
+  return finalization.phase === "effect_evidence"
+    ? "Waiting for effect evidence"
+    : "Waiting for run cleanup";
 }
 
 function renderResults(driver) {
@@ -125,7 +138,7 @@ function renderResults(driver) {
     ? `Run ${text(driver.runId)}`
     : "Run identity unavailable";
   $("active-outcome-label").textContent = finalization
-    ? `${finalization.phase === "effect_evidence" ? "Waiting for effect evidence" : "Waiting for run cleanup"}; final application outcome pending`
+    ? `${finalizationLabel(finalization)}; final application outcome pending`
     : sameRun
       ? "Finalizing this run; final application outcome pending"
       : "Run in progress; final application outcome pending";
@@ -286,18 +299,9 @@ function renderPresentation(driver, connected) {
   if (!presentation) return;
   const running = presentation.status === "running";
   const holding = running && presentation.phase === "holding";
+  const finalization = running && currentFinalization(driver);
   $("presentation-panel").dataset.status = presentation.status;
   $("presentation-title").textContent = presentation.title;
-  $("presentation-phase").textContent =
-    running && !connected
-      ? "Connection unavailable"
-      : running && driver.paused
-        ? "Paused by presenter"
-        : running
-          ? holding
-            ? "Holding for explanation"
-            : "Executing stage"
-          : title(presentation.status);
   $("presentation-progress").textContent =
     `Stage ${presentation.stage} of ${presentation.total}`;
   $("presentation-meter").max = presentation.total || 1;
@@ -310,16 +314,32 @@ function renderPresentation(driver, connected) {
         );
   $("presentation-stage").textContent = presentation.stageTitle;
   $("presentation-explanation").textContent = presentation.explanation;
-  $("presentation-hold").textContent =
-    running && !connected
-      ? "Observation unavailable; inspect the connection."
+  const phase = $("presentation-phase");
+  const hint = $("presentation-hold");
+  if (finalization) {
+    phase.textContent = "Finalizing";
+    hint.textContent = finalizationLabel(finalization);
+    if (Number.isInteger(driver.progress?.step))
+      $("presentation-meter").value = driver.progress.step;
+  } else if (running && !connected) {
+    phase.textContent = "Connection unavailable";
+    hint.textContent = "Observation unavailable; inspect the connection.";
+  } else if (running) {
+    phase.textContent = driver.paused
+      ? "Paused by presenter"
       : holding
-        ? presentation.manual
-          ? "Waiting for Advance"
-          : `${Math.ceil(Math.max(0, presentation.remainingMs) / 1000)}s remaining${driver.paused ? " · countdown paused" : " · or Advance when ready"}`
-        : running
-          ? "Observing and executing guarded application actions…"
-          : "Presentation finished. Inspect the application outcome below.";
+        ? "Holding for explanation"
+        : "Executing stage";
+    hint.textContent = holding
+      ? presentation.manual
+        ? "Waiting for Advance"
+        : `${Math.ceil(Math.max(0, presentation.remainingMs) / 1000)}s remaining${driver.paused ? " · countdown paused" : " · or Advance when ready"}`
+      : "Observing and executing guarded application actions…";
+  } else {
+    phase.textContent = title(presentation.status);
+    hint.textContent =
+      "Presentation finished. Inspect the application outcome below.";
+  }
   $("presentation-reason").textContent = presentation.reason || "";
   $("presentation-reason").hidden = !presentation.reason;
 }
@@ -583,6 +603,19 @@ function buildDescriptor(descriptor) {
     $("recipes").append(node("p", "empty-state", "No authored recipes."));
 }
 
+function currentStopRunId() {
+  const runId = latest?.controls?.stopRunId;
+  return statusFresh &&
+    performance.now() < stopExpiresAt &&
+    latest?.driver?.busy === true &&
+    typeof runId === "string" &&
+    runId.length > 0 &&
+    runId.length <= 256 &&
+    runId === latest.driver.runId
+    ? runId
+    : null;
+}
+
 function updateAvailability() {
   const driver = latest?.driver;
   const blocked =
@@ -624,6 +657,7 @@ function updateAvailability() {
     advancePending ||
       !latest?.connected ||
       driver?.paused ||
+      currentFinalization(driver) ||
       presentation?.status !== "running" ||
       presentation?.phase !== "holding",
   );
@@ -631,7 +665,7 @@ function updateAvailability() {
   $("pause").hidden = Boolean(driver?.paused);
   $("resume").hidden = !driver?.paused;
   $("resume").disabled = !latest?.connected;
-  $("stop").disabled = !latest?.connected || !driver?.busy;
+  $("stop").disabled = !currentStopRunId();
   $("speed").disabled = !latest?.connected;
 }
 
@@ -887,6 +921,13 @@ function channel(id, status, value) {
 
 function renderConnection() {
   const ended = latest?.lifecycle?.status === "ended";
+  const canDisconnect = latest?.canDisconnect === true;
+  setText(
+    $("browser-mode"),
+    canDisconnect ? "Your open Chrome" : "Controlled browser",
+  );
+  $("disconnect-chrome").hidden = !canDisconnect || ended;
+  $("disconnect-chrome").disabled = disconnectPending || !statusFresh;
   const issue = connectionIssue;
   const lost = issue && Date.now() - issue.since >= RECONNECT_GRACE_MS;
   const imageState =
@@ -1011,13 +1052,15 @@ function renderConnection() {
   $("connection-error").dataset.reason = reason;
   $("connection-error").dataset.severity = severity;
   setText($("connection-detail"), detail);
-  $("check-connection").disabled = Boolean(refreshPending);
+  $("check-connection").disabled = pendingStatusReads.size > 0;
   // The single notice already covers mismatch, without a second warning band.
   $("frontend-warning").hidden = true;
 }
 
 function staleObservation() {
   statusFresh = false;
+  clearTimeout(stopExpiryTimer);
+  stopExpiresAt = 0;
   if (latest) latest = { ...latest, connected: false };
   const driver = latest?.driver || {};
   renderPresentation(driver, false);
@@ -1235,77 +1278,137 @@ function subscribeLifecycle() {
   // Older viewers can omit this channel. Status remains the source of availability.
 }
 
-function refresh() {
-  if (refreshPending) return refreshPending;
-  refreshPending = (async () => {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), STATUS_TIMEOUT_MS);
-    let snapshot;
-    let reason;
-    try {
-      const response = await fetch("/status", {
-        cache: "no-store",
-        signal: controller.signal,
-      });
-      if (!response.ok) throw Error("Status request failed");
-      try {
-        snapshot = await response.json();
-      } catch {
-        reason = controller.signal.aborted
-          ? "status_timeout"
-          : "status_invalid";
-      }
-      if (!reason && !validStatus(snapshot)) reason = "status_invalid";
-    } catch {
-      reason = controller.signal.aborted
-        ? "status_timeout"
-        : "status_transport";
-    } finally {
-      clearTimeout(timeout);
-    }
-    if (!reason) {
-      const id = snapshot.lifecycle?.id;
-      // A final lifecycle event wins over any already-running open status read.
-      if (
-        endedLifecycles.has(id) ||
-        (latest?.lifecycle?.status === "ended" && !id)
-      )
-        return;
-      if (snapshot.lifecycle?.status === "ended") {
-        // Status and SSE may arrive in either order. Use the same captured
-        // terminal proof before closing the event stream; driver can still be
-        // an older observation that began before the viewer closed.
-        viewerEnded(snapshot.terminal || { lifecycle: snapshot.lifecycle });
-        return;
-      }
-      const previous = latest;
-      connectionIssue = null;
-      try {
-        render(snapshot);
-        subscribeLifecycle();
-      } catch {
-        latest = previous;
-        reason = "render_failed";
-      }
-    }
-    if (reason && latest?.lifecycle?.status !== "ended") {
-      connectionIssue = {
-        code: reason,
-        since: connectionIssue?.since ?? Date.now(),
-      };
-      staleObservation();
-    }
-  })().finally(() => {
-    refreshPending = null;
-    renderConnection();
-  });
+// A newer settled read supersedes older ones, even when an older response was
+// already decoded. Failure counts as settled so a late success cannot hide it.
+function settleStatusRead(read) {
+  if (read.controller.signal.aborted || read.sequence < lastSettledStatus)
+    return false;
+  lastSettledStatus = read.sequence;
+  for (const other of pendingStatusReads)
+    if (other.sequence < read.sequence) other.controller.abort();
+  return true;
+}
+
+function statusIssue(reason) {
+  if (latest?.lifecycle?.status === "ended") return;
+  connectionIssue = {
+    code: reason,
+    since: connectionIssue?.since ?? Date.now(),
+  };
+  staleObservation();
+  renderConnection();
+}
+
+async function refresh() {
+  const requestedAt = performance.now();
+  const [original, previousProbe] = pendingStatusReads;
+  if (previousProbe) {
+    // Keep the original read. Give successive probes longer to answer, even
+    // when the server defers one while an abandoned observation settles.
+    original.probeWindow *= 2;
+    previousProbe.controller.abort();
+    pendingStatusReads.delete(previousProbe);
+  }
+  const read = {
+    sequence: ++statusSequence,
+    controller: new AbortController(),
+    probeWindow: STATUS_TIMEOUT_MS,
+    retryAt: requestedAt + (original?.probeWindow ?? STATUS_TIMEOUT_MS),
+  };
+  pendingStatusReads.add(read);
   $("check-connection").disabled = true;
-  return refreshPending;
+  // A slow read is not abandoned: a healthy adapter may still answer. Until a
+  // newer status settles, retained state is stale and commands stay disabled.
+  const timeout = setTimeout(() => {
+    if (pendingStatusReads.has(read) && lastSettledStatus < read.sequence)
+      statusIssue("status_timeout");
+  }, STATUS_TIMEOUT_MS);
+  let snapshot;
+  let reason;
+  try {
+    const response = await fetch("/status", {
+      cache: "no-store",
+      signal: read.controller.signal,
+      ...(original && { headers: { "X-Daedlo-Status-Probe": "1" } }),
+    });
+    if (original && response.status === 204) {
+      // The server is still observing for older reads; probe again later.
+      original.retryAt = performance.now() + STATUS_TIMEOUT_MS;
+      return;
+    }
+    if (!response.ok) throw Error("Status request failed");
+    try {
+      snapshot = await response.json();
+    } catch {
+      reason = "status_invalid";
+    }
+    if (!reason && !validStatus(snapshot)) reason = "status_invalid";
+  } catch {
+    reason = "status_transport";
+  } finally {
+    clearTimeout(timeout);
+    pendingStatusReads.delete(read);
+  }
+  if (!settleStatusRead(read)) return renderConnection();
+  if (!reason) {
+    const id = snapshot.lifecycle?.id;
+    // A final lifecycle event wins over any already-running open status read.
+    if (
+      endedLifecycles.has(id) ||
+      (latest?.lifecycle?.status === "ended" && !id)
+    )
+      return renderConnection();
+    if (snapshot.lifecycle?.status === "ended") {
+      // Status and SSE may arrive in either order. Use the same captured
+      // terminal proof before closing the event stream; driver can still be
+      // an older observation that began before the viewer closed.
+      viewerEnded(snapshot.terminal || { lifecycle: snapshot.lifecycle });
+      return renderConnection();
+    }
+    const previous = latest;
+    connectionIssue = null;
+    try {
+      clearTimeout(stopExpiryTimer);
+      stopExpiresAt = requestedAt + STATUS_TIMEOUT_MS;
+      render(snapshot);
+      if (currentStopRunId()) {
+        stopExpiryTimer = setTimeout(
+          () => {
+            stopExpiresAt = 0;
+            $("stop").disabled = true;
+          },
+          Math.max(0, stopExpiresAt - performance.now()),
+        );
+      }
+      subscribeLifecycle();
+    } catch {
+      latest = previous;
+      reason = "render_failed";
+    }
+  }
+  if (reason) statusIssue(reason);
+  renderConnection();
 }
 
 $("check-connection").addEventListener("click", () => void refresh());
+$("disconnect-chrome").addEventListener("click", async () => {
+  if (!latest?.canDisconnect || !statusFresh || disconnectPending) return;
+  disconnectPending = true;
+  renderConnection();
+  try {
+    await mutate("/control", {
+      action: "disconnect",
+      value: latest.lifecycle.id,
+    });
+  } catch (error) {
+    message(error.message, true);
+  } finally {
+    disconnectPending = false;
+    renderConnection();
+  }
+});
 
-for (const action of ["pause", "resume", "stop"])
+for (const action of ["pause", "resume"])
   $("" + action).addEventListener("click", async () => {
     try {
       await mutate("/control", { action });
@@ -1314,12 +1417,24 @@ for (const action of ["pause", "resume", "stop"])
       message(error.message, true);
     }
   });
+$("stop").addEventListener("click", async () => {
+  const runId = currentStopRunId();
+  if (!runId) return;
+  try {
+    await mutate("/control", { action: "stop", runId });
+  } catch (error) {
+    message(error.message, true);
+  } finally {
+    await refresh();
+  }
+});
 $("advance").addEventListener("click", async () => {
   const presentation = latest?.driver?.presentation;
   if (
     advancePending ||
     !latest?.connected ||
     latest.driver.paused ||
+    currentFinalization(latest.driver) ||
     presentation?.status !== "running" ||
     presentation?.phase !== "holding"
   )
@@ -1358,8 +1473,15 @@ $("browser-image").addEventListener("load", () => {
   renderImage();
   renderConnection();
 });
-async function poll() {
-  if (latest?.lifecycle?.status !== "ended") await refresh();
+function poll() {
+  // A missing response can be recovered without discarding a healthy slow
+  // one: probe only after the newest pending read has had its window.
+  const newest = Array.from(pendingStatusReads).at(-1);
+  if (
+    latest?.lifecycle?.status !== "ended" &&
+    (!newest || performance.now() >= newest.retryAt)
+  )
+    void refresh();
   setTimeout(poll, 500);
 }
 subscribeLifecycle();

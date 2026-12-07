@@ -88,6 +88,70 @@ test("manifest recursively includes a curated versioned archive", async (t) => {
   );
 });
 
+test("the hosted asset rules and sitemap admit the exact Universal guide", async () => {
+  const ignore = await readFile(join(website, "public/.assetsignore"), "utf8");
+  assert.deepEqual(
+    ignore.split(/\r?\n/).filter((line) => line.startsWith("!/docs/")),
+    ["!/docs/", "!/docs/universal.html"],
+  );
+  const sitemap = await readFile(join(website, "public/sitemap.xml"), "utf8");
+  assert.ok(sitemap.includes("<loc>https://daedlo.com/docs/universal</loc>"));
+});
+
+test("the nested Universal guide and existing docs index have distinct clean routes and manifest entries", async (t) => {
+  const { site } = await fixture(t);
+  const { createWebsiteManifest } = await import("../scripts/manifest.mjs");
+  const { readPreviewResponse } = await import("../scripts/serve.mjs");
+  const publicRoot = join(site, "public");
+  await mkdir(join(publicRoot, "docs"));
+  const pages = [
+    { path: "docs", body: '<section id="sample-save">Sample save</section>' },
+    { path: "docs/universal", body: "<h1>Universal guide</h1>" },
+  ];
+  for (const { path, body } of pages) {
+    await writeFile(join(publicRoot, path + ".html"), body);
+    const response = await readPreviewResponse("/" + path, { publicRoot });
+    assert.equal(
+      response.status,
+      200,
+      "/" + path + " must serve its reviewed page",
+    );
+    assert.equal(response.body.toString(), body);
+  }
+  const { files } = await createWebsiteManifest({ websiteRoot: site });
+  for (const { path, body } of pages) {
+    assert.equal(
+      files.find((f) => f.path === "public/" + path + ".html")?.sha256,
+      sha256(body),
+    );
+  }
+  await writeFile(join(publicRoot, "docs/draft.html"), "Private draft");
+  assert.equal(
+    (await readPreviewResponse("/docs/draft", { publicRoot })).status,
+    404,
+  );
+  await assert.rejects(
+    createWebsiteManifest({ websiteRoot: site }),
+    /allowlist.*docs\/draft\.html/,
+  );
+});
+
+test("a symlink cannot substitute the directory containing the reviewed Universal guide", async (t) => {
+  const { root, site } = await fixture(t);
+  const { createWebsiteManifest } = await import("../scripts/manifest.mjs");
+  const { readPreviewResponse } = await import("../scripts/serve.mjs");
+  const publicRoot = join(site, "public");
+  const other = join(root, "other");
+  await mkdir(other);
+  await writeFile(join(other, "universal.html"), "Private file");
+  await symlink(other, join(publicRoot, "docs"));
+  assert.equal(
+    (await readPreviewResponse("/docs/universal", { publicRoot })).status,
+    404,
+  );
+  await assert.rejects(createWebsiteManifest({ websiteRoot: site }), /symlink/);
+});
+
 test("staging writes verified bytes and renders only final release values", async (t) => {
   const { site, kit, bytes, metadata } = await fixture(t);
   const { stageRelease } = await import("../scripts/stage-release.mjs");
@@ -285,7 +349,11 @@ test("website acceptance checks real download links and refuses a stale installa
         throw error;
       },
     );
-    if (content) await writeFile(join(site, "public", name), content);
+    if (content) {
+      const target = join(site, "public", name);
+      await mkdir(dirname(target), { recursive: true });
+      await writeFile(target, content);
+    }
   }
   await writeFile(
     join(site, "templates/install.html"),
@@ -298,7 +366,10 @@ test("website acceptance checks real download links and refuses a stale installa
   await stageRelease({ releaseDirectory: kit, websiteRoot: site });
   const result = await checkWebsite({ websiteRoot: site });
   assert.equal(result.archives, 1);
-  assert.equal(result.pages, 11); // Includes the standalone workflow illustration and the archived October 11 demo.
+  const expectedPages = [...PUBLIC_FILES].filter((name) =>
+    name.endsWith(".html"),
+  );
+  assert.equal(result.pages, expectedPages.length);
   const path = join(site, "public/install.html");
   await writeFile(
     path,

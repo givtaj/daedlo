@@ -1,5 +1,509 @@
 # Verification record
 
+## One shared runtime for the Universal recorder · December 7, 2026
+
+**Passed from source in a Linux x64 cloud container, Node 22.23.5.** The
+standalone recorder no longer carries a copy of the alpha.9 runtime.
+`packages/universal-runtime` holds only package metadata (now
+`0.1.0-alpha.8`), and the release script packs it from `packages/runtime/src`.
+The vendored alpha.9 release tools stay a frozen snapshot.
+
+The 11 Universal test files that imported the copy were first pointed at
+`packages/runtime/src`. Before porting, 15 tests failed on genuine assertions:
+`journal_runtime_required`, invalid journal metadata, 0 settled reports where 1
+was expected, a password journal check, and status probes answered 200 instead
+of 204. The slow-recovery file hung until stopped. The pack test first failed
+because the recorder still had its own `src`.
+
+After moving the journal hook, error-metadata handling and slow-status
+recovery into the shared runtime:
+
+| Check | Result |
+| --- | --- |
+| `tests/universal-*.test.mjs`, with the notebook engine built | 299/299, including the new frozen-tools guard |
+| `npm test` and `npm run check` | 353/353, pass |
+| `test:viewer`, `test:controls`, cleanup, attribution, finalization, result-session and motion browser checks | 44/44, 9/9, 19/19 |
+| `test:cli` | 13/18. The 5 `cli-factory-browser` cases assert Chromium's exact path, which differs in this container, as on PR 77 |
+| Packed `0.1.0-alpha.8` candidate, installed in a fresh consumer | 11/11 installed viewer and CLI cases; installed Stop timing PASS (slow idle read 3,412 ms, Stop expiry 3,000 ms from poll start, 0 stale Stop posts, 1 readback) |
+| Published recorder alpha.7 rebuilt from its tag | `a4199e7b…` matches the accepted record |
+| `tests/release-*.test.mjs` | 731/732, 1 skipped |
+| Public metadata, guardrails, CI policy and Compose CI tests | 141/141 |
+
+One assertion changed. The shared viewer reports a lost local viewer as
+`Reconnecting` with reason `status_transport`, not the alpha.9 wording
+`Disconnected`. The test still checks that an older decoded status cannot
+override the newer failure and that Stop sends nothing after it.
+
+The guard test failed when a line was appended to a vendored tools file and
+passed again after the file was restored. Browser checks used Chromium
+158.0.8127.88 under Playwright 1.65.0. Not run here: Rust (unchanged), the
+Swagger browser suite (unchanged) and the packaged Universal CI lanes, which
+need release downloads.
+
+## Opening a named repository from GitHub’s repository list · December 7, 2026
+
+**Passed in the Daedlo panel in desktop Chrome on macOS.** From GitHub’s
+**All repositories** page, the panel opened the public Daedlo repository in
+the original signed-in tab. The action returned `completed / success`.
+The URL and GitHub’s repository identity metadata both matched the requested
+owner and repository. The panel stayed connected after navigation.
+
+The v2 descriptor initially lacked `open_repository`. After adding the command,
+the visible-link case passed live. A second live check started with the target
+hidden by a search. Typing a new filter alone left the old results in place,
+and the action failed. The adapter now submits the filter with Enter when the
+target has yet to appear. The updated panel passed the same filtered-list
+check and opened the requested repository in the original tab.
+
+The [GitHub protocol checks](../integrations/github/model-test.mjs) and all
+30 [isolated Chromium cases](../integrations/github/synthetic-test.mjs)
+passed. They cover same-named repositories under different owners, missing or
+ambiguous links, filter submission and mismatched destination evidence.
+
+## Opening GitHub’s repository list in an existing session · December 7, 2026
+
+**Passed in the local Daedlo viewer on macOS.** From a signed-in GitHub
+homepage, **Open all repositories** followed GitHub’s link in the original
+Chrome tab. Daedlo verified the expected account, the `/repos` route, the
+**My repositories** link and the repository filter. The command returned
+`completed / success`. Chrome independently reported `https://github.com/repos`
+in that tab. The existing session required no new login.
+
+The first live click timed out with the viewer in front. Bringing the GitHub
+tab forward let the same click finish. The regression initially observed a
+trusted click without the required foreground step. The action now brings
+the selected tab forward before clicking. Passive account verification
+preserves the current tab.
+
+The live check used a locally configured account. The
+[portable integration](../integrations/github/README.md) takes its expected
+login from the environment. Its protocol checks and 21 isolated Chromium
+scenarios passed, including wrong-account, missing-control and incomplete
+destination cases.
+
+## Live attachment to an everyday Chrome on macOS · December 7, 2026
+
+**Passed through the standard CLI and live viewer.** Desktop Chrome
+158.0.8127.108 showed its server running at `127.0.0.1:9222`. Default
+channel discovery failed because macOS denied the read of
+`DevToolsActivePort`. The new `--chrome-address` regression first failed
+with an unknown option. With the address supplied, Daedlo connected through
+Chrome's native approval endpoint to the user's existing public portfolio tab.
+
+The viewer rendered a live image. Its read-only homepage check confirmed the
+page title, author heading, projects section and Daedlo link and returned
+`completed / success / not_attempted`. The viewer accepted **Disconnect**
+with HTTP 202 and the CLI exited with code 0. Its resource report recorded
+the debugging connection, viewer and session as closed, and the user's
+browser, context and tab as attached. A separate read-only macOS lookup
+confirmed that the portfolio URL was still open in Chrome after CLI exit.
+This public page required no login. Saved-password autofill, passkeys and
+external sign-in remain untested.
+
+## Use my open Chrome · December 7, 2026
+
+**Local CLI and installed-package acceptance passed on macOS arm64.** The
+[browser regression](../packages/runtime/tests/cli-open-chrome-browser.mjs)
+started with a protected notebook returning 403, a pending terminal handoff
+and an unrelated open tab. After one fixture sign-in and a draft edit in
+Chrome, the viewer showed the existing draft and ran a guarded edit. Clicking
+**Disconnect** exited the CLI cleanly. The edited draft and the other tab's
+draft survived, and reloading the protected page returned 200. A second
+attachment ended when the selected tab navigated to a different origin.
+
+The test ran with Playwright 1.65.0 using bundled Chromium and Google Chrome
+158.0.8127.108. A fresh offline install of the locally packed runtime also
+passed the Chrome test. Its tarball SHA-256 was
+`d50ff67cce40e285671aac4cc8662dfbe132006f9f61872ec35b7fdb7cb1b7aa`.
+The test mapped the Playwright `chrome` channel to a disposable profile's
+loopback endpoint. That fixture did not exercise Chrome's native approval
+dialog, saved-password autofill, passkeys or an external identity provider. The signed-in
+fixture viewer and its Disconnect control were visually inspected.
+
+Before implementation the real-browser CLI check expected a readiness prompt
+and received `Unknown option: --use-my-open-chrome`. Viewer checks also found
+that a tab could leave the approved origin, return and resume observation.
+Regressions now exercise permission denial, cancellation, ambiguous tabs,
+cross-origin and credential-bearing navigation, pending observation and
+capture, and viewer-instance-bound disconnect. The final Node suite passed
+342/342 and the CLI browser suite passed 11/11. Syntax, formatting, public
+types, Rust workspace tests, notebook acceptance, controls, motion, viewer and
+Ninja UI checks passed. One CLI cleanup timing case initially exceeded its
+two-second limit during concurrent verification. It passed in isolation and
+in the final full suite with its original assertion and timeout.
+
+## Universal alpha.7 on-site guide · 2026-12-07
+
+Before the guide was added, a reader at `/docs` had no Universal link and
+the clean preview route `/docs/universal` returned 404. The staged site now
+serves both routes and preserves the existing `/docs#sample-save` entry.
+The installed recording example uses the released Universal workspace
+0.1.0-alpha.7, recording runtime 0.1.0-alpha.6 and engine SDK 0.1.4-alpha.9.
+
+On macOS arm64 with Node 24.22.2, npm 11.21.2 and Rust 1.96.0, the five
+command blocks read directly from the rendered guide ran in one shell in a
+new directory with existing toolchain caches. The three release archives
+matched their published digests. The notebook recorded one browser write
+attempt, one server write and one stored row. Independent readback returned
+`Example note`. History contained the same run ID, a completed execution,
+a saved effect and 16 journal events. Backup verification returned the same
+SHA-256 as backup creation. Restore into a new workspace yielded byte-identical
+history. A separate fresh public installation reproduced the recording; the
+guide's image shows the resulting history panel after the browser closed.
+
+The staged website passed 107 tests, the 13-page link and archive check, and
+99 publisher renewal tests. Chromium verified the Universal and basic sample
+links on desktop and phone, exact clipboard text for all six command blocks,
+manual selection when clipboard access was denied and readable commands with
+JavaScript disabled. Layout fit 1440, 390 and 320 px. Local Wrangler/workerd
+served the nested guide and its canonical redirect. These checks cover a local
+publication candidate and the released notebook example.
+
+## Standalone Universal recorder alpha.7
+
+On 2026-12-07 two normalized offline packs from `7c1c34b629c51c044407003ca70ee8883993ba9e` produced the same 72,517 bytes and verification receipt. The tarball SHA-256 is `a4199e7bbcacbdac2644f5e22f3c17bd1275af13665ad48ba3b86e8d05b773a2`. Two independent consumers on the same macOS ARM64 host matched all 28 Git, archive and installed files. Both used npm 11.21.2, locked Playwright 1.65.0 and cached Chromium 158.0.8127.18.
+
+| Node | Installed viewer | Installed CLI | Timed Save / Stop | Expiry from poll start |
+| --- | --- | --- | --- | --- |
+| 22.23.4 | 4 PASS | 7 PASS | PASS | 3,001.2 ms |
+| 24.22.2 | 4 PASS | 7 PASS | PASS | 3,001.6 ms |
+
+Each timed run sent one Save after a healthy 3.4-second response and independently read one row. An expired click sent zero control requests. A fresh response enabled one Stop for the current run. Its report reopened after exit 0 with stopped execution, saved effect and all owned resources closed. In the replacement case an old run ID returned 409 and the replacement completed. The workspace-managed recorder launch and authenticated History remain separate open gates.
+
+[Measured acceptance](verification/recorder-alpha7.json) · [Install, project map and follow-up](standalone-recorder-alpha7.md)
+
+## Universal recorder slow status and exact journal reopening · 2026-12-05
+
+The local candidate at `206ba28f38bd762a235ac29969c0ae09a6bf2708`
+includes the report fix at `537bd67`. Both review findings reproduced on
+`6949255`. Checks used Node 24.22.2 and cached Playwright 1.65.0 on macOS ARM64.
+
+- **Save and Stop.** With valid viewer status replies taking 3.4 seconds,
+  Chromium showed Connected and dispatched one Save on both alpha.7 and the
+  fixed recorder. The reviewed recorder displayed Disconnected and disabled
+  Save. With a paused run, a slow reply enabled Resume while Stop stayed
+  disabled. A fresh reply then authorized Stop for that run. Another case
+  held the first read indefinitely and delayed a later recovery by 4.1
+  seconds. Save recovered and Stop stayed expired. All four browser cases
+  and three HTTP/session cases passed.
+- **Journal reopening.** For an adapter rejection with a null code, the
+  fixed recorder preserved the null in the result and omitted the unavailable
+  code on the terminal event. After writer close, a newly opened workspace
+  returned a report strictly equal to the original. The same comparison passed
+  on alpha.7. On `6949255` the JSON bytes matched but the objects differed.
+  A known code round-tripped on all three revisions. All five finalization
+  cases passed, including a missing presentation error message.
+- **CLI.** All seven source CLI cases passed. A delayed Stop for the old run
+  returned HTTP 409. Two additional journal-backed CLI runs stopped before
+  and after a save. Independent readback found zero and one row respectively.
+  Both journals reopened with complete history and exactly one matching
+  finished report.
+
+The focused checks in this checkout can be repeated with:
+
+```sh
+node --test --test-concurrency=1 tests/universal-recorder-finalization.test.mjs \
+  tests/universal-stop-run.test.mjs tests/universal-stop-run-browser.test.mjs \
+  tests/universal-viewer-slow-recovery.test.mjs
+CLI_TEST_BINARY="$PWD/packages/universal-runtime/src/cli.mjs" \
+  node --test packages/runtime/tests/cli-stop-browser.mjs
+```
+
+## Universal recorder run-bound Stop · 2026-12-03
+
+On recorder commit `07bc992`, Chromium kept Stop disabled
+when a fresh viewer status identified an active run but the adapter could no
+longer observe the application. The same source accepted an HTTP Stop without
+a run ID. During development, a held observation also delayed acknowledgement
+of a Stop that had already reached the session.
+
+The revised recorder sends the active run ID with Stop. The session compares it
+at dispatch and acknowledges an accepted request immediately. A later run
+refuses the old ID with HTTP 409. Repeating the request during the same run
+produces one Stop event. Before the first status, after transport failure or
+browser closure, and three seconds after the last eligible poll began, the
+viewer disables Stop. A bounded status request permits recovery on a fresh
+poll while an earlier request is still withheld.
+
+Seven Chromium cases passed through the source `daedlo-universal-runtime` CLI
+on macOS ARM64 with Node 24.22.2 and Playwright 1.65.0. They covered connected
+Stop, ordinary Pause/Resume, observation loss before and after a save, transport
+loss and recovery, a stalled poll, and a delayed Stop arriving during a
+replacement run. Stopping before dispatch left zero rows. Stopping after
+dispatch retained one independently read row. The delayed request returned
+409 and the two deliberate saves produced two rows. Each case compared the
+result with the CLI shutdown report and checked owned-resource cleanup.
+
+Two recorder HTTP/session checks and one browser timing check also passed. The
+latter held a status request indefinitely, verified that a stale click sent
+zero controls, and restored Stop through a fresh poll. A TypeScript check
+confirmed that concrete sessions expose `stopRun(id)` and custom session
+facades can omit the capability.
+
+These checks run from the repository root with its locked test dependencies
+and Chromium available.
+
+```sh
+node --test tests/universal-stop-run.test.mjs tests/universal-stop-run-browser.test.mjs
+CLI_TEST_BINARY="$PWD/packages/universal-runtime/src/cli.mjs" \
+  node --test packages/runtime/tests/cli-stop-browser.mjs
+```
+
+The CLI checks used a disposable application, an independent row readback and
+the repository's protocol fixture. Packaged installation, workspace-shell
+managed launch and customer acceptance remain separate checks. Public Universal
+alpha.7 retains its published recording runtime alpha.6.
+
+## Runtime Foundations · run-bound Stop · local source · 2026-12-03
+
+Chromium reproduced four failures on Basic A1 `58a054c`. Loss of application
+observation disabled Stop both before and after the write. A Stop sent from
+one viewer for run A arrived after run B started in another viewer and stopped
+B. A held status poll left the old Stop enabled until the request timed out.
+
+On the Basic A2 source, seven synthetic CLI/viewer scenarios passed. A healthy
+Stop and a Stop during observation loss before dispatch recorded `not_attempted`.
+Stop after a saved write returned `stopped` with effect `saved`. One independent
+application GET per scenario found zero rows before dispatch and exactly one
+row after the write. The CLI's saved report agreed with the command result and
+all owned resources closed on exit. Save and Resume stayed disabled in the
+viewer through observation loss. A healthy Pause/Resume finished one save.
+
+Taking the viewer offline and holding an unanswered status poll each disabled
+Stop. A fresh status restored it. Delayed delivery of A's Stop received HTTP
+409 with `run_not_active` while B completed. Both intended writes appeared in
+one independent readback. A separate loopback check held application
+observation indefinitely and verified that an accepted Stop returned its run ID
+immediately. The 107 focused runtime and viewer HTTP cases passed on Node
+24.22.2. Run `npm run test:cli` to repeat the CLI browser checks.
+
+## Runtime Foundations milestone 1 · local source · 2026-12-03
+
+The basic runtime and browser checks started from main `cfd7811`. Eight
+assertions failed on the original source with a held `endRun`. The first run
+exposed `ok:true` while its completed report was absent. On a second run the
+live result switched from the prior run ID to the pending one. Chromium
+reproduced the missing prior result after a viewer reload.
+
+On the corrected source, all 126 focused lifecycle, reporting, control and
+viewer checks passed on macOS ARM64 with Node 22.20.0 and 24.22.2.
+The cases included successful and rejected cleanup, a preserved saved effect,
+Pause/Resume and Pause/Stop during a held hook, and a resource snapshot that
+reads the session during report capture. Both the return value and the
+retained report identified the same finished run. Cleanup failure produced
+one terminal event and one sanitized cleanup marker. Syntax, public types
+and formatting passed.
+
+Six focused Playwright 1.65.0 Chromium checks passed on Node 24.22.2. The
+two-save fixture showed the first run's ID and saved result while the second
+was finalizing. When cleanup rejected, the second run reported its saved
+effect and incomplete cleanup, with two writes total and zero command replays.
+In the timed presentation, the earlier panel said “Executing stage” after
+the action had finished. It now showed “Finalizing” and “Waiting for run
+cleanup” while the original hook was held. Advance was disabled. The fixture
+recorded one write, one cleanup and a clean close. Desktop and 390 px views
+were inspected. All eight independent notebook browser scenarios also passed
+with the cached notebook engine `d70b7679333de0e55983ed9f08b9b879c53571919d83658b409b8b33203f79c9`.
+
+Basic implementation `6762efc` and Universal recorder head `07bc992` are
+separate local candidates. On Universal's published base `dddcecc`, three
+held-cleanup cases initially observed `execution:"completed"` while the hook
+was still running. On the candidate, all five recorder-specific regressions,
+85 shared source checks and five Chromium checks passed on Node 24.22.2.
+The recorder-specific cases exercised one journal intent per guarded save and
+confirmed that an incomplete adapter error still permitted a subsequent run.
+This checkpoint covers local source. Frozen-package, customer canary and
+Fargate acceptance have separate gates in the
+[release plan](plan.md#runtime-foundations--december-2026).
+
+## Disposable note sample for first-time readers · 2026-12-03
+
+Before implementation the stock starter produced a connected viewer in the Ready
+state with zero notes. The visitor check expected one saved note and a refused
+second attempt. The website check also found no sample link beside the recorded
+Roots save. The starter guide named engine alpha.8 while its actual source
+manifest pins alpha.13.
+
+On macOS arm64, Chromium followed the staged homepage link and downloaded
+the GitHub source ZIP for `6fb9fecea563058298417d3f0c16754b5376e57d`.
+In the extracted ZIP, with empty npm, Chromium and Cargo caches, the three
+documented commands completed using the installed Node 24.22.2, npm 11.21.2
+and Rust 1.96.0 toolchain. The viewer connected to the browser and the fixture.
+An independent API read found one plain note with text `Starter note`.
+The two canonical reports had distinct run IDs. The first showed
+`completed / success / saved`; the second showed `rejected / recipe_disabled /
+not_attempted`. The viewer displayed the preserved `Pending draft`.
+Terminal Ctrl+C closed both loopback endpoints, removed the temporary build and
+left only `saved.json` and `rejected.json` in the run directory.
+
+An empty Chromium cache reproduced the missing-executable diagnostic before a
+viewer URL was emitted. Interrupting compilation initially left a compiler
+active; the targeted test now checks cancellation of the sample's owned
+compiler group before its build directory is removed. All 103 staged website
+tests passed. Desktop and phone checks reached the sample from both Roots
+links, and layout checks passed at 1440, 390 and 320 px. These are local
+source and staged-site results. Production rollout requires separate approval.
+
+## On-site documentation and onboarding · 2026-12-01
+
+Before the route was added, the preview returned HTTP 404 for `/docs`.
+After staging the signed generation-59 alpha.12 feed, Chromium followed the
+Roots recording into the worked result, setup, the Codex installer and report
+recovery at desktop and phone widths. The docs opened directly at `/docs`.
+The clipboard check read back the complete 7,134-character installer prompt.
+Navigation and layout passed at 1440, 390 and 320 pixels. The staged site
+passed 102 website tests and its link check covered 12 pages and 11 archives.
+These checks exercised the documentation journey. The application recordings
+retain their original dates and release identities.
+
+
+### Production readback
+
+[PR #68](https://github.com/givtaj/daedlo/pull/68) merged as `a451adf`
+after all five PR checks passed. The [production publisher](https://github.com/givtaj/daedlo/actions/runs/46716189995)
+confirmed 100% activation of Worker version `1350d45c-dedd-4295-bf01-32a7beabfffb`
+at 18:34:58 UTC. Its immediate live check failed with “Renewal response exceeds
+bounded size.” The job did not identify a path.
+
+At 18:35:18 UTC, a separate browser still received a 404 for `/docs`, and an
+independent read found three older HTML files. By 18:35:55 UTC all 70 served
+assets matched the staged manifest and the reviewed source or frozen release
+hashes, including all 33 versioned download files. The signed catalog advanced
+from generation 59 to 60 with the same releases and the alpha.12 installer.
+At 18:37 UTC, the public catalog matched the signed Actions checkpoint byte
+for byte. All 70 files returned `nosniff`, the 34 immutable assets and catalog
+had their expected cache policies, and all nine private boundary checks returned
+404.
+
+Desktop (1365 px) and mobile (390 px) Chromium then followed the homepage and
+recorded Roots save to the worked result, setup, the full selectable installer
+prompt and missing-report recovery. Both journeys stayed on `daedlo.com` and
+completed with zero browser or network errors. [Public docs](https://daedlo.com/docs)
+
+## Technical documentation index · 2026-12-01
+
+At `7bdf6f3`, the repository README and the staged integration guide lacked
+an entry point to the technical docs index. Both entry-point checks passed
+after adding it. All 50 local links in the two READMEs resolved, including
+their section anchors. The worked examples matched the existing Roots and
+Architecture Studio evidence JSON.
+
+On the staged site, Chromium activated the guide’s documentation link by
+keyboard and followed the invalid-save example to the Architecture Studio
+recording and its evidence link. The test intercepted the GitHub request
+and verified its destination. Desktop and phone screenshots were inspected.
+All 100 website tests, staged site acceptance and layout at 1440, 390 and
+320 pixels passed. The application examples retain their original test dates.
+
+## Homepage routes to a first flow · 2026-12-01
+
+At `d1fbfe7`, Chromium found no link in the homepage hero for a visitor
+who wanted to try a flow on their own application. On the revised staged
+homepage, both the recorded-run action and the first-flow guide link fit
+on the first screen at 1365 × 900 and 390 × 844. Tab moved between them
+and Enter opened the guide at its route choices. Desktop and phone screenshots
+were inspected. The site-wide layout check passed at 1440, 390 and 320 pixels.
+All 100 website tests and staged site acceptance passed. This exercise
+covered discoverability in Chromium. Human adoption and conversion remain
+unmeasured here.
+
+## First-flow integration guide · 2026-12-01
+
+Against the November 30 onboarding source (`0380e9c`), desktop Chromium
+could not find a homepage link to the first-flow guide. The content regression
+also found no worked result in the guide. Both passed after the guide and
+homepage changes. The guide uses the published November 9 Roots save and
+November 18 Swagger capture as historical examples.
+
+On the local site staged with the alpha.12 installer, all 100 website tests
+passed. The site acceptance check verified 11 pages and 11 curated archives.
+Chromium followed the new guide on desktop and phone to the Codex prompt,
+Compose instructions, Swagger capture, Roots recording and its evidence JSON.
+The JSON confirmed the same saved row after browser reload. The browser test
+intercepts GitHub navigation and checks the requested documentation URLs.
+The onboarding clipboard and manual fallback checks passed, as did layout at
+1440, 390 and 320 pixels. The desktop and phone guide screenshots were inspected.
+These checks covered local documentation and navigation. The recorded
+application runs retain their original dates and scope.
+
+## First-flow onboarding handoff · 2026-11-30
+
+The source change was tested against the staged public alpha.12 installer.
+Before the edit, Chromium failed the assertion that Swagger guidance appears
+before Copy. A second assertion found no link from the handoff to the recorded
+Roots evidence. The updated page passed all 99 website tests, the staged public
+site check and the desktop and phone Chromium onboarding checks, including exact
+clipboard content, keyboard/manual fallback and the version-specific installer.
+
+| Disposable check | Observed result |
+| --- | --- |
+| Managed, published alpha.12 | The installed managed reference passed eight checks. In a separate native CLI walkthrough, setup made zero live writes. A draft disabled the save recipe. Dispatch returned HTTP 409, retained the draft and made zero writes. One explicit save added one independently matched record. A guarded stop and restart preserved it and its archive. A second explicit run added one more record. Final cleanup passed. |
+| Standalone Swagger, published alpha.12 | All 19 installed checks passed with cleanup. The read-only profile sent one explicit GET through Swagger UI. A denied POST added zero requests. The separate installed helper classified an allowed write as uncertain until independent readback confirmed it. |
+| Fresh reader of the source handoff | A same-day Codex contributor independently reran the managed example from the revised instructions with existing dependencies. All eight checks and cleanup passed. The reader matched the saved screenshot's run ID with the archived save and found the rejected run with no attempted write. |
+
+The reader's initial attempts exposed two issues. The default macOS temporary
+directory resolved through a symlink, and a trailing file display masked the test exit status.
+The revised block uses a fresh physical path under ignored artifacts and
+returns the runner's exit status. The installed route checks ran on macOS
+arm64 with Node 24.22.2, Rust 1.96.0 and Chromium 158.0.8127.18. The exercise
+covered synthetic fixtures and local staged pages. Later-day human use and
+public website deployment are outside this result.
+[Worked handoff](agent-onboarding.md#worked-first-flow-handoff)
+
+## Universal alpha.7 npm shortcut — 2026-11-28
+
+Fresh macOS ARM64 installations of the alpha.7 workspace on Node 22.23.4 and
+24.22.2 ran `daedlo-universal` from PATH. Both printed help and returned exit
+status 1 for an invalid command. The same test on alpha.6 returned exit status
+0 with empty output. The workspace archive has SHA-256
+`7cda746ce1b5e31bb5a558d330dd29b453f81a47d7ee6d185ffb7c60bd2414b4`.
+
+With Node 24, the alpha.6 recording runtime and the alpha.9 model SDK, the
+notebook made one browser request to save a note. The application recorded one
+write and independently returned that note. The installed shortcut verified a
+four-file backup and restored the complete history listing and run report.
+Both matched the originals byte for byte. A second installation in a macOS
+account matched all 111 files in the verified archive and read the expected
+synthetic run report from a fresh login shell.
+[Installation, live recording and restore](universal-alpha7-release.md)
+
+## Universal alpha.6 with live recording — 2026-11-27
+
+The public prerelease pairs the separately installed workspace and recording runtime,
+both version 0.1.0-alpha.6. The 334,195-byte workspace archive reproduces SHA-256
+`3f32ad5cbad60c649b96b0c989bbb47eb168d325f46b9d1a717ce4b5bbf8a6f9`.
+The recording runtime SHA-256 is
+`40c49a9152870bd31a0df87354f0ef55c00830f6a6d41da9c4e1155d09cc261a`.
+These distributions use the explicit integration runner. The ordinary basic
+installer and signed update feed retain their existing versions.
+
+| Local gate | Observed result |
+| --- | --- |
+| Reproducible packages | Node 22.23.4 and 24.22.2 reproduced both tarballs and their verification records. |
+| Storage regressions | 279 tests passed on each Node pin. These cover journal and catalog recovery, target isolation, schema migration, backup and restore. |
+| Public recording example | On macOS ARM64, Node 24.22.2 and the installed packages saved one synthetic note in Chromium. Independent application readback found one row, the browser observed one write attempt, and the installed workspace returned the matching completed report. |
+| Isolated application acceptance | Two synthetic accounts retained one distinct row each. A transport abort and an expressly retried lost response accounted for four browser attempts and three upstream requests. All 15 reports survived process replacement, full restore and compatible rollback. Storage-only recovery submitted no further application writes. |
+
+The downloadable components comprise the workspace, the newly named recording
+runtime and the previously published alpha.9 Rust model SDK. Application-specific
+models, authentication and data stay with each integration. See the
+[installation and rollback guide](universal-release.md) for exact component
+identities and the runnable public example.
+
+All five hosted jobs passed for the tagged commit. The Node 22 and 24 builds
+each reproduced the nine release files and verified a live save using the
+packaged SDK. An anonymous macOS ARM64 installation verified all nine downloads
+and matched 139 installed npm files. Its browser submitted one write and the
+application returned one note. The installed CLI verified a four-file backup
+and restored the original run report exactly.
+[Exact-commit CI](https://github.com/givtaj/daedlo/actions/runs/46059831497) ·
+[Public release and checksums](https://github.com/givtaj/daedlo/releases/tag/universal-v0.1.0-alpha.6)
+
+On that macOS installation the npm Universal CLI symlink exited successfully
+with empty output. Running the CLI file in the installed workspace package with
+Node produced help, history and backup results. Use the
+[corrected alpha.6 CLI commands](universal-alpha6-cli.md).
+
 ## Installed model migration waits for Revert · 2026-11-25
 
 On the first Node 22.23.4 run at merge commit `11561f6`, the Update page
@@ -4310,8 +4814,8 @@ implementation is unchanged from `42ef2a3`; the later `b74e830` checkpoint chang
 only documentation. The source and exact installed-package test evidence below
 remains inspectable; these tests were not rerun for this availability review.
 
-The temporary Roots consumer `/private/tmp/roots-daedlo-resume-20261019` is absent
-at this check. Its ignored Roots acceptance receipts and native evidence are not
+The temporary Roots consumer from October 19 is absent at this check.
+Its ignored Roots acceptance receipts and native evidence are not
 available at their recorded locations. The cause of the directory's disappearance
 has not been established. The final integration archive and strict closure were
 not completed, and no replacement is claimed. Recovery is in progress; recovered

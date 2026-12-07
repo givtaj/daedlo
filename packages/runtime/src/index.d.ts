@@ -240,7 +240,13 @@ export interface Snapshot {
   }>;
   presentation: PresentationProgress | null;
 }
-export interface DriverSession {
+interface RunStopControl {
+  /** Synchronously request cooperative Stop for this exact active run. */
+  stopRun(
+    runId: string,
+  ): { ok: true } | { ok: false; error_code: "run_not_active"; error: string };
+}
+export interface DriverSession extends Partial<RunStopControl> {
   startPresentation(id: string, revision: string): Promise<Result>;
   advancePresentation(stageId: string): {
     ok: boolean;
@@ -315,6 +321,22 @@ export type DriverProject = {
 export type CreateProject = (options: {
   resources: ResourceScope;
 }) => DriverProject | Promise<DriverProject>;
+export const RUNTIME_CAPABILITIES: Readonly<{ runJournal: 1 }>;
+/** Awaited persistence barriers. Metadata excludes observations and command parameters. */
+export interface RunJournalHooks {
+  startRun(info: {
+    runId: string;
+    command: string | null;
+    recipe: boolean;
+    startedAt: string;
+    identity: Record<string, unknown>;
+  }): void | Promise<void>;
+  beforeEffect(info: {
+    runId: string;
+    command: string;
+    effectIndex: number;
+  }): void | Promise<void>;
+}
 export function createDriverSession<F>(options: {
   page: Page;
   context: BrowserContext;
@@ -322,10 +344,11 @@ export function createDriverSession<F>(options: {
   adapter: BrowserAdapter<F>;
   identity?: Record<string, unknown>;
   resources?: ResourceScope;
+  runJournal?: RunJournalHooks;
   presentations?: Presentation[];
   /** 1..60000ms, default 5000; marks finalization stalled without abandoning its hook. */
   finalizationWaitMs?: number;
-}): Promise<DriverSession>;
+}): Promise<DriverSession & RunStopControl>;
 export interface FrontendIdentity {
   name: string;
   targetOrigin: string | null;
@@ -349,6 +372,10 @@ export function createViewer(options: {
    * Publish container ports on host loopback only. This viewer is unauthenticated. */
   publicOrigin?: string;
   frontend?: FrontendIdentity;
+  /** End observation and capture if the selected tab leaves this exact HTTP(S) origin. */
+  captureOrigin?: string;
+  /** Offer Disconnect in an origin-bound viewer. The owner performs shutdown. */
+  onDisconnect?: () => void;
 }): Promise<{ url: string; close(): Promise<void> }>;
 export function createResourceScope(): ResourceScope;
 export function createEngineClient(
