@@ -1,5 +1,18 @@
 # Verification record
 
+## Standalone Universal recorder alpha.7
+
+On 2026-12-07 two normalized offline packs from `7c1c34b629c51c044407003ca70ee8883993ba9e` produced the same 72,517 bytes and verification receipt. The tarball SHA-256 is `a4199e7bbcacbdac2644f5e22f3c17bd1275af13665ad48ba3b86e8d05b773a2`. Two independent consumers on the same macOS ARM64 host matched all 28 Git, archive and installed files. Both used npm 11.21.2, locked Playwright 1.65.0 and cached Chromium 158.0.8127.18.
+
+| Node | Installed viewer | Installed CLI | Timed Save / Stop | Expiry from poll start |
+| --- | --- | --- | --- | --- |
+| 22.23.4 | 4 PASS | 7 PASS | PASS | 3,001.2 ms |
+| 24.22.2 | 4 PASS | 7 PASS | PASS | 3,001.6 ms |
+
+Each timed run sent one Save after a healthy 3.4-second response and independently read one row. An expired click sent zero control requests. A fresh response enabled one Stop for the current run. Its report reopened after exit 0 with stopped execution, saved effect and all owned resources closed. In the replacement case an old run ID returned 409 and the replacement completed. The workspace-managed recorder launch and authenticated History remain separate open gates.
+
+[Measured acceptance](verification/recorder-alpha7.json) · [Install, project map and follow-up](standalone-recorder-alpha7.md)
+
 ## Universal recorder slow status and exact journal reopening · 2026-12-05
 
 The local candidate at `206ba28f38bd762a235ac29969c0ae09a6bf2708`

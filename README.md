@@ -14,6 +14,8 @@ application outcome. Authored flows run without an AI agent or model API key.
 **Assisted macOS arm64 onboarding with Codex.**
 [Start with one Codex prompt](https://daedlo.com/install).
 
+[Standalone Universal recorder alpha.7](docs/standalone-recorder-alpha7.md) includes the Save and Stop checks, a verified tarball installation and the contributor handoff.
+
 [Daedlo Universal alpha.7](docs/universal-alpha7-release.md) is a separate local installation for durable multi-target history and live recording.
 Alpha.7 runs help, history, backup and restore through the installed `daedlo-universal` command. Existing alpha.6 installations can use the [alpha.6 CLI instructions](docs/universal-alpha6-cli.md).
 The [verification record](docs/verification.md) owns current publication status,
