@@ -1,8 +1,18 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { link, lstat, mkdir, mkdtemp, rm, unlink } from "node:fs/promises";
-import { join } from "node:path";
+import { constants } from "node:fs";
+import {
+  access,
+  link,
+  lstat,
+  mkdir,
+  mkdtemp,
+  rm,
+  stat,
+  unlink,
+} from "node:fs/promises";
+import { delimiter, join, resolve } from "node:path";
 import { text } from "node:stream/consumers";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -11,6 +21,48 @@ import { createStarterAdapter } from "../starter/adapter.mjs";
 import { buildStarterModel } from "../starter/build-model.mjs";
 import { createStarterFixture } from "../starter/fixture.mjs";
 import { createReportArchive } from "../starter/report-archive.mjs";
+
+// The sample compiles its model with Cargo. Look it up the way the build's
+// spawn will, before anything starts, so a machine without Rust gets install
+// steps instead of a compiler stack trace. An unset PATH is left to the spawn.
+async function cargoOnPath() {
+  const path = process.env.PATH;
+  if (path === undefined) return true;
+  const windows = process.platform === "win32";
+  const names = windows ? ["cargo.exe", "cargo.com"] : ["cargo"];
+  const directories = path.split(delimiter).map((entry) => {
+    const unquoted = windows ? entry.replace(/^"(.*)"$/, "$1") : entry;
+    return resolve(unquoted);
+  });
+  if (windows) directories.unshift(process.cwd());
+  for (const directory of directories)
+    for (const name of names) {
+      const candidate = join(directory, name);
+      try {
+        await access(candidate, constants.X_OK);
+        if ((await stat(candidate)).isFile()) return true;
+      } catch {
+        // Not here; keep looking.
+      }
+    }
+  return false;
+}
+
+async function requireCargo() {
+  if (await cargoOnPath()) return;
+  const install =
+    process.platform === "win32"
+      ? "  Download and run rustup-init.exe from https://rustup.rs"
+      : "  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh";
+  throw Error(
+    [
+      "Rust is not installed: the sample builds its note model with cargo, and no cargo command was found on PATH.",
+      "Install Rust with rustup:",
+      install,
+      "Then open a new terminal and run npm run sample:save again. The first build also downloads the pinned Rust version.",
+    ].join("\n"),
+  );
+}
 
 async function buildEngine(directory, resources, signal) {
   const build = await mkdtemp(join(directory, ".build-"));
@@ -170,6 +222,7 @@ async function runSample({ session, fixture, page, directory, signal }) {
 }
 
 export async function createProject({ resources }) {
+  await requireCargo();
   const parent = fileURLToPath(
     new URL("../../artifacts/sample-save/", import.meta.url),
   );
