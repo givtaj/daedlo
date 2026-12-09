@@ -41,11 +41,12 @@ const read = async (path) =>
 test("real demo presents two recorded captures with accessible context and installation CTA", async () => {
   const html = await read("website/public/demo.html");
   assert.match(html, /Recorded real application run/);
-  for (const name of ["demo-verified-save.png", "demo-restored-fields.png"]) {
+  for (const name of ["demo-verified-save", "demo-restored-fields"]) {
     assert.match(
       html,
-      new RegExp(`<img[^>]+src="/${name}"[^>]+alt="[^"]{30,}"`),
+      new RegExp(`<img[^>]+src="/${name}-crop\\.png"[^>]+alt="[^"]{30,}"`),
     );
+    assert.match(html, new RegExp(`href="/${name}\\.png"`));
   }
   assert.match(html, /not a live session/i);
   assert.match(html, /datetime="2026-10-11"/);

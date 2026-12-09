@@ -11,6 +11,7 @@
 !/save-press.webp
 !/viewer-alpha11-workspace.webp
 !/viewer-alpha11-connections.webp
+!/viewer-alpha11-result.png
 !/universal-notebook-history.png
 !/instrument-serif-italic.woff2
 !/instrument-serif-license.txt
@@ -32,8 +33,11 @@
 !/demo-evidence.json
 !/demo-roots-evidence.json
 !/demo-roots-save.png
+!/demo-roots-result.png
 !/demo-verified-save.png
+!/demo-verified-save-crop.png
 !/demo-restored-fields.png
+!/demo-restored-fields-crop.png
 !/404.html
 !/styles.css
 !/workflow.js

@@ -289,7 +289,7 @@ export async function checkPublicLaunchBrowser({
       await follow("#swagger", "/demo.html#current-viewer");
       assert.equal(
         await page
-          .locator(':target img[src="/viewer-alpha11-workspace.webp"]')
+          .locator(':target img[src="/viewer-alpha11-result.png"]')
           .isVisible(),
         true,
       );
@@ -305,7 +305,7 @@ export async function checkPublicLaunchBrowser({
       await follow("#read-a-result", "/demo.html#roots-recording");
       assert.equal(
         await page
-          .locator(':target img[src="/demo-roots-save.png"]')
+          .locator(':target img[src="/demo-roots-result.png"]')
           .isVisible(),
         true,
       );
@@ -425,7 +425,7 @@ export async function checkPublicLaunchBrowser({
       assert.equal(new URL(page.url()).hash, "#current-viewer");
       assert.match(await panel.innerText(), /Swagger UI/);
       const productImage = panel.locator(
-        'img[src="/viewer-alpha11-workspace.webp"]',
+        'img[src="/viewer-alpha11-result.png"]',
       );
       await productImage.evaluate((image) => image.decode());
       assert.equal(await productImage.isVisible(), true);
@@ -566,7 +566,7 @@ export async function checkPublicLaunchBrowser({
         /reload/i,
       ])
         assert.match(rootsText, pattern);
-      const capture = roots.locator('img[src="/demo-roots-save.png"]');
+      const capture = roots.locator('img[src="/demo-roots-result.png"]');
       assert.equal(await capture.isVisible(), true);
       assert.deepEqual(
         await capture.evaluate((image) => ({
@@ -574,8 +574,18 @@ export async function checkPublicLaunchBrowser({
           width: image.naturalWidth,
           height: image.naturalHeight,
         })),
-        { complete: true, width: 1440, height: 900 },
-        "The accepted Roots capture must load at its original dimensions.",
+        { complete: true, width: 875, height: 192 },
+        "The cropped Roots result panel must load at its declared dimensions.",
+      );
+      const original = roots.locator('a[href="/demo-roots-save.png"]').first();
+      assert.equal(await original.isVisible(), true);
+      const originalResponse = await page.request.get(
+        origin + "/demo-roots-save.png",
+      );
+      assert.equal(
+        originalResponse.status(),
+        200,
+        "The whole accepted Roots capture must stay available.",
       );
       const rootsEvidence = roots.locator(
         'a[href="/demo-roots-evidence.json"]',
