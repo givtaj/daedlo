@@ -74,6 +74,14 @@ async function mutate(path, body) {
 function displayResult(result) {
   if (!result) return;
   const outcome = result.outcome;
+  const effect = result.effect;
+  // A guard refusal with no write attempted is a settled result, not an
+  // unknown one. It is still never shown as an application success.
+  const kind =
+    outcome?.kind ||
+    (result.execution === "rejected" && effect?.status === "not_attempted"
+      ? "refused"
+      : "unknown");
   $("outcome-label").textContent =
     outcome?.label ||
     result.error ||
@@ -81,10 +89,9 @@ function displayResult(result) {
     (result.execution === "rejected"
       ? "Command rejected before execution"
       : "No confirmed application outcome");
-  $("outcome-kind").textContent = title(outcome?.kind || "unknown");
+  $("outcome-kind").textContent = title(kind);
   $("outcome-kind").hidden = false;
-  $("outcome-kind").className = `pill outcome-${outcome?.kind || "unknown"}`;
-  const effect = result.effect;
+  $("outcome-kind").className = `pill outcome-${kind}`;
   const effectText =
     typeof effect === "object" && effect
       ? effect.label || effect.status || effect.kind || text(effect)
@@ -106,7 +113,7 @@ function displayResult(result) {
   }
   operations.hidden = !operations.children.length;
   displayFirstFailure(result.firstFailure);
-  $("last-result").dataset.outcome = outcome?.kind || "unknown";
+  $("last-result").dataset.outcome = kind;
 }
 
 const dispositions = {
@@ -1151,15 +1158,22 @@ function renderExecution(driver, connected) {
   const progress = driver.progress;
   const index = progress?.completed ?? progress?.index ?? progress?.step ?? 0;
   const total = progress?.total || 0;
+  const finished = Boolean(
+    !driver.busy &&
+      driver.lastResult?.runId &&
+      driver.lastResult.runId === driver.runId,
+  );
   $("progress-bar").classList.toggle("running", Boolean(driver.busy));
   $("progress-bar").classList.toggle("paused", Boolean(driver.paused));
   $("progress-label").textContent =
     progress?.label ||
     (total
-      ? `Step ${index} of ${total}`
+      ? finished
+        ? `${index} of ${total} steps finished`
+        : `Step ${index} of ${total}`
       : driver.busy
         ? "Executing and observing the application…"
-        : driver.lastResult?.runId && driver.lastResult.runId === driver.runId
+        : finished
           ? "Run finished; step progress unavailable"
           : "Ready for a command");
   renderResults(driver);

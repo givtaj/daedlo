@@ -19,7 +19,10 @@ copied onboarding prompt routes Swagger to the shipped standalone integration
 copy feedback is specific to each prompt
 customer models, flows, adapters and data are outside the core licence change
 demo explains persistence, invalid draft and acceptance boundaries without inflated claims
+every current page carries the grouped footer
 every current page carries the homepage navigation and local theme
+every current page names the same 1200 by 630 link preview
+every current page stays linked from another page
 every daedlo.com fragment link in the repository's Markdown lands on an element with that id
 every mailto link that shows an address sends to that address
 every same-site fragment link lands on an element with that id
@@ -101,6 +104,7 @@ the hosted asset rules and sitemap admit the exact Universal guide
 the integration guide corrects the frozen alpha.11 Swagger filenames
 the integration guide pairs a write and a read with their actual evidence
 the integration guide retains bounded reusable Swagger support
+the link preview is a curated 1200 by 630 JPEG small enough for chat apps
 the managed-update prompt preserves existing ownership and reads the packaged recovery guides
 the nested Universal guide and existing docs index have distinct clean routes and manifest entries
 the newer Roots recording preserves its candidate provenance and separate saved-and-reloaded evidence

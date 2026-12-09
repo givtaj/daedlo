@@ -40,11 +40,19 @@ those fixes.
 | Check | Result |
 | --- | --- |
 | `npm run check` | Passed |
-| Website tests on the committed files | 126 of 129 passed; the other 3 need a staged release |
+| Website tests on the committed files | 130 of 133 passed; the other 3 need a staged release |
 | First-run guidance and pull-request content checks | 8 of 8 passed |
-| Website tests on the staged site | 129 of 129 passed |
+| Website tests on the staged site | 133 of 133 passed |
 | Acceptance on that site | Passed for 13 pages and 12 archives |
 | Chromium on that site: hero actions by keyboard, the receipt, the sample steps, Copy with and without clipboard access or JavaScript, layout at 1440, 390 and 320 px | `onboarding-browser`, `site-style-browser` and three runs of `public-launch-browser` passed in Chromium 158.0.8127.18 |
+
+The branch was then merged with main at `00ca36b`, after the viewer's refused
+runs (pull request 85), the grouped footer and link preview (pull request 86)
+and the sample ZIP move (pull request 87). Only `docs/verification.md` and the
+website test list conflicted, and both sides are kept. The homepage's ZIP link
+and folder name now follow the docs to `0f75da1`. The new footer and this
+homepage no longer link the teaching plan, so its check now reads the
+integration guide, which does. The table's results are for that merge.
 
 Not run: an outside tester, Safari, Firefox, Windows or Android rendering, a
 screen reader, and the publisher's signing, verify and publish steps. Hosted
@@ -53,6 +61,113 @@ address wait for the maintainer's confirmation.
 
 Nothing was deployed from this branch. Merging to `main` publishes the
 homepage at the next run of the daily publishing workflow, 04:23 UTC.
+
+## Refused runs in the viewer · December 9, 2026
+
+**Passed on an M4 Mac mini (macOS 27.2.1, Node 24.22.2, Chromium 158) in
+synthetic and sample checks; no outside tester has rerun it.** In the
+disposable note sample, the expected refusal of a second save showed a grey
+`Unknown` outcome pill, `Step 0 of 1` for a two-step recipe, and both steps as
+`Not observed`. A tester could read that correct refusal as a broken run.
+
+Four new assertions failed first: the
+[session check](../packages/runtime/tests/session.test.mjs) found a progress
+total of 1 instead of 2, and the
+[viewer grid check](../packages/runtime/tests/viewer-grid-browser.mjs), the
+[result attribution check](../packages/runtime/tests/viewer-result-attribution-browser.mjs)
+and the [sample check](../tests/sample-save-browser.mjs) each found `Unknown`
+instead of `Refused`.
+
+A recipe run now reports its declared step count from the start. The viewer
+shows a `Refused` pill when a run is rejected and its effect is
+`not_attempted`; any other result without an outcome stays `Unknown`, and a
+refusal is never shown as success. A finished run reads `0 of 2 steps
+finished` in both the execution bar and the flow panel, and each unstarted
+step reads `Not run`. In the real sample viewer the refused run showed
+`Refused`, `Rejected · 0 of 2 steps finished` and
+`Execution: Rejected · Application effect: Not attempted`, with no page
+errors. `npm test` (362), `npm run test:viewer` (46), the attribution,
+first-failure and finalization browser checks (7), the sample check (3) and
+`npm run check` passed.
+
+## Sample ZIP link moved to the merged source · December 9, 2026
+
+**Passed from source on macOS arm64 with Node 22.20.0, in an export of the
+newly pinned commit with filled caches. The ZIP itself was not downloaded from
+GitHub, and no run used empty caches or Linux: NOT RUN.**
+
+The docs page linked the sample source ZIP of commit
+`6fb9fecea563058298417d3f0c16754b5376e57d`, pinned since December 3. On a
+machine without Rust that source failed with `Error: spawn cargo ENOENT`, and
+its README was written for contributors. The link now names
+`0f75da1943918af0f18d6d9cac6cccd099e34765`, the merge of pull request 79 into
+main. That source checks for `cargo` first and prints the install command
+(pull request 82), and its README starts with the same three commands. Two
+lines of the page changed with the link: the first entry in the error list
+now explains `Rust is not installed`, and the last paragraph of the sample
+section says what the README holds.
+
+Before the page changed, the updated docs page test failed on it: 1 of 7.
+
+The newly pinned commit was exported with `git archive` into a folder named
+the way GitHub's ZIP names it, `daedlo-0f75da1…`. The steps below ran in that
+folder with Node 22.20.0, npm 10.9.3 and Rust 1.96.0, offline, with the npm,
+Cargo and Chromium caches already filled.
+
+- `npm ci --offline` and `npx playwright install chromium` completed. Chromium
+  was already installed.
+- `npm run sample:save` printed both results and the viewer address after 5.6
+  seconds, and after 6.7 seconds in a second run while another check was
+  running. The result lines were
+  `Saved: completed / success / saved (1 matching note)` and
+  `Rejected: rejected / recipe_disabled / not_attempted (1 note, pending draft preserved)`.
+- Under `lastResult`, `saved.json` held execution `completed`, outcome
+  `success` and effect `saved`, and `rejected.json` held execution `rejected`,
+  error code `recipe_disabled` and effect `not_attempted`. Both named runtime
+  `@daedlo/runtime@0.1.4-alpha.13`.
+- In headless Chromium the viewer opened on **Rejected**, with `Pending draft`
+  in the editor. **Discard draft** under Commands and then **Save an example
+  note** under Recipes ran a save that ended in “Exactly one matching note
+  confirmed” with effect Saved.
+- `pgrep -f sample-save/project.mjs` matched the running sample, so the page's
+  `pkill` pattern matches it. An interrupt signal, which is what Ctrl+C sends,
+  ended it with exit code 0. Afterwards nothing listened on its port, the
+  temporary build directory was gone and both JSON files remained.
+- With no `cargo` on PATH the third command exited with code 1 and printed
+  `Rust is not installed: the sample builds its note model with cargo, and no cargo command was found on PATH.`
+  followed by the rustup install command.
+- The README in the export starts with “Start here: run a sample save” and the
+  same three commands. Its “Contribute from source” section names Node
+  24.22.2, npm 11.21.2 and `cargo build --workspace --locked`.
+
+Header-only requests, signed out, showed the new link redirecting to GitHub's
+download host, which answered 200 with type `application/zip`.
+
+| Check | Result |
+| --- | --- |
+| Docs page test, `website/tests/docs-content.test.mjs` | 7 of 7 passed |
+| Website tests on a site staged through alpha.13, the way the next entry describes | 127 of 127 passed |
+| Acceptance and manifest on that site | Acceptance passed for 13 pages and 12 archives; manifest passed |
+| Chromium on that site | `onboarding-browser`, `public-launch-browser` and `site-style-browser` passed in Chromium 158.0.8127.18 |
+| `npm run check` and `npm test` | Passed; 361 of 361 |
+| Public metadata, guardrails, CI policy and Compose CI tests | 141 of 141 passed; the public metadata check passed |
+| First-run guidance and pull-request content checks | 8 of 8 passed |
+| Sample check in the clone, `node tests/sample-save-browser.mjs` | 3 of 3 passed |
+
+Not run:
+
+- The ZIP downloaded from GitHub and extracted. The export came from the same
+  commit in a local clone.
+- The three commands with empty npm, Cargo and Chromium caches, which the
+  December 3 entry records for the earlier commit, and the disk-space
+  measurement.
+- A hang-up signal, as when the terminal window is closed, at this commit.
+- Linux, Intel Macs and Windows at this commit. Hosted CI runs the sample
+  check on Ubuntu 24.04.
+- `tests/release-*.test.mjs` and `tests/alpha4-*.test.mjs`. This change
+  touches one page and its test, and hosted CI runs them on the pull request.
+
+Nothing was deployed from this branch.
 
 ## Sample save as the front door and a shorter first-run prompt · December 9, 2026
 

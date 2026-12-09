@@ -5,6 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Run a sample save in three commands, read a Daedlo result, set up one browser or API flow, and troubleshoot uncertain saves and missing reports." />
     <meta name="theme-color" content="#f6f3eb" />
+    <meta property="og:title" content="Technical docs — Daedlo" />
+    <meta
+      property="og:description"
+      content="Run a sample save in three commands, read a Daedlo result, set up one browser or API flow, and troubleshoot uncertain saves and missing reports."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://daedlo.com/docs" />
+    <meta property="og:site_name" content="Daedlo" />
+    <meta property="og:image" content="https://daedlo.com/social-card.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Did it save? A blue Enter key on a small press prints a receipt with three lines and an orange seal."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://daedlo.com/docs" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/site.css" />
@@ -47,7 +63,7 @@
             <p>Start here. Try Daedlo with a disposable note editor on your computer. Three commands save a note, try to save again over an unsaved draft, and start a local viewer. You can inspect both reports before connecting your own app.</p>
             <h3>Start the sample</h3>
             <p>On macOS or Linux, have Node.js 22 or 24 with npm, <a href="https://rustup.rs">rustup</a> and a C linker installed (Xcode Command Line Tools on macOS, <code>build-essential</code> on Debian or Ubuntu). Open a new terminal after installing rustup. The sample does not run on macOS 13, Ubuntu 20.04, Debian 11 or anything older. It runs locally without a coding agent, an account or Docker.</p>
-            <p><a href="https://github.com/givtaj/daedlo/archive/6fb9fecea563058298417d3f0c16754b5376e57d.zip">Download the sample source (ZIP)</a>. Extract it, open a terminal in the extracted <code class="nowrap">daedlo-6fb9fec…</code> folder, and run these commands in order.</p>
+            <p><a href="https://github.com/givtaj/daedlo/archive/0f75da1943918af0f18d6d9cac6cccd099e34765.zip">Download the sample source (ZIP)</a>. Extract it, open a terminal in the extracted <code class="nowrap">daedlo-0f75da1…</code> folder, and run these commands in order.</p>
             <pre><code>npm ci
 npx playwright install chromium
 npm run sample:save</code></pre>
@@ -64,7 +80,7 @@ npm run sample:save</code></pre>
             <h3>No viewer URL?</h3>
             <p>On the first run, wait for the Rust build and the two checks to finish. If the command exits, read the first error in the terminal, find it in this list, correct it and run <code class="nowrap">npm run sample:save</code> again.</p>
             <ul class="docs-errors">
-              <li><code class="nowrap">spawn cargo ENOENT</code> means Rust is not installed or not on this terminal’s PATH: install rustup and open a new terminal.</li>
+              <li><code class="nowrap">Rust is not installed</code> means no <code>cargo</code> command was found on this terminal’s PATH: install rustup as the message says and open a new terminal.</li>
               <li><code>Playwright does not support chromium on mac13</code>, or the same message with another system name, means the operating system is too old for the pinned browser.</li>
               <li>For a missing Chromium executable, run <code>npx playwright install chromium</code> in the extracted folder.</li>
               <li>On Debian or Ubuntu, if the browser reports missing libraries, use <code>npx playwright install --with-deps chromium</code> (system packages may require administrator access).</li>
@@ -74,7 +90,7 @@ npm run sample:save</code></pre>
             <h3>What it downloads and where it has run</h3>
             <p>The source pins Rust 1.96.0 and includes the matching note model and engine. Allow network access for the first dependency, toolchain and Chromium downloads. On an Apple silicon Mac they took about 1.2 GB of disk space, most of it outside the folder.</p>
             <p>The sample has been run on Apple silicon Macs and, in CI, on Ubuntu 24.04. Intel Macs and Windows are untested. Node 26 has not been tried. The pinned Playwright has no Chromium build for macOS 13, Ubuntu 20.04, Debian 11 or anything older.</p>
-            <p>Follow this page: the README inside the ZIP is written for contributors and names exact Node and npm versions and extra build steps that the sample does not need.</p>
+            <p>Follow this page for the sample. The README inside the ZIP starts with the same three commands; its <strong>Contribute from source</strong> section names exact Node and npm versions and extra build steps that the sample does not need.</p>
             <p class="docs-next"><a href="#first-example">See the same checks in a recorded run</a> or <a href="#setup">set up a flow in your own project →</a></p>
           </section>
           <section id="first-example" aria-labelledby="example-title">
@@ -147,37 +163,52 @@ node "$native" status --config "$project_config"</code></pre>
     <footer class="site-footer-links wrap">
       <p>Daedlo · Make “it works” something you can show.</p>
       <nav aria-label="Footer navigation">
-        <ul aria-label="Product and guides">
-          <li><a href="/demo.html">Recorded runs</a></li>
-          <li><a href="/workflow.html">Workflow illustrations</a></li>
-          <li><a href="/teaching.html">Teaching plan</a></li>
-          <li><a href="/index.html#story">Our story</a></li>
-          <li><a href="/guide.html">Integration guide</a></li>
-          <li><a href="/compose.html">Docker Compose</a></li>
-          <li><a href="/updates.html">Updates</a></li>
-        </ul>
-        <ul aria-label="Project and support">
-          <li><a href="https://github.com/givtaj/daedlo">GitHub</a></li>
-          <li>
-            <a href="https://github.com/givtaj/daedlo/releases">Releases</a>
-          </li>
-          <li>
-            <a href="https://github.com/givtaj/daedlo/blob/main/CONTRIBUTING.md"
-              >Contribute</a
-            >
-          </li>
-          <li>
-            <a href="https://github.com/givtaj/daedlo/blob/main/SUPPORT.md"
-              >Support</a
-            >
-          </li>
-          <li>
-            <a href="https://github.com/givtaj/daedlo/blob/main/docs/licensing.md"
-              >Apache-2.0 core</a
-            >
-          </li>
-          <li><a href="/privacy.html">Privacy &amp; contact</a></li>
-        </ul>
+        <div>
+          <p class="footer-group" id="footer-product">Product</p>
+          <ul aria-labelledby="footer-product">
+            <li><a href="/install.html">Get started</a></li>
+            <li><a href="/demo.html">Recorded runs</a></li>
+            <li><a aria-current="page" href="/docs">Docs</a></li>
+            <li><a href="/updates.html">Updates</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="footer-group" id="footer-project">Project</p>
+          <ul aria-labelledby="footer-project">
+            <li><a href="https://github.com/givtaj/daedlo">GitHub</a></li>
+            <li>
+              <a href="https://github.com/givtaj/daedlo/blob/main/ROADMAP.md"
+                >Roadmap</a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/givtaj/daedlo/releases"
+                >Releases</a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/givtaj/daedlo/blob/main/CONTRIBUTING.md"
+                >Contribute</a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/givtaj/daedlo/blob/main/docs/licensing.md"
+                >Licence</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <p class="footer-group" id="footer-contact">Contact</p>
+          <ul aria-labelledby="footer-contact">
+            <li>
+              <a href="https://github.com/givtaj/daedlo/blob/main/SUPPORT.md"
+                >Support</a
+              >
+            </li>
+            <li><a href="/privacy.html">Privacy &amp; contact</a></li>
+          </ul>
+        </div>
       </nav>
     </footer>
   </body>

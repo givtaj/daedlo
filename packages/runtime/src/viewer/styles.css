@@ -1179,6 +1179,13 @@ main {
   color: #9c9178;
   background: #f8f5ef;
 }
+/* Settled and safe: the guard held and nothing was written. Distinct from
+   success, which is reserved for a verified application outcome. */
+.outcome-refused {
+  color: #3d6f78;
+  background: #eaf3f4;
+  border-color: #d3e5e8;
+}
 .notice,
 .action-message {
   font-size: 11px;
