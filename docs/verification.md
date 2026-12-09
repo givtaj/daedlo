@@ -3,11 +3,11 @@
 ## Sample save as the front door and a shorter first-run prompt · December 9, 2026
 
 **Passed from source on macOS arm64 with Node 22.20.0, and on a site staged
-locally with the alpha.12 release files. The site now publishes alpha.13: the
-staged-site checks with those files are NOT RUN. Codex has not run either
-prompt and no outside tester has had a session: both are NOT RUN.** Every
-rehearsal below was run by a coding agent other than Codex (Claude Code),
-standing in for Codex. No person took part.
+locally with the alpha.13 release files that daedlo.com publishes. Codex has
+not run either prompt and no outside tester has had a session: both are NOT
+RUN.** Every rehearsal below was run by a coding agent other than Codex
+(Claude Code), standing in for Codex, with the alpha.12 kit. No person took
+part.
 
 Before this change, the **Start with Codex** link in the masthead of every
 current page led to a 924-word prompt that also set up registration, the
@@ -55,7 +55,9 @@ says:
 - A hang-up signal left the CLI running and the viewer answering, and the
   page's `pkill` pattern matched that process.
 - Without `cargo` on PATH the third command failed with
-  `Error: spawn cargo ENOENT`.
+  `Error: spawn cargo ENOENT`, which the docs page explains. Main now checks
+  for `cargo` first and prints the install command (see the next entry). The
+  ZIP the docs page links still pins the earlier commit.
 - Dependencies, toolchain and Chromium measured about 1.17 GiB, 95% of it
   outside the folder.
 - Playwright 1.65.0 lists no Chromium build for macOS 13, Ubuntu 20.04 or
@@ -66,21 +68,25 @@ Hosted CI is configured to run the sample check on Ubuntu 24.04 with Node
 
 ### First-run prompt
 
-Every check and rehearsal of the prompt used the alpha.12 kit. The digest
-rendered into the prompt matched the staged alpha.12 archive, the install
-block from that kit's `START_HERE.md` completed and every file the two prompts
-name exists in the installed tools.
+Main pins alpha.13, and daedlo.com showed “Available now · 0.1.4-alpha.13” on
+December 9, so the published prompt names the alpha.13 archive. With that
+archive, downloaded from the GitHub release on December 9:
 
-Main now pins alpha.13, and daedlo.com showed “Available now · 0.1.4-alpha.13”
-on December 9, so the published prompt will name the alpha.13 archive. Between
-the `v0.1.4-alpha.12` and `v0.1.4-alpha.13` tags, `packages/runtime/src`,
+- The archive, `release.json` and `SHA256SUMS` matched the sizes and digests
+  the publisher pins.
+- The digest rendered into the staged prompt is the archive's.
+- The install block from the kit's `START_HERE.md` completed offline and
+  verified the bundle.
+- Every file the two prompts name exists in the kit or the installed tools,
+  and the kit's runtime package provides the `daedlo` command.
+
+The last three also held for the alpha.12 kit on December 7. Every rehearsal
+below used the alpha.12 kit; a rehearsal with alpha.13 is NOT RUN. Between the
+`v0.1.4-alpha.12` and `v0.1.4-alpha.13` tags, `packages/runtime/src`,
 `examples/starter` apart from a version number, `docs/contracts.md`,
 `integrations/swagger/README.md` and the skill's onboarding reference are
 unchanged. `START_HERE.md` and `AGENT_START.md` changed only in their sections
 for existing managed installations, and the skill only in its version line.
-The install block in the Get started page template is identical to the one on
-main, which is published with alpha.13. The prompt with the alpha.13 archive
-itself is NOT RUN.
 
 The prompt was rehearsed in four rounds on throwaway copies of small local
 apps: a contacts app, a tasks app, a tasks app behind a sign-in and a contacts
@@ -135,26 +141,33 @@ before the first session. The guide has 1,194 words against a limit of 1,200.
 
 ### Checks
 
-This branch was merged with main at `495d24b`, after the alpha.13 publisher
-change (pull request 66) and the first-failure record (pull request 76). One
-hunk of `website/templates/install.html` conflicted, in a section this change
-had moved to the updates page, and this change's side was kept.
+This branch was merged with main at `69cf76f`, after the alpha.13 publisher
+change (pull request 66), the first-failure record (pull request 76) and the
+missing-Rust message for the sample (pull request 82). One hunk of
+`website/templates/install.html` conflicted, in a section this change had
+moved to the updates page, and this change's side was kept.
 `docs/verification.md` conflicted because both sides add an entry at the top,
-and both are kept. The results below are for the merged branch on December 9
-unless a row says otherwise.
+and all entries are kept. The results below are for the merged branch on
+December 9 unless a row says otherwise.
+
+The site was staged by a local script that follows the publisher's prepare
+step: it copies the publisher's file list, checks every release file of the
+twelve pinned versions against the publisher's size and digest, and calls the
+publisher's two staging functions, ending with alpha.13. The update catalog
+was the signed one daedlo.com served that day, not a newly signed one.
 
 | Check | Result |
 | --- | --- |
+| Website tests on the site staged through alpha.13 | 126 of 126 passed |
+| Acceptance and manifest on that site | Acceptance passed for 13 pages and 12 archives; manifest passed |
+| Chromium on that site: prompt copy, hero actions by keyboard, layout at 1440, 390 and 320 px | `onboarding-browser`, `public-launch-browser` and `site-style-browser` passed in Chromium 158.0.8127.18 |
 | First-run guidance and pull-request content checks, also in a clean clone of the committed files | 8 of 8 passed |
 | `npm run check` and `npm test` | Passed; 361 of 361 |
 | `tests/release-*.test.mjs` and `tests/alpha4-*.test.mjs`, workspace built first | 895 of 896 passed; 1 skipped, which needs an exact migration bundle |
 | Public metadata, guardrails, CI policy and Compose CI tests | 141 of 141 passed; the public metadata check passed with the new files included |
-| Local links and anchors in the edited Markdown files | 154 checked in eight files, none broken |
-| Website tests on a copy of the site staged with the alpha.12 files | 125 of 126 passed. The one failure, “homepage release label matches the publisher's pinned kit”, is expected with these files: the homepage advertises alpha.13 and the staged Get started page offers alpha.12 |
-| Acceptance on that copy | Passed for 13 pages and 11 archives |
-| Chromium on that copy: prompt copy and layout at 1440, 390 and 320 px | `onboarding-browser` and `site-style-browser` passed in Chromium 158.0.8127.18 |
-| Chromium on that copy: public launch | Failed at “Historical-demo CTA must arrive at the advertised current release”, for the same reason: the check expects the alpha.13 page title and the page was staged with alpha.12 |
-| Before the merge, on December 7: website tests, acceptance, manifest and the three Chromium checks on a site staged with alpha.12 | 125 of 125 passed; acceptance and manifest passed; all three Chromium checks passed |
+| Sample check, `node tests/sample-save-browser.mjs` | 3 of 3 passed, including the missing-Rust case from main |
+| Local links and anchors in the edited Markdown files | 155 checked in eight files, none broken |
+| Before the merge, on December 7, on a site staged with alpha.12 | Website tests 125 of 125, acceptance, manifest and all three Chromium checks passed |
 
 The three Chromium page checks run locally only; hosted CI does not run them.
 
@@ -173,16 +186,16 @@ Not run: Codex and an outside tester on either prompt, whether Codex ends its
 turn at each wait, the managed prompt, the Swagger route of the first-run
 prompt, Codex's discovery of the installed skill, a cold first run of the
 sample or the kit, an Intel Mac, Windows, Node 26, a real macOS 13 or older
-Linux, the staged-site checks with the alpha.13 release files, and the
-publisher's own prepare, dry-run and publish steps. At the time of writing
+Linux, a rehearsal with the alpha.13 kit, and the publisher's own signing,
+`wrangler` dry run, verify and publish steps. At the time of writing
 the content check has run only on macOS with Node 22.20.0; hosted CI results
 are on the pull request.
 
 Nothing was deployed from this branch. Merging to `main` publishes these pages
 the next time the publishing workflow reaches its deploy step. The workflow is
 scheduled daily for 04:23 UTC, can be run manually and has no approval step of
-its own. It runs the website tests on a site staged with alpha.13 before it
-deploys, and those are the checks listed above as NOT RUN.
+its own. Before it deploys, it runs the website tests, acceptance and manifest
+on a site it stages with alpha.13, which are the first two rows above.
 
 ## Sample save without Rust installed · December 9, 2026
 
