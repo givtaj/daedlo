@@ -4,10 +4,21 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 // These two records are not shipped documentation or executable test inputs.
-// Every other path, including unknown future Markdown files, needs the full suite.
 const recordOnlyPaths = new Set(["docs/plan.md", "docs/verification.md"]);
+// The daily publisher checks and deploys the website, and only coding agents
+// read the agent settings. The product suites read neither beyond the source
+// digest, so PRs limited to them run the website and publication checks
+// instead. Every other path, including unknown future Markdown, needs the full
+// suite, and main and manual runs always verify the exact source fully.
+const websitePrefixes = ["website/", ".claude/"];
+const ordinaryEdit = /^:100644 100644 [a-f0-9]{40} [a-f0-9]{40} M$/;
+const regularFileChange = new RegExp(
+  "^:(?:100644 100644 [a-f0-9]{40} [a-f0-9]{40} M" +
+    "|000000 100644 0{40} [a-f0-9]{40} A" +
+    "|100644 000000 [a-f0-9]{40} 0{40} D)$",
+);
 const shaPattern = /^[a-f0-9]{40}$/;
-const full = (reason) => ({ full: true, reason });
+const full = (reason) => ({ full: true, website: false, reason });
 
 export function classifyDiff(raw) {
   if (typeof raw !== "string" || !raw.endsWith("\0"))
@@ -15,16 +26,26 @@ export function classifyDiff(raw) {
   const fields = raw.slice(0, -1).split("\0");
   if (fields.length < 2 || fields.length % 2 !== 0)
     return full("unavailable-diff");
+  let website = false;
   for (let index = 0; index < fields.length; index += 2) {
-    // Require an ordinary edit to an existing regular file. Adds, deletes,
-    // renames, type/mode changes and malformed Git output stay on the full path.
+    const [status, path] = [fields[index], fields[index + 1]];
+    // Records need an ordinary edit to an existing regular file. Website and
+    // agent-settings files may also be added or deleted as regular files.
+    // Renames, type/mode changes, links, submodules and malformed Git output
+    // stay on the full path.
+    if (recordOnlyPaths.has(path) && ordinaryEdit.test(status)) continue;
     if (
-      !/^:100644 100644 [a-f0-9]{40} [a-f0-9]{40} M$/.test(fields[index]) ||
-      !recordOnlyPaths.has(fields[index + 1])
-    )
-      return full("product-or-unknown-change");
+      websitePrefixes.some((prefix) => path.startsWith(prefix)) &&
+      regularFileChange.test(status)
+    ) {
+      website = true;
+      continue;
+    }
+    return full("product-or-unknown-change");
   }
-  return { full: false, reason: "planning-records-only" };
+  return website
+    ? { full: false, website: true, reason: "website-or-agent-settings-only" }
+    : { full: false, website: false, reason: "planning-records-only" };
 }
 
 export function selectCi({ eventName, event, checkoutSha, git }) {
@@ -89,7 +110,7 @@ export function runSelection(env = process.env) {
   if (env.GITHUB_OUTPUT)
     appendFileSync(
       env.GITHUB_OUTPUT,
-      `full=${selection.full}\nreason=${selection.reason}\n`,
+      `full=${selection.full}\nwebsite=${selection.website}\nreason=${selection.reason}\n`,
     );
   console.log(JSON.stringify(selection));
   return selection;
