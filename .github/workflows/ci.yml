@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - codex/universal-recorder
   pull_request:
   workflow_dispatch:
 
@@ -36,33 +35,44 @@ jobs:
         env:
           METADATA_RESULT: ${{ needs.public-metadata.result }}
           FULL_VERIFICATION: ${{ needs.public-metadata.outputs.full }}
+          WEBSITE_VERIFICATION: ${{ needs.public-metadata.outputs.website }}
         run: |
           test "$METADATA_RESULT" = success
-          case "$FULL_VERIFICATION" in
-            true) echo "Full source, browser and exact-installed verification required." ;;
-            false) echo "Only non-shipped planning records changed. Full source, browser and package checks NOT RUN; metadata and policy checks passed." ;;
+          case "$FULL_VERIFICATION/$WEBSITE_VERIFICATION" in
+            true/false) echo "Full source, browser and exact-installed verification required." ;;
+            false/true) echo "Only website, agent settings or planning records changed. Website and publication checks run in the Node 24 lane. Full source, browser and package checks NOT RUN." ;;
+            false/false) echo "Only non-shipped planning records changed. Full source, browser and package checks NOT RUN; metadata and policy checks passed." ;;
             *) echo "Missing or invalid verification decision."; exit 1 ;;
           esac
       - name: Check out source
-        if: needs.public-metadata.outputs.full == 'true'
+        if: needs.public-metadata.outputs.full == 'true' || (needs.public-metadata.outputs.website == 'true' && matrix.node == 24)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Set up Node
-        if: needs.public-metadata.outputs.full == 'true'
+        if: needs.public-metadata.outputs.full == 'true' || (needs.public-metadata.outputs.website == 'true' && matrix.node == 24)
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: ${{ matrix.version }}
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Install the verified npm version
-        if: needs.public-metadata.outputs.full == 'true'
+        if: needs.public-metadata.outputs.full == 'true' || (needs.public-metadata.outputs.website == 'true' && matrix.node == 24)
         run: |
           npm install --global npm@11.21.2 --ignore-scripts --no-audit --no-fund
           test "$(npm --version)" = "11.21.2"
       - name: Install locked Node dependencies
-        if: needs.public-metadata.outputs.full == 'true'
+        if: needs.public-metadata.outputs.full == 'true' || (needs.public-metadata.outputs.website == 'true' && matrix.node == 24)
         run: npm ci
+      # Website and agent-settings PRs replace the product suites with the
+      # publisher's own pre-credential checks and the website tests that run on
+      # the committed files. The publisher repeats both on the staged site.
+      - name: Check the website and its publication from source
+        if: needs.public-metadata.outputs.website == 'true' && matrix.node == 24
+        run: |
+          npm run check
+          node --test tests/release-website-content.test.mjs
+          node --test tests/release-ninja-catalog.test.mjs tests/release-ninja-publisher.test.mjs tests/release-ninja-renew.test.mjs tests/release-ninja-promotion.test.mjs tests/release-ninja-checkpoint.test.mjs tests/release-ninja-deployment.test.mjs website/tests/updates.test.mjs website/tests/stage-release.test.mjs
       - name: Load the pinned Rust toolchain
         if: needs.public-metadata.outputs.full == 'true'
         run: rustup show active-toolchain
@@ -339,7 +349,7 @@ jobs:
           test "$METADATA_RESULT" = success
           case "$FULL_VERIFICATION" in
             true) echo "Native container builds and real Compose browser checks required." ;;
-            false) echo "Only non-shipped planning records changed. Compose builds and browser checks NOT RUN." ;;
+            false) echo "Only planning records, website or agent settings changed. Compose builds and browser checks NOT RUN." ;;
             *) echo "Missing or invalid verification decision."; exit 1 ;;
           esac
       - name: Set up Node for native Compose acceptance
@@ -401,6 +411,7 @@ jobs:
     name: Public metadata and secrets
     outputs:
       full: ${{ steps.selection.outputs.full }}
+      website: ${{ steps.selection.outputs.website }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

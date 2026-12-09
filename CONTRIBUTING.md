@@ -115,9 +115,15 @@ Only PRs consisting of ordinary edits to `docs/plan.md` and/or
 CI-policy checks still run, and both required Node statuses explicitly report
 that source/browser/package checks were **NOT RUN**. The selector checks the
 actual merge and includes base-branch changes; uncertain, empty, renamed,
-deleted or newly added paths retain full verification. All other Markdown,
-including installation instructions and skill references, stays on the full path.
-These records still affect the source digest; a light PR pass is not evidence
+deleted or newly added records retain full verification. PRs limited to
+`website/` and `.claude/` (optionally with those two records) use the website
+path instead: regular files there may also be added or deleted, and the Node 24
+lane runs `npm run check`, the website tests that run on the committed files
+and the publisher's own pre-credential checks. The publisher repeats these on
+the staged site before it deploys. Renames, links, executable modes and any
+other path retain full verification. All other Markdown, including installation
+instructions and skill references, stays on the full path. These records and
+website files still affect the source digest; a light PR pass is not evidence
 for a newly built package. Main and manual runs verify that exact source fully.
 
 **Browser checks** need the built Rust workspace and matching Chromium:
