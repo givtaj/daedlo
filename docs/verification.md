@@ -1,5 +1,54 @@
 # Verification record
 
+## Universal recorder review on main · December 9, 2026
+
+**Passed from source and from an installed candidate in a Linux x64 cloud
+container, Node 22.23.5; not run on macOS and not customer acceptance.** A
+review of the recorder after its move to the shared runtime found two defects,
+one missing check and stale guidance. Published identities are unchanged.
+
+Three new assertions failed first. In
+[the pack test](../tests/universal-recorder-pack.test.mjs), the packed
+recorder's `--help` began `daedlo --project PATH`, a command that package does
+not install. `node scripts/release/universal.mjs --output NEW_DIRECTORY`, the
+build command in the workspace README, packed the workspace and then stopped on
+a bare `'0.1.0-alpha.8' !== '0.1.0-alpha.6'` assertion, because the published
+kit bundles recorder alpha.6. The
+[workflow test](../tests/universal-public.test.mjs) found no step that records
+with the checkout's recorder.
+
+After the change, help names the installed command: `daedlo-universal-runtime`
+for the recorder and `daedlo` for the basic package. The kit build stops before
+packing and names the `universal-v0.1.0-alpha.7` tag and `--recorder-only`. CI
+installs the candidate recorder with the published alpha.7 workspace and
+records one notebook run. `npm run test:universal` runs the Universal tests.
+
+| Check | Result |
+| --- | --- |
+| `tests/universal-*.test.mjs` on `main` before the change | 299/299 |
+| `npm run test:universal` after the change, notebook engine built | 300/300 |
+| `npm test` and `npm run check` | 361/361, pass |
+| `npm run test:cli` | 13/18. The 5 `cli-factory-browser` cases assert Chromium's exact path, which differs in this container, as on PR 77 |
+| Packed `0.1.0-alpha.8` candidate, installed in a fresh consumer | 11/11 installed viewer and CLI cases; installed Stop timing PASS (slow idle read 3,411 ms, Stop expiry 3,000 ms from poll start, 0 stale Stop posts, 1 readback) |
+| Candidate recorder installed with workspace alpha.7 rebuilt from its tag (`7cda746c…`) | 1 write attempt, 1 server write, 1 stored row, readback `Example note`, history complete |
+| `tests/release-*.test.mjs` | 739/741, 1 skipped, 1 failed before the fixture fix below; that test then passed alone |
+| Public metadata, guardrails, CI policy and Compose CI tests | 141/141 |
+
+The release failure was unrelated to the recorder. `Cargo.lock` pins
+`serde 1.0.229`, which crates.io now lists as yanked. Locked builds still use
+it. The native startup test built its invalid-model fixture offline without a
+lock, so a fresh registry index rejected the only cached version. CI passed on
+December 9 with a restored Cargo cache, and the cache key includes the workflow
+file that this change edits. The fixture now copies the repository lock. The
+sample save, starter, managed starter and evidence acceptance passed in the
+same container. The lock itself is unchanged; moving off the yanked version is
+a separate decision.
+
+Browser checks used Chromium 158.0.8127.88 under Playwright 1.65.0. Not run
+here: Rust (unchanged), the viewer browser suites (unchanged) and the packaged
+Universal CI lanes, which need release downloads. Managed launch from the
+workspace and authenticated History remain open.
+
 ## First failed check in completed reports · December 7, 2026
 
 **Passed in synthetic Node and Chromium checks; not customer acceptance.**
