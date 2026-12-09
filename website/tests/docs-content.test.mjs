@@ -6,7 +6,7 @@ import test from "node:test";
 
 const sourceSite = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const site = resolve(process.env.DAEDLO_WEBSITE_ROOT ?? sourceSite, "public");
-const sampleCommit = "6fb9fecea563058298417d3f0c16754b5376e57d";
+const sampleCommit = "0f75da1943918af0f18d6d9cac6cccd099e34765";
 const plain = (html) =>
   html
     .replace(/<[^>]*>/g, "")
@@ -148,11 +148,11 @@ test("the sample save is the first thing a docs reader meets, with requirements 
   const copy = sample.replace(/<[^>]*>/g, "").replace(/\s+/g, " ");
   for (const sentence of [
     "The sample has been run on Apple silicon Macs and, in CI, on Ubuntu 24.04. Intel Macs and Windows are untested. Node 26 has not been tried. The pinned Playwright has no Chromium build for macOS 13, Ubuntu 20.04, Debian 11 or anything older.",
-    "the README inside the ZIP is written for contributors",
+    "The README inside the ZIP starts with the same three commands",
     "The third command prints Building the disposable note model… and then stays silent while Rust builds the model.",
     "With everything cached, a run took about eight seconds on an Apple silicon Mac.",
     "The sample runs from source, so its reports name the source’s runtime version, which can differ from the released kit.",
-    "spawn cargo ENOENT means Rust is not installed or not on this terminal’s PATH: install rustup and open a new terminal.",
+    "Rust is not installed means no cargo command was found on this terminal’s PATH: install rustup as the message says and open a new terminal.",
     "If a version manager offers to switch to the Node version in the source’s .nvmrc, either answer works.",
     "Allow network access for the first dependency, toolchain and Chromium downloads. On an Apple silicon Mac they took about 1.2 GB of disk space, most of it outside the folder.",
     "Intel Macs and Windows are untested. Node 26 has not been tried. The pinned Playwright has no Chromium build for macOS 13, Ubuntu 20.04, Debian 11 or anything older.",
@@ -166,7 +166,7 @@ test("the sample save is the first thing a docs reader meets, with requirements 
     "Execution is rejected, the error code is recipe_disabled and the effect is not_attempted.",
     "If the command exits, read the first error in the terminal, find it in this list, correct it and run npm run sample:save again.",
     "For a Rust or linker error, check rustup show active-toolchain in the extracted folder and your native build tools.",
-    "Follow this page: the README inside the ZIP is written for contributors and names exact Node and npm versions and extra build steps that the sample does not need.",
+    "Follow this page for the sample. The README inside the ZIP starts with the same three commands; its Contribute from source section names exact Node and npm versions and extra build steps that the sample does not need.",
   ])
     assert.ok(copy.includes(sentence), `The sample section is missing: ${sentence}`);
   assert.doesNotMatch(
@@ -221,7 +221,7 @@ test("the sample save is the first thing a docs reader meets, with requirements 
     (match) => plain(match[1]),
   );
   const starts = [
-    "spawn cargo ENOENT means",
+    "Rust is not installed means",
     "Playwright does not support chromium on mac13",
     "For a missing Chromium executable",
     "On Debian or Ubuntu, if the browser reports missing libraries",
