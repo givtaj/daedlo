@@ -30,6 +30,10 @@ for (const [promptId, buttonId, statusId, copied] of prompts) {
       await navigator.clipboard.writeText(prompt.textContent.trim());
       status.textContent = copied;
     } catch {
+      // The first-run prompt sits in a closed disclosure. Open it so the
+      // visitor can see and copy the selection.
+      const disclosure = prompt.closest("details");
+      if (disclosure) disclosure.open = true;
       prompt.focus();
       const range = document.createRange();
       range.selectNodeContents(prompt);

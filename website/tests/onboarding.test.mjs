@@ -84,9 +84,12 @@ test("the three steps ask for the flow, its result and one refused case", async 
 test("the note under the prompt says the prompt is new and where to report problems", async () => {
   const html = await template();
   const note = html.match(
-    /<\/pre\s*>\s*<p class="install-note">([\s\S]*?)<\/p>/,
+    /<\/pre\s*>\s*<\/details>\s*<p class="install-note">([\s\S]*?)<\/p>/,
   )?.[1];
-  assert.ok(note, "The prompt needs its note directly below it.");
+  assert.ok(
+    note,
+    "The note belongs directly below the prompt's disclosure, where it stays visible.",
+  );
   const copy = plain(note);
   assert.ok(
     copy.includes(
@@ -483,16 +486,34 @@ test("the sample save comes before the agent route on the get-started page", asy
     /<section\b[^>]*\bid="sample"[^>]*>([\s\S]*?)<\/section>/,
   )?.[1];
   assert.ok(sample, "Get started needs a sample-save step of its own.");
-  assert.match(sample, /href="\/docs#sample-save"/);
+  assert.match(
+    sample,
+    /href="\/docs#sample-save"/,
+    "Link the docs for the reports and troubleshooting.",
+  );
   const copy = sample.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
   assert.match(copy, /macOS or Linux/);
   const intro = sample.match(/<p class="prompt-intro">([\s\S]*?)<\/p>/)?.[1];
   assert.ok(intro, "The sample card needs its introduction.");
   assert.equal(
     plain(intro),
-    "Three commands run a disposable note editor on macOS or Linux, with no coding agent, account or Docker. One save succeeds and a second is refused. You open the viewer on the result and read both reports. Have Node.js 22 or 24 with npm, rustup and a C linker. The sample does not run on macOS 13, Ubuntu 20.04, Debian 11 or anything older.",
+    "Three commands run a disposable note editor on macOS or Linux, with no coding agent, account or Docker. One save succeeds and a second is refused. You open the viewer on the result and read both reports.",
   );
-  assert.ok(plain(intro).includes("with no coding agent, account or Docker"));
+  const steps = [
+    ...(
+      sample.match(/<ol class="run-steps">([\s\S]*?)<\/ol>/)?.[1] ?? ""
+    ).matchAll(/<li>([\s\S]*?)<\/li>/g),
+  ].map((match) => match[1]);
+  assert.deepEqual(
+    steps.map((step) => plain(step.match(/<h3>([\s\S]*?)<\/h3>/)?.[1] ?? "")),
+    ["Download the sample", "Run three commands", "Open the viewer it prints"],
+  );
+  assert.ok(
+    plain(steps[0]).includes(
+      "You need Node.js 22 or 24 with npm, rustup and a C linker (Xcode Command Line Tools on a Mac). The sample does not run on macOS 13, Ubuntu 20.04, Debian 11 or anything older.",
+    ),
+    "State the requirements in the download step.",
+  );
   assert.equal(
     plain(
       sample.match(/<span class="section-number">([\s\S]*?)<\/span>/)?.[1] ??
@@ -533,6 +554,111 @@ test("the sample save comes before the agent route on the get-started page", asy
     html,
     /\bverified on Apple silicon/i,
     "No tester has run the first-run prompt, so do not call it verified.",
+  );
+});
+
+test("get started shows the sample's commands, its result and the tester invitation", async () => {
+  const html = await template();
+  const sample = html.match(
+    /<section\b[^>]*\bid="sample"[^>]*>([\s\S]*?)<\/section>/,
+  )?.[1];
+  assert.ok(sample, "Get started needs its sample section.");
+  const commands = [
+    "npm ci",
+    "npx playwright install chromium",
+    "npm run sample:save",
+  ].join("\n");
+  assert.ok(
+    sample.includes(`<pre data-copy><code>${commands}</code></pre>`),
+    "Show the three commands on the page, in one block the Copy button reads.",
+  );
+  assert.match(html, /<script defer src="\/copy\.js"><\/script>/);
+  const docs = await readFile(resolve(website, "public/docs.html"), "utf8");
+  const zip = docs.match(
+    /href="(https:\/\/github\.com\/givtaj\/daedlo\/archive\/([0-9a-f]{40})\.zip)"/,
+  );
+  assert.ok(zip, "The docs name the reviewed sample ZIP.");
+  assert.ok(
+    sample.includes(`href="${zip[1]}"`),
+    "Get started offers the same sample ZIP as the docs.",
+  );
+  assert.ok(
+    sample.includes(`daedlo-${zip[2].slice(0, 7)}…`),
+    "Name the folder the ZIP extracts to.",
+  );
+  assert.ok(
+    sample.indexOf("<pre data-copy>") < sample.indexOf('class="invite"'),
+    "The invitation follows the commands.",
+  );
+  const copy = plain(sample);
+  assert.match(copy, /goes quiet while Rust builds/);
+  assert.match(copy, /Press Ctrl\+C in the terminal before you close it\./);
+  assert.match(
+    sample,
+    /<img\b[^>]*\bsrc="\/sample-rejected\.png"[^>]*\balt="The viewer’s result panel:/,
+  );
+  // The invitation is the homepage's, repeated word for word.
+  const home = await readFile(resolve(website, "public/index.html"), "utf8");
+  const invitation = (page) =>
+    page
+      .match(/<div class="invite" id="testers">([\s\S]*?)<\/div>\s*<\/div>/)?.[0]
+      ?.replace(/\s+/g, " ");
+  assert.ok(invitation(sample), "Repeat the tester invitation under the commands.");
+  assert.equal(invitation(sample), invitation(home));
+  assert.match(
+    invitation(sample),
+    /href="mailto:support@daedlo\.com\?subject=Daedlo%20sample%20save&amp;body=/,
+  );
+});
+
+test("the agent card summarises the prompt and keeps its full text in a disclosure", async () => {
+  const html = await template();
+  const agent = html.match(
+    /<section\b[^>]*\bid="agent"[^>]*>([\s\S]*?)<\/section>/,
+  )?.[1];
+  assert.ok(agent, "Get started needs its agent card.");
+  const points = [
+    ...(
+      agent.match(
+        /<div class="prompt-summary">[\s\S]*?<ol\b[^>]*>([\s\S]*?)<\/ol>/,
+      )?.[1] ?? ""
+    ).matchAll(/<li>([\s\S]*?)<\/li>/g),
+  ].map((match) => plain(match[1]));
+  assert.equal(points.length, 5, "Summarise the prompt in five lines.");
+  const prompt = promptFrom(html);
+  // Each line names something the prompt itself asks for.
+  for (const [index, summary, source] of [
+    [0, "before downloading anything", "before downloading anything"],
+    [1, "SHA-256", "Verify its SHA-256"],
+    [2, "lockfiles unchanged", "manifests and lockfiles are unchanged"],
+    [3, "nothing was written", "check independently that nothing was written"],
+    [4, "PASS, FAIL, BLOCKED or NOT RUN", "PASS, FAIL, BLOCKED or NOT RUN"],
+  ]) {
+    assert.ok(points[index].includes(summary), `Summary line ${index + 1}`);
+    assert.ok(prompt.includes(source), `The prompt still says: ${source}`);
+  }
+  const disclosure = agent.match(
+    /<details\b([^>]*)>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/,
+  );
+  assert.ok(disclosure, "Keep the full prompt in a disclosure.");
+  assert.doesNotMatch(disclosure[1], /\bopen\b/, "The disclosure starts closed.");
+  assert.equal(plain(disclosure[2]), "Read the full prompt");
+  assert.match(disclosure[3], /\bid="onboarding-prompt"/);
+  const order = [
+    'class="prompt-summary"',
+    'id="copy-onboarding-prompt"',
+    "<noscript",
+    "<details",
+  ].map((needle) => agent.indexOf(needle));
+  assert.ok(
+    order.every((at, index) => at >= 0 && (index === 0 || order[index - 1] < at)),
+    "Summary, copy button, no-script guidance, then the full prompt.",
+  );
+  const script = await readFile(resolve(website, "public/onboarding.js"), "utf8");
+  assert.match(
+    script,
+    /closest\("details"\)[\s\S]*?\.open = true[\s\S]*?prompt\.focus\(\)/,
+    "A failed copy opens the disclosure before selecting the prompt.",
   );
 });
 

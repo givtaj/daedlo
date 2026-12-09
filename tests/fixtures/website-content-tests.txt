@@ -32,6 +32,7 @@ first-run prompt covers install, one flow and one negative case
 first-run prompt stays short and keeps the managed layer out of the first flow
 get started keeps the ownership boundary and links to the licence history
 get started leaves upgrades, recovery and licence history to the updates page
+get started shows the sample's commands, its result and the tester invitation
 historical alpha9 to alpha10 remains a normal managed upgrade with unchanged dependencies and tools
 historical demo provenance survives while its install CTA identifies a current release
 home and guide lead visitors to the real recorded demo
@@ -92,6 +93,7 @@ staging verifies pinned signatures and all staged release bytes before writing p
 staging writes verified bytes and renders only final release values
 teaching assets and working navigation are deployable without changing the release
 teaching is discoverable and consistently disclosed as planned
+the agent card summarises the prompt and keeps its full text in a disclosure
 the docs lead into the released Universal recording and history workflow
 the first lesson separates historical Roots behavior from proposed teaching and saving
 the first product screenshot shows the released viewer and keeps the Roots evidence dated

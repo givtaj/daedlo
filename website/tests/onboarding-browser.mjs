@@ -184,27 +184,45 @@ export async function checkOnboardingBrowser({
     const start = await context();
     await open(start.page, "/install.html");
     const sample = start.page.locator("#sample");
-    const sampleLink = sample.locator('a[href="/docs#sample-save"]');
+    const commands = sample.locator("pre[data-copy]");
+    const sampleCopy = sample.getByRole("button", { name: "Copy", exact: true });
     assert.equal(
-      await sampleLink.isVisible(),
+      await sampleCopy.isVisible(),
       true,
-      "Get started must offer the sample save before the agent route.",
+      "Get started must show the sample's commands with a Copy button.",
     );
-    const sampleBox = await sampleLink.boundingBox();
+    const sampleBox = await commands.boundingBox();
     assert.ok(
       sampleBox && sampleBox.y + sampleBox.height <= 900,
-      "The sample save must be visible on the first screen of get started.",
+      "The sample's three commands must be visible on the first screen of get started.",
     );
     assert.ok(
-      sampleBox.y <
-        (await start.page.locator("#onboarding-prompt").boundingBox()).y,
+      sampleBox.y < (await start.page.locator("#agent").boundingBox()).y,
       "The sample save must come before the agent prompt.",
+    );
+    await sampleCopy.click();
+    await start.page.waitForFunction(
+      () => window.__onboardingCopies.length === 1,
+    );
+    assert.deepEqual(
+      await start.page.evaluate(() => window.__onboardingCopies),
+      ["npm ci\nnpx playwright install chromium\nnpm run sample:save"],
+      "The sample's Copy button must copy exactly the three commands.",
+    );
+    assert.equal(
+      await sample.locator(".command-status").textContent(),
+      "Copied.",
+    );
+    assert.equal(
+      await sample.locator("#testers").isVisible(),
+      true,
+      "The tester invitation must follow the sample's commands.",
     );
     await noOverflow(start.page, "desktop get started");
     await screenshot(start.page, "desktop-get-started.png");
     await start.owned.close();
     receipt.checks.push({
-      name: "desktop get started shows the sample save before the agent prompt",
+      name: "desktop get started shows and copies the sample's commands before the agent prompt",
       status: "PASS",
     });
     const desktop = await context();
@@ -218,7 +236,16 @@ export async function checkOnboardingBrowser({
       "Rendered installation needs exactly one complete onboarding prompt.",
     );
     assert.equal(await prompt.getAttribute("tabindex"), "0");
-    assert.equal(await prompt.isVisible(), true);
+    assert.equal(
+      await desktop.page.locator("#agent .prompt-summary li").count(),
+      5,
+      "The agent card summarises the prompt in five lines.",
+    );
+    assert.equal(
+      await prompt.isVisible(),
+      false,
+      "The full prompt starts collapsed below its summary.",
+    );
     const payload = await prompt.evaluate((element) =>
       element.textContent.trim(),
     );
@@ -287,6 +314,14 @@ export async function checkOnboardingBrowser({
       name: "desktop exact complete clipboard payload and success feedback",
       status: "PASS",
     });
+    await desktop.page
+      .locator("#agent details > summary", { hasText: "Read the full prompt" })
+      .click();
+    assert.equal(
+      await prompt.isVisible(),
+      true,
+      "Read the full prompt opens the complete prompt.",
+    );
     await screenshot(desktop.page, "desktop-copy-success.png");
 
     const narrow = await context({ width: 390, height: 844 });
@@ -415,6 +450,11 @@ export async function checkOnboardingBrowser({
       [],
     );
     assert.equal(
+      await denied.page.locator("#onboarding-prompt").isVisible(),
+      true,
+      "Denied clipboard permission must open the collapsed prompt.",
+    );
+    assert.equal(
       await denied.page.evaluate(() => getSelection().toString().trim()),
       payload,
       "Denied clipboard permission must select the full manual-copy payload.",
@@ -436,7 +476,15 @@ export async function checkOnboardingBrowser({
     });
     await open(manual.page);
     const manualPrompt = manual.page.locator("#onboarding-prompt");
-    assert.equal(await manualPrompt.isVisible(), true);
+    assert.equal(await manualPrompt.isVisible(), false);
+    await manual.page
+      .locator("#agent details > summary", { hasText: "Read the full prompt" })
+      .click();
+    assert.equal(
+      await manualPrompt.isVisible(),
+      true,
+      "The prompt's disclosure must open without JavaScript.",
+    );
     assert.equal(
       await manualPrompt.evaluate((element) => element.textContent.trim()),
       payload,

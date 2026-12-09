@@ -63,23 +63,96 @@
           </p>
         </div>
       </div>
-      <section class="onboarding-card" id="sample" aria-labelledby="sample-title">
-        <div class="prompt-heading">
+      <section class="sample-start" id="sample" aria-labelledby="sample-title">
+        <div class="sample-intro">
+          <span class="section-number">START HERE / NO AGENT NEEDED</span>
+          <h2 id="sample-title">Run a sample save</h2>
+          <p class="prompt-intro">
+            Three commands run a disposable note editor on macOS or Linux,
+            with no coding agent, account or Docker. One save succeeds and a
+            second is refused. You open the viewer on the result and read
+            both reports.
+          </p>
+        </div>
+        <ol class="run-steps">
+          <li>
+            <h3>Download the sample</h3>
+            <p>
+              <a
+                href="https://github.com/givtaj/daedlo/archive/00ca36b9055ecc78912997d3e382ced938d747dc.zip"
+                >Sample source (ZIP)</a
+              >. You need Node.js 22 or 24 with npm,
+              <a href="https://rustup.rs">rustup</a> and a C linker (Xcode
+              Command Line Tools on a Mac). The sample does not run on macOS
+              13, Ubuntu 20.04, Debian 11 or anything older.
+            </p>
+          </li>
+          <li>
+            <h3>Run three commands</h3>
+            <p>
+              In the extracted <code class="nowrap">daedlo-00ca36b…</code>
+              folder, in order.
+            </p>
+            <div class="command">
+              <pre data-copy><code>npm ci
+npx playwright install chromium
+npm run sample:save</code></pre>
+            </div>
+            <p>
+              On an Apple silicon Mac with a fast connection, the first run
+              took about half a minute, mostly downloading Chromium and Rust
+              (about 435 MB). The last command goes quiet while Rust builds.
+              Later runs take about 7 seconds.
+            </p>
+          </li>
+          <li>
+            <h3>Open the viewer it prints</h3>
+            <p>
+              Open the <code>Daedlo monitor:</code> URL. The run ends on
+              <strong>Rejected</strong>: the app refused a second save to
+              protect an unsaved draft, and that is the result you want. Press
+              Ctrl+C in the terminal before you close it.
+            </p>
+            <figure class="shot">
+              <img
+                src="/sample-rejected.png"
+                width="670"
+                height="196"
+                loading="lazy"
+                alt="The viewer’s result panel: Execution Rejected, the reason “Save or discard the existing draft first”, and Application effect: Not attempted."
+              />
+              <figcaption>
+                The viewer’s result panel, cropped and shown at full size. No
+                step ran, because the app refused the save first.
+              </figcaption>
+            </figure>
+            <p>
+              The docs explain
+              <a href="/docs#sample-save">both reports and what to do if no
+                viewer URL appears</a
+              >.
+            </p>
+          </li>
+        </ol>
+        <div class="invite" id="testers">
           <div>
-            <span class="section-number">START HERE / NO AGENT NEEDED</span>
-            <h2 id="sample-title">Run a sample save</h2>
-            <p class="prompt-intro">
-              Three commands run a disposable note editor on macOS or Linux,
-              with no coding agent, account or Docker. One save succeeds and a
-              second is refused. You open the viewer on the result and read
-              both reports. Have Node.js 22 or 24 with npm, rustup and a C
-              linker. The sample does not run on macOS 13, Ubuntu 20.04,
-              Debian 11 or anything older.
+            <h3>Tried it? Tell us where you stopped.</h3>
+            <p>
+              Daedlo is looking for its first outside testers. Two lines help:
+              the step you reached and how long it took.
             </p>
           </div>
-          <a class="button primary" href="/docs#sample-save"
-            >Run a sample save <span aria-hidden="true">→</span></a
-          >
+          <div class="actions">
+            <a
+              class="button ghost"
+              href="mailto:support@daedlo.com?subject=Daedlo%20sample%20save&amp;body=The%20step%20I%20reached%3A%0AHow%20long%20it%20took%3A%0A"
+              >support@daedlo.com</a
+            >
+            <a
+              href="https://github.com/givtaj/daedlo/issues/new?title=Sample%20save%3A%20"
+              >Open an issue on GitHub</a
+            >
+          </div>
         </div>
       </section>
       <p class="guide-demo-link">
@@ -134,32 +207,69 @@
             </dl>
             <p class="prompt-intro">Assisted alpha for Apple silicon Macs with a coding agent such as Codex, Claude Code or Gemini CLI. Run the agent on the Mac itself, not as a cloud task or a chat in a browser. Have Node.js 22 or 24 with npm, and Rust and Cargo 1.96+ through rustup, because the kit builds with <code class="nowrap">cargo +1.96.0</code>. Playwright fetches its matching Chromium separately, and that build needs macOS 14 or later.</p>
           </div>
-          <button
-            class="button primary"
-            id="copy-onboarding-prompt"
-            type="button"
-            hidden
-          >
-            Copy agent prompt
-          </button>
         </div>
-        <p
-          id="copy-status"
-          class="copy-status"
-          role="status"
-          aria-live="polite"
-        ></p>
+        <div class="prompt-summary">
+          <div>
+            <p class="section-number" id="prompt-summary-title">
+              WHAT THE PROMPT ASKS YOUR AGENT TO DO
+            </p>
+            <ol aria-labelledby="prompt-summary-title">
+              <li>
+                Read your repository and, before downloading anything, ask for
+                whatever you left out: the flow, the result you expect or a
+                case to refuse.
+              </li>
+              <li>
+                Download the kit into a fresh folder outside your app and check
+                its SHA-256 before running anything from it.
+              </li>
+              <li>
+                Build a separate QA integration for that one flow, with
+                disposable test data, and leave your app’s own manifests and
+                lockfiles unchanged.
+              </li>
+              <li>
+                Give you the viewer’s local address and wait until you are
+                watching. Run the flow and read the saved record back, then run
+                the refused case and check that nothing was written.
+              </li>
+              <li>
+                Leave the commands to run it again, and report installation,
+                the flow and the refused case separately as PASS, FAIL, BLOCKED
+                or NOT RUN.
+              </li>
+            </ol>
+          </div>
+          <div class="prompt-copy">
+            <button
+              class="button primary"
+              id="copy-onboarding-prompt"
+              type="button"
+              hidden
+            >
+              Copy agent prompt
+            </button>
+            <p
+              id="copy-status"
+              class="copy-status"
+              role="status"
+              aria-live="polite"
+            ></p>
+          </div>
+        </div>
         <noscript
           ><p>
-            Select the prompt below and copy it manually. JavaScript is only
-            needed for the copy button.
+            Open the full prompt below, select it and copy it by hand.
+            JavaScript is only needed for the copy button.
           </p></noscript
         >
-        <pre
-          id="onboarding-prompt"
-          tabindex="0"
-          aria-label="Complete first-run agent prompt"
-        >
+        <details class="prompt-full" id="prompt-full">
+          <summary>Read the full prompt</summary>
+          <pre
+            id="onboarding-prompt"
+            tabindex="0"
+            aria-label="Complete first-run agent prompt"
+          >
 Set up Daedlo for the application repository open in this session and verify one existing flow. Keep this first run small: install the verified release, connect one flow, check one negative case, and leave the command to run it again.
 
 1. Inspect this repository's instructions, tooling and any accepted Daedlo models and flows. Preserve unrelated dirty work, dependencies, services, live browser sessions and application data. Use disposable test data; this setup does not authorize new application features or production writes. Keep any test login out of tracked files and reports. If I have not named the flow, its expected result and one case the app should refuse, propose the missing ones and wait for my answer before downloading anything. Otherwise ask only about unresolved intended behavior, test-environment access or permission for effects. Already set up here? Verify and reuse that integration and its own launcher instead of steps 2 and 3; never replace it.
@@ -171,7 +281,8 @@ Set up Daedlo for the application repository open in this session and verify one
 4. Start the integration's node_modules/.bin/daedlo with --project and --report. Give each launch a new report file in a git-ignored directory you create first. At every launch, tell me the printed URL of its visible local viewer and wait until I say I am watching before running anything: a stopped viewer's tab never reconnects. Run the agreed flow yourself through the viewer's POST /command (see the installed docs/contracts.md). For a save, independently read back the persisted record for that exact operation; await that proof in adapter.evidence() and report it from adapter.effectStatus() before finalizing the run, then check it again after reload. Tell me where to check the result myself and wait for my reply. Stop with Ctrl+C: only then is the report written, and it holds only the last run's result. Relaunch, run one relevant negative case and check independently that nothing was written.
 
 5. Stop, relaunch, repeat the flow and stop again; close only owned resources. In the integration's README, leave launch and flow commands that work when pasted again (new report file, fresh fixture data), fixture steps, kit path and report paths, free of credentials. Confirm the application's own manifests and lockfiles are unchanged. Report installation, the flow and the negative case separately as PASS, FAIL, BLOCKED or NOT RUN. The flow passes only with outcome success and, for a save, effect saved and read back; the negative case passes only when refused with nothing written. Say how many setup attempts you needed: 1 plus each install, build, launch or flow run repeated after a failure; name each failed command. List what you created, changed or installed, inside and outside this repository. Do not call this project ready from a download or an example fixture alone.</pre
-        >
+          >
+        </details>
         <p class="install-note">
           This first run uses the plain <code>daedlo</code> CLI and skips
           managed setup. The prompt is new. Claude Code rehearsed it end to
@@ -611,6 +722,7 @@ NODE
         </div>
       </nav>
     </footer>
+    <script defer src="/copy.js"></script>
     <script src="/onboarding.js" defer></script>
   </body>
 </html>

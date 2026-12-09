@@ -48,14 +48,15 @@ Managed setup has its own prompt on the updates page.
 
 The homepage hero leads to the sample's three commands on the homepage itself,
 with a Copy button (`public/copy.js`), the two reports the sample prints and an
-invitation to testers. The masthead's **Get started** button and `/docs` lead
-with the sample save at `/docs#sample-save`. `/install` is the get-started page:
-its first card sends visitors to the sample, and the agent route follows.
+invitation to testers. `/docs` leads with the sample save at
+`/docs#sample-save`. The masthead's **Get started** button opens `/install`,
+which starts with the same three sample steps and commands, the viewer capture
+and the tester invitation; the agent route follows.
 
 The homepage's evidence receipt, numbered steps, command block and tester
-invitation are shared styles at the end of `public/site.css`, so other pages can
-reuse them. `copy.js` adds a Copy button to any `pre[data-copy]`; without
-JavaScript the commands stay visible.
+invitation are shared styles at the end of `public/site.css`; Get started reuses
+the steps, command block and invitation. `copy.js` adds a Copy button to any
+`pre[data-copy]`; without JavaScript the commands stay visible.
 
 The first-run prompt on `/install` covers install, one existing flow and one
 negative case through the plain `daedlo` CLI. It has at most 630 words, carries
@@ -105,8 +106,11 @@ and historical release evidence remain in collapsed references.
 
 `public/onboarding.js` copies exactly the selectable prompt's `textContent.trim()`
 for either prompt.
-Clipboard denial selects the full prompt and reports a manual-copy fallback;
-without JavaScript the prompt and guidance remain visible and the button is hidden.
+On `/install` the first-run prompt sits in a closed disclosure under a
+five-line summary of what it asks the agent to do; the copy button works while
+it is closed. Clipboard denial opens the disclosure, selects the full prompt and
+reports a manual-copy fallback. Without JavaScript the disclosure still opens,
+the guidance stays visible and the button is hidden.
 No project information is collected or sent by this page. Site acceptance does
 not establish that the prompt has onboarded an external customer application.
 
