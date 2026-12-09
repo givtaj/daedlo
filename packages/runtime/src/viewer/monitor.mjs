@@ -105,7 +105,62 @@ function displayResult(result) {
     operations.append(item);
   }
   operations.hidden = !operations.children.length;
+  displayFirstFailure(result.firstFailure);
   $("last-result").dataset.outcome = outcome?.kind || "unknown";
+}
+
+const dispositions = {
+  not_dispatched: "Not dispatched",
+  dispatched: "Dispatched",
+  unknown: "Unknown",
+};
+const shown = (value) =>
+  typeof value === "string" ? value : JSON.stringify(value);
+
+// The report retains this record independently of truncated events. It states
+// what the integration checked; persistence evidence stays in the effect line.
+function displayFirstFailure(failure) {
+  const panel = $("first-failure");
+  const details = $("first-failure-details");
+  details.replaceChildren();
+  panel.hidden = !failure;
+  if (!failure) {
+    $("first-failure-check").textContent = "";
+    delete panel.dataset.check;
+    return;
+  }
+  panel.dataset.check = failure.check ?? "";
+  $("first-failure-check").textContent =
+    failure.label ||
+    (failure.check ? text(failure.check) : "Unidentified check");
+  const lines = [
+    `Check: ${failure.check ? text(failure.check) : "unidentified"}`,
+    `Step ${Number(failure.step) + 1}${failure.command ? ` (${text(failure.command)})` : ""} · ${failure.phase === "after_effect" ? "after a guarded write" : "before any guarded write"}`,
+  ];
+  if ("expected" in failure || "observed" in failure)
+    lines.push(
+      `Expected ${"expected" in failure ? shown(failure.expected) : "not reported"} · Observed ${"observed" in failure ? shown(failure.observed) : "not reported"}`,
+    );
+  if (failure.locator)
+    lines.push(`Locator matches: ${failure.locator.matches}`);
+  if (failure.request)
+    lines.push(
+      `Request: ${[
+        failure.request.method,
+        failure.request.route,
+        failure.request.status !== undefined
+          ? `status ${failure.request.status}`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}`,
+    );
+  lines.push(
+    `Business write: ${dispositions[failure.write] || "Unknown"}${Number.isInteger(failure.writes) ? ` (${failure.writes} ${failure.writes === 1 ? "write" : "writes"})` : ""}`,
+  );
+  if (failure.detailsOmitted)
+    lines.push("Unsupported or private details were omitted");
+  for (const line of lines) details.append(node("li", "", line));
 }
 
 // Render ownership from one snapshot. A command response can arrive after a
@@ -197,6 +252,7 @@ function renderResults(driver) {
     $("outcome-kind").className = "pill";
     $("effect-operations").replaceChildren();
     $("effect-operations").hidden = true;
+    displayFirstFailure(null);
   }
 }
 
