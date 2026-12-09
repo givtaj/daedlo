@@ -15,6 +15,15 @@
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://daedlo.com/demo.html" />
+    <meta property="og:site_name" content="Daedlo" />
+    <meta property="og:image" content="https://daedlo.com/social-card.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Did it save? A blue Enter key on a small press prints a receipt with three lines and an orange seal."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://daedlo.com/demo.html" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/site.css" />
@@ -419,38 +428,52 @@
     <footer class="site-footer-links wrap">
       <p>Daedlo · Make “it works” something you can show.</p>
       <nav aria-label="Footer navigation">
-        <ul aria-label="Product and guides">
-          <li><a aria-current="page" href="/demo.html">Recorded runs</a></li>
-          <li><a href="/workflow.html">Workflow illustrations</a></li>
-          <li><a href="/teaching.html">Teaching plan</a></li>
-          <li><a href="/index.html#story">Our story</a></li>
-          <li><a href="/guide.html">Integration guide</a></li>
-          <li><a href="/compose.html">Docker Compose</a></li>
-          <li><a href="/updates.html">Updates</a></li>
-        </ul>
-        <ul aria-label="Project and support">
-          <li><a href="https://github.com/givtaj/daedlo">GitHub</a></li>
-          <li>
-            <a href="https://github.com/givtaj/daedlo/releases">Releases</a>
-          </li>
-          <li>
-            <a href="https://github.com/givtaj/daedlo/blob/main/CONTRIBUTING.md"
-              >Contribute</a
-            >
-          </li>
-          <li>
-            <a href="https://github.com/givtaj/daedlo/blob/main/SUPPORT.md"
-              >Support</a
-            >
-          </li>
-          <li>
-            <a
-              href="https://github.com/givtaj/daedlo/blob/main/docs/licensing.md"
-              >Apache-2.0 core</a
-            >
-          </li>
-          <li><a href="/privacy.html">Privacy &amp; contact</a></li>
-        </ul>
+        <div>
+          <p class="footer-group" id="footer-product">Product</p>
+          <ul aria-labelledby="footer-product">
+            <li><a href="/install.html">Get started</a></li>
+            <li><a aria-current="page" href="/demo.html">Recorded runs</a></li>
+            <li><a href="/docs">Docs</a></li>
+            <li><a href="/updates.html">Updates</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="footer-group" id="footer-project">Project</p>
+          <ul aria-labelledby="footer-project">
+            <li><a href="https://github.com/givtaj/daedlo">GitHub</a></li>
+            <li>
+              <a href="https://github.com/givtaj/daedlo/blob/main/ROADMAP.md"
+                >Roadmap</a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/givtaj/daedlo/releases"
+                >Releases</a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/givtaj/daedlo/blob/main/CONTRIBUTING.md"
+                >Contribute</a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/givtaj/daedlo/blob/main/docs/licensing.md"
+                >Licence</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <p class="footer-group" id="footer-contact">Contact</p>
+          <ul aria-labelledby="footer-contact">
+            <li>
+              <a href="https://github.com/givtaj/daedlo/blob/main/SUPPORT.md"
+                >Support</a
+              >
+            </li>
+            <li><a href="/privacy.html">Privacy &amp; contact</a></li>
+          </ul>
+        </div>
       </nav>
     </footer>
   </body>

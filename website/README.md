@@ -14,7 +14,12 @@ Teaching mode is not implemented or included in the current release.
 
 Only `public/` is deployable. Scripts, tests, this README and hosting configuration
 stay outside the asset root. Current pages share their typography, colors,
-navigation and footer styles through `public/site.css`. The homepage serves the
+navigation and footer styles through `public/site.css`. The footer groups its
+links into Product, Project and Contact, the same on every current page. Every
+current page names `/social-card.jpg`, a 1200 by 630 link preview, in its Open
+Graph tags. `scripts/render-social-card.mjs` renders it from
+`scripts/social-card.html`; run it on a Mac so the headline is set in Helvetica
+Neue, like the site. The homepage serves the
 keypress illustration locally. The shared Instrument Serif Italic font is also
 served locally, with its license at
 `/instrument-serif-license.txt`. There is no framework, analytics,
@@ -105,7 +110,7 @@ not establish that the prompt has onboarded an external customer application.
 service added to an existing application stack. It uses generic service names,
 pins its source revision and requires the application's existing model and
 adapter. It does not publish or require a prebuilt Daedlo registry image.
-The homepage footer, integration guide and installation page link to this route;
+The technical docs, integration guide and installation page link to this route;
 the downloadable macOS kit and managed-update journey remain separate.
 
 ## Reproduce the release website

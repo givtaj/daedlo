@@ -106,11 +106,11 @@ test("every current page carries the homepage navigation and local theme", async
       name + " must load the shared local stylesheet",
     );
     for (const page of [
-      "/compose.html",
-      "/workflow.html",
-      "/teaching.html",
-      "/privacy.html",
+      "/install.html",
+      "/demo.html",
+      "/docs",
       "/updates.html",
+      "/privacy.html",
     ]) {
       assert.ok(
         linked(footer, page),
