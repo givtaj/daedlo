@@ -6,13 +6,13 @@
     <title>Did it save? — Daedlo</title>
     <meta
       name="description"
-      content="Watch a browser flow and check what the application kept. Inspect a recorded Roots keyboard save, the independent API readback, and the same row after reload."
+      content="Watch a browser flow and check what the application kept. Run a sample save in three commands, or inspect a recorded keyboard save in Roots, our own app."
     />
     <meta name="theme-color" content="#f6f3eb" />
     <meta property="og:title" content="Did it save? — Daedlo" />
     <meta
       property="og:description"
-      content="One keyboard save. One new row. Inspect the recorded Roots run and the evidence that survived a browser reload."
+      content="Watch a browser flow and check what the application kept. Run a sample save in three commands, or inspect a recorded keyboard save in Roots, our own app."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://daedlo.com/" />
@@ -41,7 +41,7 @@
         <a class="docs-link" href="/docs">Docs</a>
         <a href="https://github.com/givtaj/daedlo">GitHub</a>
         <a class="install-link" href="/install.html"
-          >Start with Codex <span aria-hidden="true">↗</span></a
+          >Get started <span aria-hidden="true">↗</span></a
         >
       </nav>
     </header>
@@ -51,16 +51,21 @@
           <p class="kicker">Browser QA for teams shipping with coding agents</p>
           <h1 id="hero-title"><span>Did it</span> <i>save?</i></h1>
           <p class="intro">
-            Watch a flow run, then check what the app kept. In Roots, an
-            independent API read found one new row after a keyboard save.
-            The same row was still there after reload.
+            Watch a flow run, then check what the app kept. In Roots, our own
+            app, a keyboard save added a journal entry. An independent API read
+            found one new row, and it was still there after reload.
           </p>
           <div class="actions">
-            <a class="button" href="#record"
-              >Inspect the recorded run <span aria-hidden="true">↓</span></a
+            <a class="button" href="/docs#sample-save"
+              >Run a sample save <span aria-hidden="true">→</span></a
             >
-            <a href="/guide.html#first-flow">Try it on your app</a>
+            <a href="#record">Inspect the recorded run</a>
+            <a href="/install.html#agent">Connect your own app</a>
           </div>
+          <p class="small">
+            The sample runs on macOS or Linux. Your own app needs an Apple
+            silicon Mac and a coding agent for now.
+          </p>
         </div>
         <figure>
           <img
@@ -152,17 +157,29 @@
       <section class="next" id="preview" aria-labelledby="preview-title">
         <div class="wrap">
           <h2 id="preview-title">
-            Try one flow <i class="editorial">of your own.</i>
+            Try it <i class="editorial">in two steps.</i>
           </h2>
           <div>
             <p>
-              Connect a browser journey or an allowed Swagger request with
-              Codex. Start with one outcome your team wants to verify.
+              Start with the sample save. Three commands run a disposable note
+              editor on macOS or Linux, with no coding agent and no account.
             </p>
-            <a class="deep" href="/install.html"
-              >Start with Codex <span aria-hidden="true">↗</span></a
+            <a class="deep" href="/docs#sample-save"
+              >Run a sample save <span aria-hidden="true">↗</span></a
             >
-            <p class="small">Assisted alpha for macOS arm64 with Codex.</p>
+            <p>
+              Then connect one flow in your own app. Your coding agent installs
+              Daedlo and checks one outcome your team wants to verify.
+            </p>
+            <a class="deep" href="/install.html#agent"
+              >Connect your own app <span aria-hidden="true">↗</span></a
+            >
+            <p class="small">
+              Assisted alpha for macOS arm64 (Apple silicon Macs) with a coding
+              agent such as Codex, Claude Code or Gemini CLI. On Linux, the
+              sample is the only step for now. The sample is untested on Intel
+              Macs and Windows.
+            </p>
             <a class="secondary" href="/compose.html"
               >Build locally with Docker Compose</a
             >

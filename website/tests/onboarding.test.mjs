@@ -6,6 +6,11 @@ import test from "node:test";
 import { renderInstallTemplate } from "../scripts/stage-release.mjs";
 
 const sourceWebsite = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const plain = (html) =>
+  html
+    .replace(/<[^>]*>/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 const website = resolve(process.env.DAEDLO_WEBSITE_ROOT ?? sourceWebsite);
 const template = () =>
   readFile(resolve(website, "templates/install.html"), "utf8");
@@ -36,17 +41,145 @@ test("first-flow handoff points from recorded proof to a worked repeat run", asy
   assert.match(handoff, /negative case/i);
   assert.match(handoff, /rerun/i);
   assert.match(handoff, /agent-onboarding\.md#worked-first-flow-handoff/);
+  assert.match(handoff, /\(1 means nothing had to be rerun\)/);
+  assert.match(
+    handoff,
+    /href="\/updates\.html#setup-title">Managed updates and rollback/,
+  );
 });
-function promptFrom(html) {
+
+test("the three steps ask for the flow, its result and one refused case", async () => {
+  const html = await template();
+  const steps = html
+    .match(/<ol\b[^>]*class="onboarding-steps"[^>]*>([\s\S]*?)<\/ol>/)?.[1]
+    ?.replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ");
+  assert.ok(steps, "Get started needs its three steps.");
+  assert.ok(
+    steps.includes(
+      "Copy the prompt below and paste it there. Add one line naming the flow, the result you expect, one case the app should refuse and where test writes are safe. If the app needs a sign-in, say where a throwaway test login is kept. Your agent handles installation and the project integration.",
+    ),
+  );
+  assert.ok(
+    steps.includes(
+      "Your agent gives you the viewer’s local address and waits until you say you are watching; a run can be over in seconds. Then check the result yourself where it points you, and keep the commands to run it again.",
+    ),
+  );
+  const agent = html.match(
+    /<section\b[^>]*\bid="agent"[^>]*>[\s\S]*?<p class="prompt-intro">([\s\S]*?)<\/p>/,
+  )?.[1];
+  assert.ok(agent, "The agent card needs its requirements line.");
+  assert.match(agent, /^Assisted alpha for Apple silicon Macs with a coding agent such as Codex, Claude Code or Gemini CLI\./);
+  assert.match(agent, /<code class="nowrap">cargo \+1\.96\.0<\/code>/);
+  assert.equal(
+    plain(agent),
+    "Assisted alpha for Apple silicon Macs with a coding agent such as Codex, Claude Code or Gemini CLI. Run the agent on the Mac itself, not as a cloud task or a chat in a browser. Have Node.js 22 or 24 with npm, and Rust and Cargo 1.96+ through rustup, because the kit builds with cargo +1.96.0. Playwright fetches its matching Chromium separately, and that build needs macOS 14 or later.",
+  );
+  assert.match(
+    agent,
+    /Playwright fetches its matching Chromium separately, and that build needs macOS 14 or later\.$/,
+  );
+});
+
+test("the note under the prompt says the prompt is new and where to report problems", async () => {
+  const html = await template();
+  const note = html.match(
+    /<\/pre\s*>\s*<p class="install-note">([\s\S]*?)<\/p>/,
+  )?.[1];
+  assert.ok(note, "The prompt needs its note directly below it.");
+  const copy = plain(note);
+  assert.ok(
+    copy.includes(
+      "This first run uses the plain daedlo CLI and skips managed setup.",
+    ),
+  );
+  assert.ok(
+    copy.includes(
+      "The prompt is new. Claude Code rehearsed it end to end on small test apps with no one watching, before one sentence for other agents was added. Codex and Gemini CLI have not run it yet.",
+    ),
+    "Update this sentence together with docs/verification.md once Codex or Gemini CLI has run the prompt end to end.",
+  );
+  assert.ok(
+    copy.includes(
+      "If your agent stalls or goes wrong, write to support@daedlo.com and say which agent and where.",
+    ),
+    "Tell a tester where to report a run that stalled.",
+  );
+  const links = [...note.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/g)];
+  const support = links.find(
+    (match) => plain(match[2]) === "support@daedlo.com",
+  );
+  assert.ok(support, "The note needs its support address.");
+  assert.match(
+    support[1],
+    /\bhref="mailto:support@daedlo\.com\?subject=Daedlo%20first-run%20prompt"/,
+  );
+  const managed = links.find(
+    (match) => plain(match[2]) === "Add managed updates",
+  );
+  assert.ok(managed, "The note needs its Add managed updates link.");
+  assert.match(managed[1], /\bhref="\/updates\.html#setup-title"/);
+});
+
+test("the outcome list and the closing callout say what a tester can rely on", async () => {
+  const html = await template();
+  const outcomes = [
+    ...(
+      html.match(/<ul class="onboarding-outcomes">([\s\S]*?)<\/ul>/)?.[1] ?? ""
+    ).matchAll(/<li>([\s\S]*?)<\/li>/g),
+  ].map((match) => match[1]);
+  assert.equal(outcomes.length, 3);
+  assert.match(outcomes[1], /^<strong>What was refused\?<\/strong>/);
+  assert.equal(
+    plain(outcomes[1]),
+    "What was refused? Try a relevant negative case. If the app should reject a write, check that its write count stayed the same. In the viewer a refused case shows as Rejected, or stops early with its last step marked Needs attention. Either is the expected result when nothing was written.",
+  );
+  assert.match(outcomes[2], /^<strong>Can you repeat it\?<\/strong>/);
+  assert.equal(
+    plain(outcomes[2]),
+    "Can you repeat it? Keep the launch command, the steps that reset your test data and the saved reports. Rerun the flow and compare the evidence.",
+  );
+  const license = html.match(
+    /<section\b[^>]*aria-labelledby="license-title"[^>]*>([\s\S]*?)<\/section>/,
+  )?.[1];
+  const callout = license?.match(
+    /<div class="guide-callout">([\s\S]*?)<\/div>/,
+  )?.[1];
+  assert.ok(callout, "Get started needs its closing callout.");
+  assert.equal(
+    plain(callout),
+    "Start small. Linux, Intel Macs and Windows remain unverified, and no coding agent has run the first-run prompt with a person watching yet. Fresh OS/toolchain installation and unfamiliar-framework coverage are outside this alpha. Onboarding without help from the Daedlo team has not been observed yet. An installed kit begins your application’s acceptance work.",
+  );
+});
+
+test("the get-started introductions do not call the agent route verified", async () => {
+  const html = await template();
+  const paragraphs = [
+    ...html.matchAll(
+      /<p class="(?:guide-intro|prompt-intro)">([\s\S]*?)<\/p>/g,
+    ),
+  ].map((match) => plain(match[1]));
+  assert.equal(
+    paragraphs.length,
+    3,
+    "Check the guide introduction and both card introductions.",
+  );
+  for (const paragraph of paragraphs)
+    assert.doesNotMatch(paragraph, /(?<!un)verified/i);
+});
+function promptFrom(html, id = "onboarding-prompt") {
   const matches = [
     ...html.matchAll(
-      /<pre\b([^>]*\bid=["']onboarding-prompt["'][^>]*)>([\s\S]*?)<\/pre\s*>/g,
+      new RegExp(
+        `<pre\\b([^>]*\\bid=["']${id}["'][^>]*)>([\\s\\S]*?)<\\/pre\\s*>`,
+        "g",
+      ),
     ),
   ];
   assert.equal(
     matches.length,
     1,
-    "Installation needs exactly one complete, selectable onboarding prompt.",
+    `The page needs exactly one complete, selectable ${id}.`,
   );
   assert.match(
     matches[0][1],
@@ -62,6 +195,49 @@ function promptFrom(html) {
     .replaceAll("&amp;", "&")
     .trim();
 }
+
+test("both prompts match their reviewed text", async () => {
+  const fixtures = resolve(
+    dirname(fileURLToPath(import.meta.url)),
+    "fixtures",
+  );
+  for (const [html, id, fixture] of [
+    [await template(), "onboarding-prompt", "first-run-prompt.txt"],
+    [await updatesTemplate(), "managed-prompt", "managed-update-prompt.txt"],
+  ])
+    assert.equal(
+      promptFrom(html, id),
+      (await readFile(resolve(fixtures, fixture), "utf8")).trim(),
+      "Changing a prompt changes what an agent does on a tester's machine. Update the fixture deliberately and rehearse the prompt again.",
+    );
+});
+
+test("both prompts address whichever agent runs them", async () => {
+  const first = promptFrom(await template());
+  const managed = promptFrom(await updatesTemplate(), "managed-prompt");
+  for (const prompt of [first, managed]) {
+    assert.doesNotMatch(
+      prompt,
+      /this Codex chat/,
+      "The prompts are pasted into other agents too.",
+    );
+    assert.match(prompt, /application repository open in this session/);
+  }
+  // The published kit's files were written for Codex. Each prompt carries one
+  // sentence that tells another agent how to read them.
+  assert.ok(
+    first.includes(
+      "These files name Codex; follow them as whichever agent you are, and install the skill where you load project skills, or skip that and say so.",
+    ),
+    "Tell another agent how to read the kit's Codex wording.",
+  );
+  assert.ok(
+    managed.includes(
+      "Those docs name Codex: if you are another agent, follow them as yourself and, where they say Codex Browser, give me the address to open in my own browser.",
+    ),
+    "Tell another agent how to read the managed guide's Codex wording.",
+  );
+});
 
 test("install has one accessible prompt, explicit copy control and live feedback", async () => {
   const html = await template();
@@ -79,7 +255,7 @@ test("install has one accessible prompt, explicit copy control and live feedback
   assert.match(buttons[0][1], /\btype=["']button["']/);
   assert.equal(
     buttons[0][2].replace(/<[^>]*>/g, "").trim(),
-    "Copy Codex prompt",
+    "Copy agent prompt",
   );
   const status = html.match(/<[^>]+\bid=["']copy-status["'][^>]*>/)?.[0];
   assert.ok(status, "Copy feedback must be present.");
@@ -123,7 +299,7 @@ test("rendered prompt carries its selected HTTPS archive and exact digest withou
   }
 });
 
-test("copied prompt includes first-flow acceptance, preservation and managed-update handoff", async () => {
+test("first-run prompt covers install, one flow and one negative case", async () => {
   const prompt = promptFrom(
     renderInstallTemplate(
       await template(),
@@ -134,6 +310,7 @@ test("copied prompt includes first-flow acceptance, preservation and managed-upd
     ["kit setup", /START_HERE\.md/],
     ["agent handoff", /AGENT_START\.md/],
     ["complete bundled skill", /skills\/browser-driver\/SKILL\.md/],
+    ["installation reference", /references\/onboarding\.md/],
     [
       "current application",
       /(?:current|this|open(?:ed)?) (?:application|project|repository)|application project/i,
@@ -146,22 +323,124 @@ test("copied prompt includes first-flow acceptance, preservation and managed-upd
       "existing flow",
       /(?:existing|accepted|agreed)[\s\S]{0,100}flow|flow[\s\S]{0,100}(?:existing|accepted|agreed)/i,
     ],
+    ["plain starter reference", /examples\/starter\b/],
+    ["plain runtime CLI", /--project[\s\S]{0,40}--report/],
     ["visible browser evidence", /visible[\s\S]{0,50}(?:viewer|browser)/i],
     [
       "independent persistence",
       /independent[\s\S]{0,90}(?:persist|read)|(?:persist|read)[\s\S]{0,90}independent/i,
     ],
+    [
+      "asynchronous proof before finalization",
+      /await[\s\S]{0,100}adapter\.effectStatus\(\)[^.]*before[^.]*finaliz/i,
+    ],
     ["negative case", /negative|no-write|zero writes/i],
     ["relaunch proof", /relaunch/i],
     ["final report", /report/i],
-    ["signed update feed", /https:\/\/daedlo\.com\/updates\/preview\.json/],
-    ["bundled trust pin", /docs\/update-trust\/production\.json/],
-    ["managed launcher", /managed[ -]launch|createManagedLaunch/],
-    ["safe restart", /restart/i],
-    ["rollback", /rollback|revert/i],
-    ["unsafe draft boundary", /draft/i],
+    ["separate statuses", /PASS, FAIL, BLOCKED or NOT RUN/],
+    ["counted setup attempts", /how many setup attempts/i],
   ])
-    assert.match(prompt, pattern, `The copied prompt is missing ${label}.`);
+    assert.match(prompt, pattern, `The first-run prompt is missing ${label}.`);
+});
+
+test("first-run prompt stays short and keeps the managed layer out of the first flow", async () => {
+  const prompt = promptFrom(
+    renderInstallTemplate(
+      await template(),
+      metadata("0.1.4-alpha.3", "a".repeat(64)),
+    ).toString(),
+  );
+  const words = prompt.split(/\s+/).length;
+  // The prompt grew because two rehearsals showed that a run was over before anyone could watch it, and one rehearsal rebuilt its model twice over typed input. Later audits showed that a tester could watch only the first of three launches, that the commands left behind did not always rerun when pasted, and that two agents counted setup attempts differently.
+  // Opening the prompt to agents other than Codex added one sentence about the kit's Codex wording: 602 words became 627.
+  assert.ok(
+    words <= 630,
+    `A first-run prompt may have at most 630 words; this one has ${words}.`,
+  );
+  assert.deepEqual(
+    prompt.match(/\b[a-f0-9]{64}\b/g),
+    ["a".repeat(64)],
+    "One pinned archive digest is enough; the verified kit carries the rest.",
+  );
+  assert.match(
+    prompt,
+    /skip native setup, managed registration[^.]*in this run/i,
+    "Say plainly that managed setup is not part of the first flow.",
+  );
+  const skip =
+    "Skip native setup, managed registration, the update feed and Ninja-Update in this run, even where the installed files recommend them.";
+  assert.ok(
+    prompt.includes(skip),
+    "Keep the whole skip sentence, including where the installed files disagree.",
+  );
+  assert.doesNotMatch(
+    prompt.replace(skip, ""),
+    /regist|Ninja-Update|update feed|native setup|managed/i,
+    "Outside the skip sentence, the first-run prompt must not bring the managed layer back.",
+  );
+  for (const sentence of [
+    "Use disposable test data; this setup does not authorize new application features or production writes.",
+    "If I have not named the flow, its expected result and one case the app should refuse, propose the missing ones and wait for my answer before downloading anything.",
+    "Use a durable fresh directory outside the application and any npm workspace.",
+    "before extraction or execution; stop on mismatch.",
+    "For every scoped npm install use both --prefix and --workspaces=false.",
+    "Run the agreed flow yourself through the viewer's POST /command (see the installed docs/contracts.md).",
+    "Relaunch, run one relevant negative case and check independently that nothing was written.",
+    "Stop with Ctrl+C: only then is the report written, and it holds only the last run's result.",
+    "close only owned resources.",
+    "The flow passes only with outcome success and, for a save, effect saved and read back; the negative case passes only when refused with nothing written.",
+    "Say how many setup attempts you needed: 1 plus each install, build, launch or flow run repeated after a failure; name each failed command.",
+    "Inspect this repository's instructions, tooling and any accepted Daedlo models and flows.",
+    "Already set up here? Verify and reuse that integration and its own launcher instead of steps 2 and 3; never replace it.",
+    "Give each launch a new report file in a git-ignored directory you create first.",
+    "List what you created, changed or installed, inside and outside this repository.",
+    "Do not call this project ready from a download or an example fixture alone.",
+    "Preserve unrelated dirty work, dependencies, services, live browser sessions and application data.",
+    "Keep any test login out of tracked files and reports.",
+    "That digest is the website's release receipt.",
+    "Build a separate QA integration inside this repository for the plain runtime CLI, using examples/starter as the reference.",
+    "Model checks rerun before each typed character: keep command_available state-only (it gets no parameters) and let authorize accept a partly typed field.",
+    "At every launch, tell me the printed URL of its visible local viewer and wait until I say I am watching before running anything: a stopped viewer's tab never reconnects.",
+    "For a save, independently read back the persisted record for that exact operation; await that proof in adapter.evidence() and report it from adapter.effectStatus() before finalizing the run, then check it again after reload.",
+    "Tell me where to check the result myself and wait for my reply.",
+    "In the integration's README, leave launch and flow commands that work when pasted again (new report file, fresh fixture data), fixture steps, kit path and report paths, free of credentials.",
+    "Confirm the application's own manifests and lockfiles are unchanged.",
+  ])
+    assert.ok(
+      prompt.includes(sentence),
+      `The first-run prompt is missing the sentence: ${sentence}`,
+    );
+  for (const [label, pattern] of [
+    ["signed update feed", /updates\/preview\.json/],
+    ["publisher trust pin", /update-trust/],
+    ["managed launcher", /createManagedLaunch/],
+    ["managed reference", /examples\/managed-starter/],
+    ["registration guide", /docs\/ninja-update\.md/],
+    ["upgrade drills", /rollback|revert|rehears/i],
+    ["tools upgrade of an older installation", /old owner|signed checkpoint/i],
+  ])
+    assert.doesNotMatch(
+      prompt,
+      pattern,
+      `The first-run prompt must not carry the ${label}.`,
+    );
+});
+
+test("the website README states the same prompt word cap and entrypoints", async () => {
+  const readme = (
+    await readFile(resolve(sourceWebsite, "README.md"), "utf8")
+  ).replace(/\s+/g, " ");
+  assert.ok(readme.includes("It has at most 630 words"));
+  assert.ok(
+    readme.includes(
+      "The browser-app setup links to the first-run prompt on the get-started page. Managed setup has its own prompt on the updates page.",
+    ),
+  );
+  assert.ok(
+    readme.includes(
+      "The website tests check these on a staged site; `tests/release-website-content.test.mjs` runs the ones that need no staged release in the full pull-request CI job, which runs for every change outside `docs/plan.md` and `docs/verification.md`.",
+    ),
+  );
 });
 
 test("canonical agent prompt appears before manual installation and starts from the visitor's application", async () => {
@@ -175,7 +454,7 @@ test("canonical agent prompt appears before manual installation and starts from 
       `The prompt must precede ${id} instructions.`,
     );
   }
-  assert.match(html, /open your application repository in Codex/i);
+  assert.match(html, /open your application repository in your coding agent/i);
   const firstStep = html.match(
     /<ol\b[^>]*class="onboarding-steps"[^>]*>\s*<li>([\s\S]*?)<\/li>/i,
   )?.[1];
@@ -185,7 +464,7 @@ test("canonical agent prompt appears before manual installation and starts from 
       ?.replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ")
       .trim(),
-    "Open your application repository in Codex. Choose one existing flow you want to verify.",
+    "Open your application repository in your coding agent on your own Mac, not in a cloud task. Choose one existing flow you want to verify.",
     "Public installation must begin with the visitor's own application.",
   );
   assert.doesNotMatch(
@@ -195,39 +474,255 @@ test("canonical agent prompt appears before manual installation and starts from 
   );
 });
 
-test("copied prompt routes native execution through its managed session and preserves bounded evidence honestly", async () => {
-  const prompt = promptFrom(await template());
+const updatesTemplate = () =>
+  readFile(resolve(website, "templates/updates.html"), "utf8");
+
+test("the sample save comes before the agent route on the get-started page", async () => {
+  const html = await template();
+  const sample = html.match(
+    /<section\b[^>]*\bid="sample"[^>]*>([\s\S]*?)<\/section>/,
+  )?.[1];
+  assert.ok(sample, "Get started needs a sample-save step of its own.");
+  assert.match(sample, /href="\/docs#sample-save"/);
+  const copy = sample.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+  assert.match(copy, /macOS or Linux/);
+  const intro = sample.match(/<p class="prompt-intro">([\s\S]*?)<\/p>/)?.[1];
+  assert.ok(intro, "The sample card needs its introduction.");
+  assert.equal(
+    plain(intro),
+    "Three commands run a disposable note editor on macOS or Linux, with no coding agent, account or Docker. One save succeeds and a second is refused. You open the viewer on the result and read both reports. Have Node.js 22 or 24 with npm, rustup and a C linker. The sample does not run on macOS 13, Ubuntu 20.04, Debian 11 or anything older.",
+  );
+  assert.ok(plain(intro).includes("with no coding agent, account or Docker"));
+  assert.equal(
+    plain(
+      sample.match(/<span class="section-number">([\s\S]*?)<\/span>/)?.[1] ??
+        "",
+    ),
+    "START HERE / NO AGENT NEEDED",
+  );
+  assert.match(copy, /three commands/i);
+  for (const later of ['class="onboarding-steps"', 'id="onboarding-prompt"'])
+    assert.ok(
+      html.indexOf('id="sample"') < html.indexOf(later),
+      `The sample save must precede ${later}.`,
+    );
+  assert.doesNotMatch(
+    copy,
+    /\bwatch\b/i,
+    "Both sample checks finish before the viewer starts, so nobody watches them.",
+  );
+  assert.doesNotMatch(
+    copy,
+    /(?:Node(?:\.js)?|npm)[^.]{0,20}\d+\.\d+\.\d+/,
+    "Name supported major versions, not the contributor's exact pins.",
+  );
+  const guideIntro = html
+    .match(/<p\b[^>]*class="guide-intro"[^>]*>([\s\S]*?)<\/p>/)?.[1]
+    ?.replace(/\s+/g, " ");
+  assert.ok(guideIntro, "Get started needs its introduction paragraph.");
+  assert.match(
+    guideIntro,
+    /assisted alpha for macOS arm64 \(Apple silicon Macs\) with a coding agent such as Codex, Claude Code or Gemini CLI/,
+  );
+  assert.match(
+    guideIntro,
+    /Linux, Intel Macs and Windows are unverified/,
+    "Tell other testers that the agent route is unverified for them.",
+  );
+  assert.doesNotMatch(
+    html,
+    /\bverified on Apple silicon/i,
+    "No tester has run the first-run prompt, so do not call it verified.",
+  );
+});
+
+test("copy feedback is specific to each prompt", async () => {
+  const script = await readFile(resolve(website, "public/onboarding.js"), "utf8");
+  for (const fragment of [
+    '"onboarding-prompt"',
+    '"copy-onboarding-prompt"',
+    '"copy-status"',
+    '"managed-prompt"',
+    '"copy-managed-prompt"',
+    '"managed-copy-status"',
+    '"Copied. Paste it into your coding agent with your application project open, then add your flow, the result you expect, one case to refuse and where test writes are safe."',
+    '"Copied. Paste this into your coding agent with your application project open."',
+  ])
+    assert.ok(script.includes(fragment), `onboarding.js is missing ${fragment}`);
+  assert.match(
+    script,
+    /\[\s*"onboarding-prompt",\s*"copy-onboarding-prompt",\s*"copy-status",\s*"Copied\. Paste it into your coding agent with your application project open, then add your flow, the result you expect, one case to refuse and where test writes are safe\.",/,
+  );
+  assert.match(
+    script,
+    /\[\s*"managed-prompt",\s*"copy-managed-prompt",\s*"managed-copy-status",\s*"Copied\. Paste this into your coding agent with your application project open\.",/,
+  );
+});
+
+test("get started leaves upgrades, recovery and licence history to the updates page", async () => {
+  const html = await template();
+  for (const moved of [
+    'aria-labelledby="managed-recovery-title"',
+    "abandon-review",
+    "migrate-",
+    "MIT AND Apache-2.0",
+  ])
+    assert.ok(
+      !html.includes(moved),
+      `${moved} belongs on the updates page, not in a first setup.`,
+    );
+  for (const target of [
+    "/updates.html#setup-title",
+    "/updates.html#license-title",
+  ])
+    assert.ok(html.includes(`href="${target}"`), `Missing link to ${target}`);
+  const headings = [
+    ...html.matchAll(/<(h[1-4]|summary)\b[^>]*>([\s\S]*?)<\/\1>/g),
+  ].map((match) => plain(match[2]));
+  assert.ok(headings.length > 0, "Get started needs its headings.");
+  for (const heading of headings)
+    assert.doesNotMatch(
+      heading,
+      /upgrade from|managed recovery|licen[cs]e history/i,
+      `"${heading}" belongs on the updates page, not on get started.`,
+    );
+  assert.doesNotMatch(html, /MIT\s+and\s+Apache-2\.0/i);
+});
+
+test("managed setup has its own later prompt on the updates page", async () => {
+  const html = await updatesTemplate();
+  const prompt = promptFrom(html, "managed-prompt");
+  const buttons = [
+    ...html.matchAll(
+      /<button\b([^>]*\bid=["']copy-managed-prompt["'][^>]*)>([\s\S]*?)<\/button>/g,
+    ),
+  ];
+  assert.equal(buttons.length, 1);
+  assert.match(buttons[0][1], /\btype=["']button["']/);
+  assert.match(
+    buttons[0][1],
+    /\shidden(?:[\s=>]|$)/,
+    "The managed copy button stays hidden until its script runs.",
+  );
+  assert.equal(
+    buttons[0][2].replace(/<[^>]*>/g, "").trim(),
+    "Copy managed-update prompt",
+  );
+  assert.match(
+    html,
+    /<noscript\b[^>]*>[\s\S]*?(?:select|copy)[\s\S]*?<\/noscript\s*>/i,
+  );
+  const status = html.match(/<[^>]+\bid=["']managed-copy-status["'][^>]*>/)?.[0];
+  assert.ok(status, "Copy feedback must be present.");
+  assert.match(status, /\brole=["']status["']/);
+  assert.match(html, /<script\b[^>]*\bsrc=["']\/onboarding\.js["']/);
+  assert.match(
+    html,
+    /href=["']\/install\.html#agent["']/,
+    "Send first-time visitors to the first-run prompt.",
+  );
+  assert.doesNotMatch(
+    html,
+    /<blockquote\b|id=["'](?:onboarding-prompt|copy-onboarding-prompt)["']/i,
+    "The managed prompt must not be confused with the first-run prompt.",
+  );
   for (const [label, pattern] of [
+    ["verified first flow as the prerequisite", /first flow[^.]*verified|verified[^.]*first flow/i],
+    ["first-run entrypoint", /https:\/\/daedlo\.com\/install/],
+    ["native setup guide", /docs\/native-setup\.md/],
+    ["registration guide", /docs\/ninja-update\.md/],
     ["managed reference", /examples\/managed-starter/],
     ["managed contract", /docs\/managed-integration\.md/],
     ["evidence contract", /docs\/evidence-reporting\.md/],
     ["exact session", /return the exact session[^.]*injected runtime/i],
-    [
-      "asynchronous proof before finalization",
-      /await[\s\S]{0,100}adapter\.effectStatus\(\)[^.]*before[^.]*finaliz/i,
-    ],
-    ["separate later proof", /later proof[^.]*separate[^.]*original report/i],
+    ["managed launcher", /createManagedLaunch/],
+    ["signed update feed", /{{FEED_URL}}/],
+    ["bundled trust pin", /docs\/update-trust\/production\.json/],
     ["bounded reports", /16 completed reports[^.]*200 events/i],
     ["native immediate archive", /native[^.]*archive[^.]*immediate/i],
     ["archive failure blocks", /archive failure[^.]*block[^.]*retry-evidence/i],
     ["no replay", /without replaying[^.]*action/i],
+    ["safe restart", /must block restart/],
+    [
+      "rollback",
+      /Rehearse upgrade, rejected-candidate preservation and rollback only when/,
+    ],
+    ["unsafe draft boundary", /unsaved or unknown drafts must block restart/],
+    ["separate statuses", /PASS, FAIL, BLOCKED or NOT RUN/],
+    ["separate later proof", /later proof[^.]*separate[^.]*original report/i],
+    ["python preflight", /Preflight the documented Node, Rust, Python/],
+    [
+      "scope limit",
+      /this step does not authorize new application features or production writes/,
+    ],
+    [
+      "kit check",
+      /If the kit is missing or is not {{VERSION}}, stop and tell me which release you found\./,
+    ],
+    ["newest compatible release", /newest compatible release the feed offers/],
+    [
+      "not ready from a download",
+      /Do not call the managed installation ready from a signed download or a registration alone\./,
+    ],
+    ["key pin", /key {{KEY_ID}} from/],
   ])
-    assert.match(prompt, pattern, `The copied prompt is missing ${label}.`);
+    assert.match(prompt, pattern, `The managed prompt is missing ${label}.`);
+  for (const sentence of [
+    "Preserve unrelated dirty work, dependencies, services, live browser sessions and application data.",
+    "Use disposable test data; this step does not authorize new application features or production writes.",
+    "Swagger native managed onboarding and updates are unsupported; keep a standalone Swagger profile standalone.",
+    "For every scoped npm install use both --prefix and --workspaces=false.",
+    "These hooks are trusted code, not an OS sandbox: exclude production endpoints and credentials.",
+    "Active/paused runs and unsaved or unknown drafts must block restart; startup only connects and observes, never replays flows.",
+    "never replace the key from an unverified feed or bypass signature, expiry or compatibility checks.",
+    "Keep its private loopback token local.",
+    "If the old owner cannot safely stop, preserve it and follow the installed recovery guide; the new tools cannot retrofit an older running child.",
+    "Revert selects the previous verified installation; it does not undo business writes or promise browser login/draft preservation.",
+    "In the integration's README, leave the launch and update commands and pinned versions, and say whether the managed runner is still running and how to stop it.",
+    "List what you created, changed or installed, inside and outside this repository.",
+  ])
+    assert.ok(
+      prompt.includes(sentence),
+      `The managed prompt is missing the sentence: ${sentence}`,
+    );
+  assert.ok(
+    plain(html).includes(
+      "First verify one flow with the first-run prompt; it runs through the plain daedlo CLI and needs no registration.",
+    ),
+  );
+  assert.equal(
+    plain(
+      html.match(
+        /<section\b[^>]*\bid="managed-setup"[^>]*>[\s\S]*?<p class="prompt-intro">([\s\S]*?)<\/p>/,
+      )?.[1] ?? "",
+    ),
+    "Assisted alpha for macOS arm64 with a coding agent. Standalone Swagger profiles stay standalone.",
+  );
   assert.doesNotMatch(
     prompt,
     /(?:complete|unlimited) (?:run |event )?history/i,
   );
-});
-
-test("update setup points to the canonical install prompt instead of maintaining another prompt", async () => {
-  const html = await readFile(
-    resolve(website, "templates/updates.html"),
-    "utf8",
+  const intro = html
+    .match(/<p\b[^>]*class="guide-intro"[^>]*>([\s\S]*?)<\/p>/)?.[1]
+    ?.replace(/\s+/g, " ");
+  assert.match(
+    intro ?? "",
+    /<a href="#setup-title">Set up managed updates<\/a> is a later step, after a first flow is verified\.\s*$/,
   );
-  assert.match(html, /href=["']\/install\.html#agent["']/);
-  assert.doesNotMatch(
-    html,
-    /<blockquote\b|id=["'](?:onboarding-prompt|copy-onboarding-prompt)["']/i,
+  assert.match(
+    html.replace(/\s+/g, " "),
+    /Besides the first-run tools you also need Python 3, and the kit your first run left\./,
+  );
+  const note = plain(
+    html.match(
+      /<section\b[^>]*\bid="managed-setup"[^>]*>[\s\S]*?<\/pre\s*>\s*<p class="install-note">([\s\S]*?)<\/p>/,
+    )?.[1] ?? "",
+  );
+  assert.ok(
+    note.startsWith(
+      "This prompt is new and no agent has run it yet. The kit’s managed setup guide was written for Codex. If it stalls or goes wrong, write to support@daedlo.com and say where.",
+    ),
+    "Update this sentence together with docs/verification.md once the managed prompt has been run.",
   );
 });
 
@@ -240,4 +735,44 @@ test("homepage and integration guide retain discoverable installation entrypoint
       `${page} must lead to the one installation page.`,
     );
   }
+  const guide = await readFile(resolve(website, "public/guide.html"), "utf8");
+  const routes = [
+    ...(guide.match(/<ul class="guide-routes">([\s\S]*?)<\/ul>/)?.[1] ?? "")
+      .matchAll(/<li>([\s\S]*?)<\/li>/g),
+  ].map((match) => match[1].replace(/\s+/g, " "));
+  assert.match(routes[0] ?? "", /<a href="\/docs#sample-save">/);
+  assert.ok(
+    (routes[0] ?? "").includes(
+      "Start here. Three commands run a disposable note editor on macOS or Linux, with no coding agent or account. One save succeeds and a second is refused, and you read both reports.",
+    ),
+  );
+  assert.match(routes[2] ?? "", /<a href="\/install\.html#agent">/);
+  assert.ok(
+    (routes[2] ?? "").includes(
+      "On an Apple silicon Mac, open your project in your coding agent. Use the first-run prompt to run one existing flow in the local viewer and check its outcome.",
+    ),
+  );
+  const bottom = guide.match(
+    /<div class="guide-download">[\s\S]*?<a\b[^>]*>([\s\S]*?)<\/a\s*>/,
+  )?.[1];
+  assert.equal(
+    bottom?.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim(),
+    "Get started →",
+  );
+  const stands = guide.match(
+    /<h2>Where this alpha stands<\/h2>\s*<p>[\s\S]*?<\/p>\s*<p>([\s\S]*?)<\/p>/,
+  )?.[1];
+  assert.equal(
+    plain(stands ?? ""),
+    "Application-specific integration or a configured Swagger profile is required. Linux, Intel Macs and Windows remain unverified, and no coding agent has run the first-run prompt with a person watching yet. Fresh OS/toolchain installation is outside this alpha, and onboarding without help from the Daedlo team has not been observed yet. Complete the handoff by preserving evidence, closing owned resources, then relaunching and repeating the flow.",
+  );
+  const result = guide
+    .match(/<section\b[^>]*\bid="read-a-result"[^>]*>([\s\S]*?)<\/section>/)?.[1]
+    ?.replace(/<[^>]*>/g, "")
+    .replace(/\s+/g, " ");
+  assert.ok(
+    result?.includes(
+      "On a first run through the plain daedlo CLI, the --report file is written when you press Ctrl+C once and holds only the last run’s result. Give each launch a new report file name. After you add managed updates, the managed integration keeps one session for execution, the viewer and run reports.",
+    ),
+  );
 });

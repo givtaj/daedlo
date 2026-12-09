@@ -6,9 +6,9 @@ your exact downloaded kit. The [verification record](docs/verification.md)
 distinguishes released capabilities from unverified work.
 
 For reproducible bugs and concrete feature proposals, use the repository's
-[issue tracker](https://github.com/givtaj/daedlo/issues). While repository access
-is private, this tracker is available only to people with access. Questions about
-installation or access can go to [support@daedlo.com](mailto:support@daedlo.com).
+[issue tracker](https://github.com/givtaj/daedlo/issues). Anyone can open an
+issue. Questions about installation or access can go to
+[support@daedlo.com](mailto:support@daedlo.com).
 There is no guaranteed support response time.
 
 Include your OS/architecture, Daedlo version or commit, Node and Rust versions,
