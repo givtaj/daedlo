@@ -1,5 +1,36 @@
 # Verification record
 
+## Sample ZIP link moved to the refusal fix · December 9, 2026
+
+**Passed on an M4 Mac mini with Node 24.22.2, Rust 1.96.0 and Playwright
+1.65.0 from a `git archive` export with filled caches. The ZIP was not
+downloaded from GitHub, and no outside tester has rerun it.** The docs page
+linked the sample source of `0f75da1943918af0f18d6d9cac6cccd099e34765`, whose
+viewer showed the expected refusal with a grey `Unknown` pill. The link now
+names `00ca36b9055ecc78912997d3e382ced938d747dc`, the merge of pull request
+85. Between the two commits only the viewer, its runtime progress and their
+tests changed in the sample's source. The page now also says the rejected
+result carries a **Refused** label and that the refusal is expected.
+
+Before the page changed, the updated docs page test failed on the new
+sentence: 1 of 7. After the change it passed 7 of 7. All website tests passed
+128 of 131. The 3 failures need a staged release (`downloads/` or a generated
+`install.html`), and the same 3 failed on `00ca36b` without this change.
+`tests/release-website-content.test.mjs` passed 2 of 2 and
+`node scripts/check.mjs` passed.
+
+In an export named the way GitHub's ZIP names it, `daedlo-00ca36b…`, the three
+commands ran offline. `npm run sample:save` printed
+`Saved: completed / success / saved (1 matching note)` and
+`Rejected: rejected / recipe_disabled / not_attempted (1 note, pending draft preserved)`,
+and the viewer address after 6.6 seconds. At 1440 by 900 pixels the viewer
+showed **Rejected**, a **Refused** label, `0 of 2 steps finished` and
+`Execution: Rejected · Application effect: Not attempted`. Ctrl+C ended the
+sample with exit code 0 and left nothing running.
+
+Not run: the GitHub ZIP itself, empty caches, Linux, Intel Macs and Windows at
+this commit. Nothing was deployed from this branch.
+
 ## Refused runs in the viewer · December 9, 2026
 
 **Passed on an M4 Mac mini (macOS 27.2.1, Node 24.22.2, Chromium 158) in
