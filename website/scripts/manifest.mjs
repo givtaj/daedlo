@@ -21,6 +21,7 @@ export const PUBLIC_FILES = new Set([
   "recordings.css",
   "guidebook.css",
   "save-press.webp",
+  "social-card.jpg",
   "viewer-alpha11-workspace.webp",
   "viewer-alpha11-connections.webp",
   "universal-notebook-history.png",

@@ -1,0 +1,95 @@
+<!doctype html>
+<!--
+  Source of public/social-card.jpg, the 1200 by 630 link preview that every
+  page names in og:image. Render it with:
+    node website/scripts/render-social-card.mjs
+  Render it on a Mac: the headline is set in Helvetica Neue, like the site.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Daedlo link preview</title>
+    <style>
+      @font-face {
+        font-family: "Instrument Serif";
+        src: url("../public/instrument-serif-italic.woff2") format("woff2");
+        font-style: italic;
+        font-weight: 400;
+      }
+      :root {
+        --paper: #f6f3eb;
+        --ink: #182224;
+        --blue: #243fc7;
+        --orange: #c2471d;
+        --sans: "Helvetica Neue", Arial, sans-serif;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--sans);
+        -webkit-font-smoothing: antialiased;
+      }
+      .brand {
+        position: absolute;
+        left: 64px;
+        top: 58px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: bold 46px/0.95 var(--sans);
+        letter-spacing: -3.6px;
+      }
+      .brand img {
+        width: 42px;
+        height: 42px;
+      }
+      .brand b {
+        color: var(--orange);
+      }
+      h1 {
+        position: absolute;
+        left: 58px;
+        bottom: 70px;
+        margin: 0;
+        font-size: 168px;
+        line-height: 0.83;
+        letter-spacing: -0.083em;
+      }
+      h1 span,
+      h1 i {
+        display: block;
+      }
+      h1 i {
+        font-family: "Instrument Serif", Georgia, serif;
+        font-weight: 400;
+        color: var(--blue);
+        font-size: 1.23em;
+        line-height: 0.85;
+        letter-spacing: -0.05em;
+      }
+      .art {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 780px;
+        height: 520px;
+        mix-blend-mode: multiply;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="brand">
+      <img src="../public/mark.svg" alt="" /><span>daedlo<b>.</b></span>
+    </div>
+    <h1><span>Did it</span> <i>save?</i></h1>
+    <img class="art" src="../public/save-press.webp" alt="" />
+  </body>
+</html>
