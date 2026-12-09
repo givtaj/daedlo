@@ -540,6 +540,7 @@ test("renewal CLI live forwards availability waiting and retains the failed obse
     notFound: [
       { attempt: 1, path: "/compose.html", status: 404, elapsedMs: 0 },
     ],
+    stale: [],
   });
   assert.deepEqual(f.live.sleeps, [5000]);
   const [receipt] = await liveAvailabilityEvents(f);
@@ -1248,7 +1249,9 @@ test("live verifier checks exact deployed assets, canonical HTML redirects, cach
           { output: f.options.output },
           { ...f.dependencies, fetchImpl },
         ),
-        { message: "Live public asset differs from prepared manifest" },
+        {
+          message: `Live public asset differs from prepared manifest: /${name}`,
+        },
         `${name} must reject same-length live tampering`,
       );
     } finally {
@@ -1385,6 +1388,7 @@ test("post-activation availability waits for an expected public 404 then verifie
     notFound: [
       { attempt: 1, path: "/compose.html", status: 404, elapsedMs: 0 },
     ],
+    stale: [],
   });
   assert.deepEqual(f.live.sleeps, [5000]);
   assert.equal(
@@ -1697,6 +1701,7 @@ test("post-activation availability retains separate invocation receipts without 
     attempts: 1,
     elapsedMs: 0,
     notFound: [],
+    stale: [],
   });
   const receipts = await liveAvailabilityEvents(f);
   assert.equal(receipts.length, 2);
@@ -1740,6 +1745,218 @@ test("post-activation availability rejects a changed prepared signature before a
     ["started", "fail"],
   );
   assert.equal(receipt.events.at(-1).failure.code, "verification_failed");
+});
+
+// Cloudflare can keep answering from the previous Worker version for a few
+// seconds after activation. Only the exact feed that the pre-activation check
+// confirmed is live identifies such a response as the previous deployment.
+function serveBytes(f, url, bytes) {
+  const response = f.live.exact(url);
+  response.headers.set("content-length", String(bytes.length));
+  return new Response(bytes, { status: 200, headers: response.headers });
+}
+function previousPage(f, url) {
+  return Buffer.concat([
+    f.live.served.get(url),
+    Buffer.from("<!-- previous deployment -->\n"),
+  ]);
+}
+
+test("post-activation availability waits while the edge still serves the exact previous signed feed", async (t) => {
+  const f = await liveAvailabilityFixture(t);
+  assert.notDeepEqual(f.baseline, f.live.served.get(feed));
+  let feedReads = 0;
+  f.live.intercept = (url) => {
+    if (url === feed && feedReads++ === 0)
+      return serveBytes(f, url, f.baseline);
+  };
+  const result = await verifyAvailable(f);
+  assert.equal(result.status, "PASS");
+  assert.equal(result.servedAssets, f.live.served.size);
+  assert.deepEqual(result.availability, {
+    attempts: 2,
+    elapsedMs: 5000,
+    notFound: [],
+    stale: [{ attempt: 1, path: "/updates/preview.json", elapsedMs: 0 }],
+  });
+  assert.equal(feedReads, 2, "The stale feed response is its own evidence");
+  assert.deepEqual(f.live.sleeps, [5000]);
+  const [receipt] = await liveAvailabilityEvents(f);
+  assert.deepEqual(
+    receipt.events.map((event) => event.event),
+    ["started", "stale", "pass"],
+  );
+  assert.doesNotMatch(receipt.text, /signature|daedlo-signed-catalog/);
+});
+
+test("post-activation availability waits for a changed asset while the feed proves the previous deployment", async (t) => {
+  for (const variant of ["same size", "larger"]) {
+    await t.test(variant, async (t) => {
+      const f = await liveAvailabilityFixture(t);
+      const page = origin + "/compose.html";
+      const previous =
+        variant === "larger"
+          ? previousPage(f, page)
+          : Buffer.from(f.live.served.get(page)).fill(0x20, 0, 1);
+      assert.notDeepEqual(previous, f.live.served.get(page));
+      f.live.intercept = (url) => {
+        if (f.live.elapsed > 0) return;
+        if (url === page) return serveBytes(f, url, previous);
+        if (url === feed) return serveBytes(f, url, f.baseline);
+      };
+      const result = await verifyAvailable(f);
+      assert.equal(result.status, "PASS");
+      assert.deepEqual(result.availability, {
+        attempts: 2,
+        elapsedMs: 5000,
+        notFound: [],
+        stale: [{ attempt: 1, path: "/compose.html", elapsedMs: 0 }],
+      });
+      assert.deepEqual(f.live.sleeps, [5000]);
+      const [receipt] = await liveAvailabilityEvents(f);
+      assert.deepEqual(
+        receipt.events.map((event) => event.event),
+        ["started", "stale", "pass"],
+      );
+    });
+  }
+});
+
+test("post-activation availability fails a changed asset at once when the feed is already new", async (t) => {
+  for (const variant of ["same size", "larger"]) {
+    await t.test(variant, async (t) => {
+      const f = await liveAvailabilityFixture(t);
+      const page = origin + "/compose.html";
+      const changed =
+        variant === "larger"
+          ? previousPage(f, page)
+          : Buffer.from(f.live.served.get(page)).fill(0x20, 0, 1);
+      let pageReads = 0;
+      f.live.intercept = (url) => {
+        if (url === page) {
+          pageReads++;
+          return serveBytes(f, url, changed);
+        }
+      };
+      await assert.rejects(verifyAvailable(f), {
+        message:
+          "Live public asset differs from prepared manifest: /compose.html",
+      });
+      assert.equal(pageReads, 1);
+      assert.deepEqual(f.live.sleeps, []);
+      const [receipt] = await liveAvailabilityEvents(f);
+      assert.deepEqual(
+        receipt.events.map((event) => event.event),
+        ["started", "fail"],
+      );
+      assert.deepEqual(receipt.events.at(-1).failure, {
+        code: "asset_mismatch",
+        path: "/compose.html",
+      });
+    });
+  }
+});
+
+test("post-activation availability never mistakes an unrecognized feed for the previous deployment", async (t) => {
+  for (const variant of ["feed", "changed asset witness"]) {
+    await t.test(variant, async (t) => {
+      const f = await liveAvailabilityFixture(t);
+      const unknown = Buffer.from(f.baseline);
+      unknown[unknown.length - 2] ^= 1;
+      const page = origin + "/compose.html";
+      f.live.intercept = (url) => {
+        if (url === feed) return serveBytes(f, url, unknown);
+        if (variant === "changed asset witness" && url === page)
+          return serveBytes(f, url, previousPage(f, page));
+      };
+      await assert.rejects(
+        verifyAvailable(f),
+        /differs from prepared manifest/,
+      );
+      assert.deepEqual(f.live.sleeps, []);
+      const [receipt] = await liveAvailabilityEvents(f);
+      assert.deepEqual(
+        receipt.events.map((event) => event.event),
+        ["started", "fail"],
+      );
+      assert.equal(receipt.events.at(-1).failure.code, "asset_mismatch");
+    });
+  }
+});
+
+test("post-activation availability stops waiting for a previous deployment at the shared limits", async (t) => {
+  const f = await liveAvailabilityFixture(t);
+  let feedReads = 0;
+  f.live.intercept = (url) => {
+    if (url === feed) {
+      feedReads++;
+      return serveBytes(f, url, f.baseline);
+    }
+  };
+  await assert.rejects(verifyAvailable(f), /deadline|attempt_limit/);
+  assert.ok(feedReads > 1 && feedReads <= 25);
+  assert.ok(f.live.elapsed <= 120000);
+  assert.ok(
+    f.live.sleeps.every(
+      (milliseconds) => milliseconds > 0 && milliseconds <= 5000,
+    ),
+  );
+  const [receipt] = await liveAvailabilityEvents(f);
+  assert.match(
+    receipt.events.at(-1).failure.code,
+    /^(deadline_exceeded|attempt_limit_exceeded)$/,
+  );
+  assert.equal(
+    receipt.events.filter((event) => event.event === "stale").length,
+    feedReads,
+  );
+  assert.ok(!receipt.events.some((event) => event.event === "pass"));
+});
+
+test("post-activation availability counts missing and previous-deployment observations in one window", async (t) => {
+  const f = await liveAvailabilityFixture(t);
+  f.live.intercept = (url) => {
+    if (url === origin + "/compose.html" && f.live.elapsed === 0)
+      return new Response("", { status: 404 });
+    if (url === feed && f.live.elapsed === 5000)
+      return serveBytes(f, url, f.baseline);
+  };
+  const result = await verifyAvailable(f);
+  assert.equal(result.status, "PASS");
+  assert.deepEqual(result.availability, {
+    attempts: 3,
+    elapsedMs: 10000,
+    notFound: [
+      { attempt: 1, path: "/compose.html", status: 404, elapsedMs: 0 },
+    ],
+    stale: [{ attempt: 2, path: "/updates/preview.json", elapsedMs: 5000 }],
+  });
+  const [receipt] = await liveAvailabilityEvents(f);
+  assert.deepEqual(
+    receipt.events.map((event) => event.event),
+    ["started", "not_ready", "stale", "pass"],
+  );
+});
+
+test("ordinary live verification names a previous-deployment response without waiting", async (t) => {
+  const f = await liveAvailabilityFixture(t);
+  f.live.intercept = (url) => {
+    if (url === feed) return serveBytes(f, url, f.baseline);
+  };
+  await assert.rejects(
+    verifyLiveNinjaRenewal({ output: f.options.output }, f.live.dependencies),
+    {
+      message:
+        "Live public asset differs from prepared manifest: /updates/preview.json",
+    },
+  );
+  assert.equal(
+    f.live.requests.filter(({ url }) => url === feed).length,
+    1,
+    "Strict one-pass verification makes no extra witness request",
+  );
+  assert.deepEqual(f.live.sleeps, []);
+  assert.deepEqual(await liveAvailabilityEvents(f), []);
 });
 
 test("predeploy rejects altered durable checkpoint receipt", async (t) => {

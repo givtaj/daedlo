@@ -1,5 +1,48 @@
 # Verification record
 
+## Daily publish waits out the previous Worker version · December 9, 2026
+
+**Observed: most red daily publishes had already deployed.** From 11 November
+to 9 December, 13 of 40 runs of `ninja-renew.yml` failed. Nine failed in
+`live --wait-for-assets`, 1 to 7 seconds after `wrangler versions deploy`
+reported the new version at 100%: eight with "Live public asset differs from
+prepared manifest" and one ([run 46716189995](https://github.com/givtaj/daedlo/actions/runs/46716189995))
+with "Renewal response exceeds bounded size". The wait covered only HTTP 404, so
+an edge still answering with the previous version's bytes failed at once. After
+[run 48353332171](https://github.com/givtaj/daedlo/actions/runs/48353332171)
+failed, daedlo.com served the new pages within minutes, and the next run on the
+same commit passed. Cloudflare documents that a deployment takes up to a few
+seconds to reach every location. The other four failures were a release download
+timeout during preparation, the alpha.13 promotion guard, a Worker version not yet
+found at activation and a deployment identity mismatch; this change does not
+affect them. The failed runs did not record which asset differed.
+
+**Change.** In the bounded wait only, a differing or oversized public asset
+can wait when the edge is shown to be on the previous deployment: the served feed,
+or one feed read right after another asset differs, equals byte for byte the
+baseline feed that the pre-activation recheck found live. Every publication signs
+a new generation, so those bytes exist only in the previous deployment. Anything
+else still fails at once, and the shared 120-second deadline and 25-attempt cap
+still apply. Ordinary `live` stays one strict pass without the extra read. The
+failure names the asset's reviewed path, and the journal records `stale`
+observations and an `asset_mismatch` failure code.
+
+**Before the change, the new tests failed with the production messages.** A
+fixture serving the previous feed once failed with "Live public asset differs
+from prepared manifest"; a changed page with a larger previous version failed
+with "Renewal response exceeds bounded size".
+
+**PASS — local checks on the Mac mini (Linux VM, Node 22.23.5).** All 114
+renewal tests passed, including new cases for the previous feed, a changed page
+of the same or larger size with the previous feed as witness, a changed page
+beside the new feed (fails at once), an unrecognized feed (fails at once), a
+previous deployment that never switches (fails at the shared limits), 404 and
+previous-deployment observations in one window, and ordinary one-pass
+verification. The workflow's pre-credential set of 358 catalog, publisher,
+renewal, promotion, checkpoint, deployment, update and staging tests passed, and
+its Prettier check passed. A production run of this change is **NOT RUN**; the
+first one is the next daily publish after merge.
+
 ## Sample ZIP link moved to the refusal fix · December 9, 2026
 
 **Passed on an M4 Mac mini with Node 24.22.2, Rust 1.96.0 and Playwright
