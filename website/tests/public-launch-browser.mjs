@@ -654,7 +654,7 @@ export async function checkPublicLaunchBrowser({
         )
           .replace(/\s+/g, " ")
           .trim(),
-        "Open your application repository in Codex on your own Mac, not in a cloud task. Choose one existing flow you want to verify.",
+        "Open your application repository in your coding agent on your own Mac, not in a cloud task. Choose one existing flow you want to verify.",
       );
       assert.equal(await page.locator("#onboarding-prompt").isVisible(), true);
       await layout("installation");

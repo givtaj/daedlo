@@ -41,7 +41,7 @@
           </div>
           <div class="reference-summary">
             <p class="guide-intro">
-              After a one-time setup with Codex, use
+              After a one-time setup with your coding agent, use
               <strong>Install update</strong> to prepare a new version separately. Your
               accepted model, states, flows, adapter, instructions and project data stay
               in place. <a href="#setup-title">Set up managed updates</a> is a later
@@ -50,8 +50,8 @@
           </div>
         </div>
         <p>
-          Current release: <strong>{{VERSION}}</strong>. Supported assisted
-          path: macOS arm64 and Codex. Your application needs its own agreed
+          Current release: <strong>{{VERSION}}</strong>. Assisted path: macOS
+          arm64 with a coding agent. Your application needs its own agreed
           disposable fixture and acceptance before an update is ready to use.
         </p>
       </section>
@@ -284,9 +284,9 @@
           it separately and keep a way back.
         </p>
         <p>
-          Open the same application repository in Codex and paste the prompt
-          below. Besides the first-run tools you also need Python 3, and the kit
-          your first run left. The agent
+          Open the same application repository in your coding agent and paste
+          the prompt below. Besides the first-run tools you also need Python 3,
+          and the kit your first run left. The agent
           reads <code>docs/ninja-update.md</code> in the verified {{VERSION}}
           tools and supplies your real paths, model identity and managed
           launcher. Acceptance checks use disposable data. The registration
@@ -299,7 +299,7 @@
         <div class="prompt-heading">
           <div>
             <h2 id="managed-setup-title">Add managed updates to a verified flow</h2>
-            <p class="prompt-intro">Assisted alpha for macOS arm64 with Codex. Standalone Swagger profiles stay standalone.</p>
+            <p class="prompt-intro">Assisted alpha for macOS arm64 with a coding agent. Standalone Swagger profiles stay standalone.</p>
           </div>
           <button
             class="button primary"
@@ -325,13 +325,13 @@
         <pre
           id="managed-prompt"
           tabindex="0"
-          aria-label="Complete Codex managed-update prompt"
+          aria-label="Complete managed-update agent prompt"
         >
-Add managed updates to the Daedlo integration in the application repository open in this Codex chat. Keep the accepted first flow working; this step adds registration, the signed update feed and a way back.
+Add managed updates to the Daedlo integration in the application repository open in this session. Keep the accepted first flow working; this step adds registration, the signed update feed and a way back.
 
 1. Start from the accepted integration and the verified Daedlo {{VERSION}} kit its first run left; the integration's README names the kit path. If no first flow has been verified yet, stop and use the first-run prompt at https://daedlo.com/install first. If the kit is missing or is not {{VERSION}}, stop and tell me which release you found. Preserve unrelated dirty work, dependencies, services, live browser sessions and application data. Use disposable test data; this step does not authorize new application features or production writes. Ask only about unresolved intended behavior, test-environment access or permission for effects. Swagger native managed onboarding and updates are unsupported; keep a standalone Swagger profile standalone.
 
-2. Read the installed tools' docs/native-setup.md, docs/ninja-update.md, docs/managed-integration.md, docs/evidence-reporting.md, docs/managed-abandonment.md and docs/model-migration.md. Preflight the documented Node, Rust, Python and matching Playwright/Chromium requirements; preserve working toolchains. For every scoped npm install use both --prefix and --workspaces=false. Use examples/managed-starter as the native integration reference and return the exact session created through the injected runtime to the viewer and launcher. Put application policy and persistence proof in the adapter; do not replace or proxy the managed session.
+2. Read the installed tools' docs/native-setup.md, docs/ninja-update.md, docs/managed-integration.md, docs/evidence-reporting.md, docs/managed-abandonment.md and docs/model-migration.md. Those docs name Codex: if you are another agent, follow them as yourself and, where they say Codex Browser, give me the address to open in my own browser. Preflight the documented Node, Rust, Python and matching Playwright/Chromium requirements; preserve working toolchains. For every scoped npm install use both --prefix and --workspaces=false. Use examples/managed-starter as the native integration reference and return the exact session created through the injected runtime to the viewer and launcher. Put application policy and persistence proof in the adapter; do not replace or proxy the managed session.
 
 3. Reuse an existing registration and store; only register a new accepted integration when none exists, following docs/ninja-update.md. Inventory the exact model, states, flows, adapter, transitive source, configuration, dependency locks, instructions and custom skills. Keep tools, the managed store, authored project and application data separate. Add a reviewed createManagedLaunch entrypoint using the injected runtime and engine, real draftState evidence, and acceptance/health hooks that actually verify this flow with disposable data. These hooks are trusted code, not an OS sandbox: exclude production endpoints and credentials. Active/paused runs and unsaved or unknown drafts must block restart; startup only connects and observes, never replays flows.
 
@@ -344,8 +344,9 @@ Add managed updates to the Daedlo integration in the application repository open
 7. Rehearse upgrade, rejected-candidate preservation and rollback only when compatible published versions and a verified previous installation exist; otherwise record those drills as NOT RUN with the missing prerequisite. Revert selects the previous verified installation; it does not undo business writes or promise browser login/draft preservation. In the integration's README, leave the launch and update commands and pinned versions, and say whether the managed runner is still running and how to stop it. List what you created, changed or installed, inside and outside this repository. Report Ninja-Update registration and upgrade/rollback rehearsal separately as PASS, FAIL, BLOCKED or NOT RUN. Do not call the managed installation ready from a signed download or a registration alone.</pre
         >
         <p class="install-note">
-          This prompt is new and has not been run yet, by Codex or by a
-          stand-in agent. If it stalls or goes wrong, write to
+          This prompt is new and no agent has run it yet. The kit’s managed
+          setup guide was written for Codex. If it stalls or goes wrong, write
+          to
           <a href="mailto:support@daedlo.com?subject=Daedlo%20managed%20updates%20prompt"
             >support@daedlo.com</a
           >

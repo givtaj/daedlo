@@ -99,7 +99,7 @@ test("every current page carries the homepage navigation and local theme", async
     assert.equal(
       links(header).at(-1).label,
       "Get started ↗",
-      name + " must not send every visitor straight to the Codex route",
+      name + " must not send every visitor straight to the agent route",
     );
     assert.ok(
       html.includes('href="/site.css"'),
@@ -386,7 +386,7 @@ test("public onboarding starts from the visitor's own application", async () => 
   const firstInstruction = firstStep?.match(/<p>([\s\S]*?)<\/p>/i)?.[1];
   assert.equal(
     text(firstInstruction ?? ""),
-    "Open your application repository in Codex on your own Mac, not in a cloud task. Choose one existing flow you want to verify.",
+    "Open your application repository in your coding agent on your own Mac, not in a cloud task. Choose one existing flow you want to verify.",
     "The public entry steps must begin with the visitor's own application.",
   );
 });
@@ -466,19 +466,19 @@ test("the homepage leads with the sample save and says what Roots is", async () 
     next.indexOf('href="/docs#sample-save"') >= 0 &&
       next.indexOf('href="/docs#sample-save"') <
         next.indexOf('href="/install.html#agent"'),
-    "Offer the sample before the Codex route.",
+    "Offer the sample before the agent route.",
   );
-  assert.match(text(next), /no Codex/i);
+  assert.match(text(next), /no coding agent/i);
   assert.match(text(next), /three commands/i);
   assert.match(text(next), /untested on Intel Macs and Windows/);
   assert.match(
     text(hero),
-    /The sample runs on macOS or Linux\. Your own app needs an Apple silicon Mac with Codex for now\./,
+    /The sample runs on macOS or Linux\. Your own app needs an Apple silicon Mac and a coding agent for now\./,
     "Say near the hero actions which systems each route needs.",
   );
   assert.equal(
     text(next.match(/<p class="small">([\s\S]*?)<\/p>/)?.[1] ?? ""),
-    "Assisted alpha for macOS arm64 (Apple silicon Macs) with Codex. On Linux, the sample is the only step for now. The sample is untested on Intel Macs and Windows.",
+    "Assisted alpha for macOS arm64 (Apple silicon Macs) with a coding agent such as Codex, Claude Code or Gemini CLI. On Linux, the sample is the only step for now. The sample is untested on Intel Macs and Windows.",
   );
   const heroSmall = hero.match(/<p class="small">([\s\S]*?)<\/p>/)?.[1];
   assert.ok(heroSmall, "The hero needs its small print.");
@@ -486,7 +486,7 @@ test("the homepage leads with the sample save and says what Roots is", async () 
     assert.doesNotMatch(
       copy,
       /(?<!un)verified/i,
-      "Codex has never run the first-run prompt, so do not call the route verified.",
+      "No tester has run the first-run prompt, so do not call the route verified.",
     );
   const anchors = [
     ...(
@@ -508,7 +508,7 @@ test("the homepage leads with the sample save and says what Roots is", async () 
   );
   assert.ok(
     !ownApp.classes.includes("button"),
-    "The Codex route stays a plain link in the hero.",
+    "The agent route stays a plain link in the hero.",
   );
 });
 

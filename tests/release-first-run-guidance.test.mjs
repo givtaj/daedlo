@@ -15,30 +15,30 @@ const section = (text, heading) => {
   return text.slice(start, end === -1 ? undefined : end);
 };
 
-test("a new reader meets the sample save before the Codex route", async () => {
+test("a new reader meets the sample save before the agent route", async () => {
   const readme = await read("README.md");
   const commands = position(
     readme,
     "npm ci\nnpx playwright install chromium\nnpm run sample:save",
     "The README must show the three sample commands themselves.",
   );
-  const codexRoute = position(
+  const agentRoute = position(
     readme,
     "https://daedlo.com/install",
     "The README must still link the assisted route for a reader's own app.",
   );
   assert.ok(
-    commands < codexRoute,
-    "Show the sample that needs no Codex before the Codex route.",
+    commands < agentRoute,
+    "Show the sample that needs no coding agent before the agent route.",
   );
 
   const sample = readme.slice(
     readme.lastIndexOf("\n## ", commands),
-    codexRoute,
+    agentRoute,
   );
   assert.match(sample, /macOS or Linux/);
   assert.match(sample, /Node\.js 22 or 24/);
-  assert.match(sample, /No Codex/i);
+  assert.match(sample, /No coding agent/i);
   assert.doesNotMatch(
     sample,
     /\d+\.\d+\.\d+/,
@@ -76,14 +76,14 @@ test("a new reader meets the sample save before the Codex route", async () => {
   );
   assert.ok(
     verify.includes(
-      "This route is an assisted alpha for Apple silicon Macs with Codex.",
+      "This route is an assisted alpha for Apple silicon Macs with a coding agent.",
     ),
-    "Name the Codex route as an assisted alpha where the route starts.",
+    "Name the agent route as an assisted alpha where the route starts.",
   );
-  assert.ok(verify.includes("Run Codex on that Mac, not as a cloud task."));
+  assert.ok(verify.includes("Run the agent on that Mac, not as a cloud task."));
   assert.ok(
-    verify.includes("Codex itself has not yet run the prompt end to end"),
-    "Update this sentence together with docs/verification.md once Codex has run the prompt.",
+    verify.includes("Codex and Gemini CLI have not yet run it"),
+    "Update this sentence together with docs/verification.md once Codex or Gemini CLI has run the prompt.",
   );
   assert.ok(verify.includes("have Node 22 or 24, npm"));
   for (const link of [
@@ -96,18 +96,18 @@ test("a new reader meets the sample save before the Codex route", async () => {
     );
   assert.match(
     readme,
-    /assisted alpha for Apple silicon Macs with Codex/,
-    "Name the Codex route as an assisted alpha.",
+    /assisted alpha for Apple silicon Macs with a coding agent/,
+    "Name the agent route as an assisted alpha.",
   );
   assert.match(
     readme,
     /Linux, Intel\s+Macs and Windows are unverified/,
-    "Tell other readers that the Codex route is not verified for them.",
+    "Tell other readers that the agent route is not verified for them.",
   );
   assert.doesNotMatch(
     readme,
     /\bverified on Apple silicon/i,
-    "Codex has never run the first-run prompt; do not call the route verified.",
+    "No tester has run the first-run prompt; do not call the route verified.",
   );
   assert.match(
     readme,
@@ -313,7 +313,7 @@ test("the tester guide times each step and records every request for help", asyn
   );
   assert.match(
     guide,
-    /Only on an Apple silicon Mac with Codex/,
+    /Only on an Apple silicon Mac with a coding agent/,
     "Say who the own-app step is verified for.",
   );
   assert.ok(
@@ -330,20 +330,20 @@ test("the tester guide times each step and records every request for help", asyn
   assert.match(
     guide,
     /add one\s+line naming the flow/,
-    "Tell the tester to give Codex the flow.",
+    "Tell the tester to give the agent the flow.",
   );
   assert.match(
     guide.slice(0, guide.indexOf("## If you are running the session")),
-    /paste it into Codex with your app's repository open\.\s+Run Codex on that Mac,\s+not\s+as a cloud task\./,
-    "Tell the tester to run Codex on their Mac, because the viewer is local.",
+    /paste it into your agent with your app's repository open\.\s+Run\s+the\s+agent\s+on\s+that\s+Mac,\s+not\s+as\s+a\s+cloud\s+task\./,
+    "Tell the tester to run the agent on their Mac, because the viewer is local.",
   );
   for (const line of [
     "Minutes from opening the site to typing the first command:",
     "Minutes from the first command to both reports open:",
     "Result: worked / worked with help / stopped / not started",
     "Minutes from pasting the prompt to the first flow you checked yourself:",
-    "Minutes from pasting the prompt to Codex's final report:",
-    "Setup attempts Codex reported (1 means nothing was rerun):",
+    "Minutes from pasting the prompt to the agent's final report:",
+    "Setup attempts the agent reported (1 means nothing was rerun):",
     "How you checked the result yourself:",
     "If skipped, the flow you would have checked:",
     "step | expected | what happened | what got it moving",
@@ -358,20 +358,20 @@ test("the tester guide times each step and records every request for help", asyn
   for (const sentence of [
     "Set aside up to an hour and use disposable test data.",
     "On Windows, wait for their reply before you begin.",
-    "With an agent other than Codex (Claude Code included), or with cloud-only Codex, do step 1 only.",
+    "Without a coding agent that runs commands on your own Mac, such as Codex, Claude Code or Gemini CLI, do step 1 only.",
     "For step 2, prepare before the session: one existing flow, the result you expect, one case the app should refuse and a test environment.",
-    "This step is for macOS 14 or later, or Linux, and needs no Codex and no account.",
+    "This step is for macOS 14 or later, or Linux, and needs no coding agent and no account.",
     "You are done when the viewer shows **Rejected**, the editor shows `Pending draft` and you have opened `saved.json` and `rejected.json`.",
     "To watch a save run, click **Discard draft** in the viewer, then **Save an example note**.",
     "Press Ctrl+C before you close the terminal.",
     "If the app needs a sign-in, use a throwaway test account and keep its login in a git-ignored file or in environment variables.",
-    "Each time Codex starts Daedlo (for the flow, the refused case and the repeat) it should give you the viewer's address and wait until you say you are watching; a run can be over in a few seconds.",
+    "Each time your agent starts Daedlo (for the flow, the refused case and the repeat) it should give you the viewer's address and wait until you say you are watching; a run can be over in a few seconds.",
     "Open the new address each time: an earlier viewer tab does not reconnect.",
     "After the flow it should tell you where to check the result yourself and wait again.",
     "In the viewer a refused case shows as Rejected, or stops early with its last step marked Needs attention. Either is the expected result.",
-    "You are done when you watched the flow run, checked the result yourself, read Codex's check that the refused case wrote nothing and got Codex's final report.",
-    "If you stop early, ask Codex to stop Daedlo and anything else it started.",
-    "Keep the sample folder and what Codex created, which its final report lists: in a few days you will be asked to run both once more.",
+    "You are done when you watched the flow run, checked the result yourself, read your agent's check that the refused case wrote nothing and got its final report.",
+    "If you stop early, ask your agent to stop Daedlo and anything else it started.",
+    "Keep the sample folder and what your agent created, which its final report lists: in a few days you will be asked to run both once more.",
   ])
     assert.ok(
       flat.includes(sentence),
@@ -379,7 +379,7 @@ test("the tester guide times each step and records every request for help", asyn
     );
   assert.ok(
     section(guide, "## Step 2").includes(
-      "Only on an Apple silicon Mac with Codex.",
+      "Only on an Apple silicon Mac with a coding agent.",
     ),
     "The Apple silicon condition belongs to step 2.",
   );
@@ -394,9 +394,9 @@ test("the tester guide times each step and records every request for help", asyn
     running
       .replace(/\s+/g, " ")
       .includes(
-        "Before the first session, run the Get started prompt yourself once with Codex on a throwaway app.",
+        "Before the first session, run the Get started prompt yourself once on a throwaway app, with the agent your first tester will use.",
       ),
-    "The host runs the prompt once with Codex before any tester does.",
+    "The host runs the prompt once, with the first tester's agent, before any tester does.",
   );
   assert.match(running, /stop at the same time limit/);
   assert.match(running, /Later|later/);
@@ -404,7 +404,7 @@ test("the tester guide times each step and records every request for help", asyn
     running
       .replace(/\s+/g, " ")
       .includes(
-        "A few days later, ask them to repeat the sample and, if they did step 2, their flow with the commands Codex left in the integration's README, and to add the date, minutes and result to the form.",
+        "A few days later, ask them to repeat the sample and, if they did step 2, their flow with the commands the agent left in the integration's README, and to add the date, minutes and result to the form.",
       ),
     "Say where the commands for the later repeat are.",
   );
@@ -427,14 +427,15 @@ test("the tester guide times each step and records every request for help", asyn
 
   const count = (text) => text.split(/\s+/).filter(Boolean).length;
   const words = count(guide);
-  // The guide gained the moments where Codex waits (now at each of its three launches), the sign-in note, what counts as help in step 2, the later repeat and how to paste its commands.
+  // The guide gained the moments where the agent waits (now at each of its three launches), the sign-in note, what counts as help in step 2, the later repeat and how to paste its commands.
+  // Naming a coding agent instead of Codex, and asking the host to run the prompt once per agent, added 39 words.
   assert.ok(
-    words <= 1200,
+    words <= 1240,
     `The tester guide should stay short; this one has ${words} words.`,
   );
   const testerWords = count(guide.slice(0, facilitator));
   assert.ok(
-    testerWords <= 860,
+    testerWords <= 880,
     `The tester's part should stay short; it has ${testerWords} words.`,
   );
 });
@@ -450,9 +451,9 @@ test("the README, the pages and the tester guide tell the same story", async () 
   assert.match(
     prompt,
     /how many setup attempts/i,
-    "The prompt must ask Codex for the number the tester guide records.",
+    "The prompt must ask the agent for the number the tester guide records.",
   );
-  assert.match(guide, /Setup attempts Codex reported/);
+  assert.match(guide, /Setup attempts the agent reported/);
 
   for (const path of [
     "README.md",
@@ -506,7 +507,7 @@ test("the README, the pages and the tester guide tell the same story", async () 
     );
 
   const label = guide.match(/press \*\*([^*]+)\*\*/)?.[1];
-  assert.equal(label, "Copy Codex prompt");
+  assert.equal(label, "Copy agent prompt");
   const button = install.match(
     /<button\b[^>]*\bid="copy-onboarding-prompt"[^>]*>([\s\S]*?)<\/button>/,
   )?.[1];

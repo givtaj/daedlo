@@ -2,9 +2,10 @@
 
 Static product introduction, Roots origin story, runnable sample save, one-prompt
 assisted onboarding, integration guide, privacy/contact page and recorded
-real-application demo. The sample save is the front door: it needs no Codex and
-runs on macOS or Linux. The supported assisted alpha path is macOS arm64 with
-Codex and one existing application flow. The dated verification in the current release metadata records its exact
+real-application demo. The sample save is the front door: it needs no coding
+agent and runs on macOS or Linux. The assisted alpha path is macOS arm64 with a
+coding agent (Codex, Claude Code, Gemini CLI or a similar one) and one existing
+application flow. The dated verification in the current release metadata records its exact
 source, package checks, customer acceptance status and limitations. Published
 fixture checks do not establish acceptance of a customer's application.
 
@@ -43,10 +44,10 @@ Managed setup has its own prompt on the updates page.
 
 The homepage hero, the masthead's **Get started** button and `/docs` all lead
 with the sample save at `/docs#sample-save`. `/install` is the get-started page:
-its first card sends visitors to the sample, and the Codex route follows.
+its first card sends visitors to the sample, and the agent route follows.
 
 The first-run prompt on `/install` covers install, one existing flow and one
-negative case through the plain `daedlo` CLI. It has at most 605 words, carries
+negative case through the plain `daedlo` CLI. It has at most 630 words, carries
 one archive digest and tells the agent to skip native setup, managed
 registration, the update feed and Ninja-Update. Managed registration, feed
 pinning and upgrade/rollback rehearsal have their own later prompt at

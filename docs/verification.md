@@ -3,11 +3,12 @@
 ## Sample save as the front door and a shorter first-run prompt · December 9, 2026
 
 **Passed from source on macOS arm64 with Node 22.20.0, and on a site staged
-locally with the alpha.13 release files that daedlo.com publishes. Codex has
-not run either prompt and no outside tester has had a session: both are NOT
-RUN.** Every rehearsal below was run by a coding agent other than Codex
-(Claude Code), standing in for Codex, with the alpha.12 kit. No person took
-part.
+locally with the alpha.13 release files that daedlo.com publishes. No coding
+agent has run either prompt with a person watching, Codex and Gemini CLI have
+not run them at all, and no outside tester has had a session: all NOT RUN.**
+Every rehearsal below was run by Claude Code, standing in for Codex, with the
+alpha.12 kit and before the prompts were opened to other agents. No person
+took part.
 
 Before this change, the **Start with Codex** link in the masthead of every
 current page led to a 924-word prompt that also set up registration, the
@@ -22,17 +23,19 @@ failed as well: the README showed no sample commands, the onboarding guide
 started new integrations on the managed contract and no tester guide existed.
 
 The homepage, docs page and Get started page now lead with the sample save.
-The first-run prompt has 602 words and one archive digest. It installs the
+The first-run prompt has 627 words and one archive digest. It installs the
 verified kit, then checks one flow, one case the app must refuse and one
-repeat through the plain `daedlo` CLI. It tells Codex to skip native setup,
-managed registration, the update feed and Ninja-Update. Managed setup has its
-own later prompt of 628 words on the updates page, which also keeps the
+repeat through the plain `daedlo` CLI. It tells the agent to skip native
+setup, managed registration, the update feed and Ninja-Update. Managed setup
+has its own later prompt of 656 words on the updates page, which also keeps the
 upgrade, recovery and licence history. The README, docs index, onboarding
 guide and skill follow the same order. The new
 [tester guide](tester-guide.md) asks for the time each step took and every
 request for help. Beside the first-run prompt, the Get started page says that
-a stand-in agent rehearsed it and that Codex itself has not run it yet. Beside
-the managed prompt, the updates page says that it has not been run at all.
+Claude Code rehearsed it with no one watching, before one sentence for other
+agents was added, and that Codex and Gemini CLI have not run it yet. Beside
+the managed prompt, the updates page says that no agent has run it and that
+the kit's managed setup guide was written for Codex.
 
 ### Sample
 
@@ -108,10 +111,11 @@ tester's times.
 
 A 479-word wording between rounds 2 and 3 was reviewed and not rehearsed. No
 run used the managed layer. The prompt grew from 379 to 602 words because
-each audit found something a tester would trip on, and its test now caps it
-at 605 words.
+each audit found something a tester would trip on, and its test then capped
+it at 605 words.
 
-The prompt is frozen at the round 4 wording. The four audits of that round
+The rehearsed text is frozen at the round 4 wording; the two later changes are
+listed under “Any coding agent” below. The four audits of that round
 made 103 findings, none a blocker and four major. Those four stay open:
 
 - Three of four READMEs had comment lines in their paste blocks. In one the
@@ -130,6 +134,45 @@ terminal in the app's repository and one command at a time, without the
 comment lines. The alpha.12 viewer marks the last step of an expected refusal
 **Needs attention**; the docs page and the tester guide say so.
 
+### Any coding agent, not only Codex
+
+Later on December 9 the pages, both prompts, the tester guide, the README and
+the onboarding guide were reworded for any coding agent that runs commands on
+the tester's own Mac. The pages name Codex, Claude Code and Gemini CLI as
+examples and the button reads **Copy agent prompt**. The agent still has to run
+on the Mac itself, not as a cloud task or a chat in a browser.
+
+The first-run prompt changed in two places. It has 627 words and its test caps
+it at 630:
+
+- “open in this Codex chat” became “open in this session”.
+- Step 3 gained one sentence: “These files name Codex; follow them as whichever
+  agent you are, and install the skill where you load project skills, or skip
+  that and say so.” The published alpha.13 kit cannot change. Its
+  `START_HERE.md` gives the scope as macOS arm64 with Codex, its
+  `AGENT_START.md` installs the skill into the folder Codex reads, and its
+  skill names Codex Browser.
+
+The managed prompt changed in the same two places and has 656 words. Its added
+sentence is “Those docs name Codex: if you are another agent, follow them as
+yourself and, where they say Codex Browser, give me the address to open in my
+own browser.”
+
+Neither changed wording has been rehearsed: NOT RUN. The four rounds above used
+“this Codex chat” and no such sentence, and every agent in them was Claude
+Code. They show nothing about how Codex or Gemini CLI read the prompt, or how
+any agent reads the added sentence. Where an agent other than Codex loads
+project skills from was not checked, and opening a managed viewer address in a
+browser other than Codex Browser was not tried.
+
+The files the next kit is built from are unchanged here and still name Codex:
+`docs/public-downloads/`, the skill, `docs/native-setup.md` and
+`docs/releases.md`.
+
+Before the text was changed, the updated tests failed on the old wording: 3 of
+the 6 first-run guidance checks, and 14 tests in the four page test files that
+pin it.
+
 ### Tester guide
 
 A cold read of the guide on December 7 found no blocker. It led to these
@@ -137,7 +180,15 @@ changes: preparation for step 2 now comes before the timed session, a tester
 with cloud-only Codex does step 1 only, the tester reads Codex's check of the
 refused case instead of “seeing” it, a tester who stops early asks Codex to
 stop what it started, and the host runs the Get started prompt once with Codex
-before the first session. The guide has 1,194 words against a limit of 1,200.
+before the first session. The guide then had 1,194 words against a limit of
+1,200.
+
+After the rewording for any agent, a tester without a coding agent that runs
+commands on their own Mac does step 1 only, the form's lines name “the agent”,
+and the host runs the Get started prompt once with the first tester's agent
+and again for each agent a later tester brings. The guide has 1,233 words
+against a limit of 1,240, and the tester's part has 879 against 880. This
+wording has not had a cold read.
 
 ### Checks
 
@@ -148,7 +199,7 @@ missing-Rust message for the sample (pull request 82). One hunk of
 moved to the updates page, and this change's side was kept.
 `docs/verification.md` conflicted because both sides add an entry at the top,
 and all entries are kept. The results below are for the merged branch on
-December 9 unless a row says otherwise.
+December 9, after the rewording for any agent, unless a row says otherwise.
 
 The site was staged by a local script that follows the publisher's prepare
 step: it copies the publisher's file list, checks every release file of the
@@ -158,7 +209,7 @@ was the signed one daedlo.com served that day, not a newly signed one.
 
 | Check | Result |
 | --- | --- |
-| Website tests on the site staged through alpha.13 | 126 of 126 passed |
+| Website tests on the site staged through alpha.13 | 127 of 127 passed |
 | Acceptance and manifest on that site | Acceptance passed for 13 pages and 12 archives; manifest passed |
 | Chromium on that site: prompt copy, hero actions by keyboard, layout at 1440, 390 and 320 px | `onboarding-browser`, `public-launch-browser` and `site-style-browser` passed in Chromium 158.0.8127.18 |
 | First-run guidance and pull-request content checks, also in a clean clone of the committed files | 8 of 8 passed |
@@ -167,6 +218,7 @@ was the signed one daedlo.com served that day, not a newly signed one.
 | Public metadata, guardrails, CI policy and Compose CI tests | 141 of 141 passed; the public metadata check passed with the new files included |
 | Sample check, `node tests/sample-save-browser.mjs` | 3 of 3 passed, including the missing-Rust case from main |
 | Local links and anchors in the edited Markdown files | 155 checked in eight files, none broken |
+| Before the rewording for any agent, on December 9 | Website tests 126 of 126; every other row above had the same result |
 | Before the merge, on December 7, on a site staged with alpha.12 | Website tests 125 of 125, acceptance, manifest and all three Chromium checks passed |
 
 The three Chromium page checks run locally only; hosted CI does not run them.
@@ -175,17 +227,19 @@ The website tests were not part of pull-request CI. The new
 [pull-request content check](../tests/release-website-content.test.mjs) runs
 them on a copy of the committed website files, skips the four that need a
 staged release and requires each named test to pass. After the merge the list
-was regenerated and holds 122 names. On December 7 the check failed when the
+was regenerated and held 122 names; after the rewording for any agent it holds
+123. On December 7 the check failed when the
 homepage button was reworded, when a skipped test was renamed, when a listed
 test was renamed or removed, when the list lost its order and when
 `website/README.md` lost the command that regenerates the list. The files were
 restored after each, and the check passed again at the end. Regenerating the
 list is refused when `CI` is set.
 
-Not run: Codex and an outside tester on either prompt, whether Codex ends its
-turn at each wait, the managed prompt, the Swagger route of the first-run
-prompt, Codex's discovery of the installed skill, a cold first run of the
-sample or the kit, an Intel Mac, Windows, Node 26, a real macOS 13 or older
+Not run: any coding agent on the reworded prompts, Codex and Gemini CLI on any
+wording, an outside tester on either prompt, whether an agent ends its turn at
+each wait, the managed prompt, the Swagger route of the first-run prompt, an
+agent's discovery of the installed skill, a cold first run of the sample or
+the kit, an Intel Mac, Windows, Node 26, a real macOS 13 or older
 Linux, a rehearsal with the alpha.13 kit, and the publisher's own signing,
 `wrangler` dry run, verify and publish steps. At the time of writing
 the content check has run only on macOS with Node 22.20.0; hosted CI results

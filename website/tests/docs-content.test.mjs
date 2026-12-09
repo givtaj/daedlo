@@ -127,7 +127,7 @@ test("the sample save is the first thing a docs reader meets, with requirements 
   assert.doesNotMatch(
     main.slice(0, main.indexOf('<section id="sample-save"')),
     /href="\/install(?:\.html)?(?:#[^"]*)?"/,
-    "Nothing in the docs should send a reader to the Codex route before the sample.",
+    "Nothing in the docs should send a reader to the agent route before the sample.",
   );
   const sample = html.match(/<section id="sample-save"[^>]*>([\s\S]*?)<\/section>/)[1];
   assert.match(sample, /Node\.js 22 or 24/);
@@ -136,7 +136,7 @@ test("the sample save is the first thing a docs reader meets, with requirements 
     /24\.22\.2|22\.23\.4|11\.21\.2/,
     "Do not turn testers away with exact patch pins that CI does not need.",
   );
-  assert.match(sample, /without Codex/i);
+  assert.match(sample, /without a coding agent/i);
   assert.match(sample, /macOS or Linux/);
   assert.match(sample, /rustup\.rs/);
   assert.match(sample, /build-essential/);
@@ -160,7 +160,7 @@ test("the sample save is the first thing a docs reader meets, with requirements 
     "To remove the sample afterwards, run npx playwright uninstall in the folder, then delete the folder. Chromium and the Rust toolchain live outside the folder, so deleting it alone leaves them. If nothing else on your computer needs Rust 1.96.0, also run rustup toolchain uninstall 1.96.0.",
     "On Debian or Ubuntu, if the browser reports missing libraries, use npx playwright install --with-deps chromium (system packages may require administrator access).",
     "Playwright does not support chromium on mac13, or the same message with another system name, means the operating system is too old for the pinned browser. For a missing Chromium executable,",
-    "On macOS or Linux, have Node.js 22 or 24 with npm, rustup and a C linker installed (Xcode Command Line Tools on macOS, build-essential on Debian or Ubuntu). Open a new terminal after installing rustup. The sample does not run on macOS 13, Ubuntu 20.04, Debian 11 or anything older. It runs locally without Codex, an account or Docker.",
+    "On macOS or Linux, have Node.js 22 or 24 with npm, rustup and a C linker installed (Xcode Command Line Tools on macOS, build-essential on Debian or Ubuntu). Open a new terminal after installing rustup. The sample does not run on macOS 13, Ubuntu 20.04, Debian 11 or anything older. It runs locally without a coding agent, an account or Docker.",
     "When it is ready it prints a Daedlo monitor: URL. That address is the viewer.",
     "The sample reads back one matching note from its API.",
     "Execution is rejected, the error code is recipe_disabled and the effect is not_attempted.",
@@ -263,7 +263,7 @@ test("the setup routes state what is assisted and what is unverified", async () 
   assert.match(setup, /assisted alpha for Apple silicon Macs/);
   assert.ok(
     setup.includes(
-      "Browser app with Codex Open your application repository in Codex on an Apple silicon Mac with macOS 14 or later. Run Codex on that Mac, not as a cloud task: the viewer opens at a local address.",
+      "Browser app with your coding agent Open your application repository in your coding agent (Codex, Claude Code, Gemini CLI or a similar one) on an Apple silicon Mac with macOS 14 or later. Run the agent on that Mac, not as a cloud task: the viewer opens at a local address.",
     ),
     "The browser route must name the macOS floor and rule out cloud tasks.",
   );
@@ -277,7 +277,7 @@ test("the setup routes state what is assisted and what is unverified", async () 
     "They need a POSIX shell, so Windows is out for now, and they are unverified on Linux and Intel Macs. On Linux or an Intel Mac, the sample save is the only step for now.",
     "Have Node.js 22 or 24 with npm, and Rust and Cargo 1.96+ through rustup.",
     "add one line naming your flow, the result you expect, one case the app should refuse and where test writes are safe.",
-    "During the first run, Codex starts Daedlo three times: for the flow, for the negative case and for a repeat. Each time it gives you the viewer’s local address and waits until you say you are watching. Open the address again each time, because an earlier viewer tab does not reconnect. After the flow, Codex tells you where to check the result yourself.",
+    "During the first run, your agent starts Daedlo three times: for the flow, for the negative case and for a repeat. Each time it gives you the viewer’s local address and waits until you say you are watching. Open the address again each time, because an earlier viewer tab does not reconnect. After the flow, your agent tells you where to check the result yourself.",
     "In the viewer a refused case shows as Rejected, or stops early with its last step marked Needs attention. Either is the expected result when nothing was written.",
     "A write also requires explicit permission. The standalone project leaves a write’s effect uncertain; to have it read back, use a custom project with verifyEffect, as the installed README describes.",
   ])

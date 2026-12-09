@@ -11,8 +11,9 @@ Set aside up to an hour and use disposable test data.
 
 Tell the person who invited you which computer you have, its chip, the
 operating system and its version, and which coding agent you use. On Windows,
-wait for their reply before you begin. With an agent other than Codex (Claude
-Code included), or with cloud-only Codex, do step 1 only.
+wait for their reply before you begin. Without a coding agent that runs
+commands on your own Mac, such as Codex, Claude Code or Gemini CLI, do step 1
+only.
 
 For step 2, prepare before the session: one existing flow, the result you
 expect, one case the app should refuse and a test environment. If the app needs
@@ -26,13 +27,13 @@ file or in environment variables.
 2. **Help.** Each time you get stuck, add one line: the step, what you
    expected, what happened and what got you moving again. Searching the web,
    asking a person or an AI assistant, and running a command again after an
-   error all count. In step 2 you work through Codex: answering its questions
+   error all count. In step 2 you work through your agent: answering its questions
    and approving its requests do not count, but correcting it or telling it to
    try again does.
 
 ## Step 1: run the sample save
 
-This step is for macOS 14 or later, or Linux, and needs no Codex and no
+This step is for macOS 14 or later, or Linux, and needs no coding agent and no
 account. It needs Node.js, rustup and a C linker, and installing them is part
 of your time. Intel Macs are untested. On the homepage choose
 **Run a sample save** and follow the
@@ -45,16 +46,16 @@ a save run, click **Discard draft** in the viewer, then
 
 ## Step 2: check one flow in your own app
 
-Only on an Apple silicon Mac with Codex. Otherwise stop after step 1.
+Only on an Apple silicon Mac with a coding agent. Otherwise stop after step 1.
 
-Open [Get started](https://daedlo.com/install#agent), press **Copy Codex prompt**
-and paste it into Codex with your app's repository open. Run Codex on that Mac,
-not as a cloud task. Under the prompt, add one line naming the flow, the result
-you expect, the case to refuse, where test writes are safe and where the test
-login is.
+Open [Get started](https://daedlo.com/install#agent), press **Copy agent prompt**
+and paste it into your agent with your app's repository open. Run the agent on
+that Mac, not as a cloud task. Under the prompt, add one line naming the flow,
+the result you expect, the case to refuse, where test writes are safe and where
+the test login is.
 
-Each time Codex starts Daedlo (for the flow, the refused case and the repeat)
-it should give you the viewer's address and wait until you say you are
+Each time your agent starts Daedlo (for the flow, the refused case and the
+repeat) it should give you the viewer's address and wait until you say you are
 watching; a run can be over in a few seconds. Open the new address each time:
 an earlier viewer tab does not reconnect. After the flow it should tell you
 where to check the result yourself and wait again. For a save, check that the
@@ -63,16 +64,17 @@ shows as Rejected, or stops early with its last step marked Needs attention.
 Either is the expected result.
 
 You are done when you watched the flow run, checked the result yourself, read
-Codex's check that the refused case wrote nothing and got Codex's final report.
-If you missed the run, ask Codex to run it again; that does not count as help.
-If you stop early, ask Codex to stop Daedlo and anything else it started.
+your agent's check that the refused case wrote nothing and got its final
+report. If you missed the run, ask your agent to run it again; that does not
+count as help. If you stop early, ask your agent to stop Daedlo and anything
+else it started.
 
 ## What to send back
 
 Fill this in for the person who invited you. Leave out
 passwords, private URLs, customer data and raw traces. Keep the sample folder
-and what Codex created, which its final report lists: in a few days you will be
-asked to run both once more.
+and what your agent created, which its final report lists: in a few days you
+will be asked to run both once more.
 
 ```text
 Date:
@@ -91,9 +93,9 @@ Step 2, own flow
   The flow and the refused case, in general terms:
   Minutes from pasting the prompt to the first viewer address:
   Minutes from pasting the prompt to the first flow you checked yourself:
-  Minutes from pasting the prompt to Codex's final report:
-  Codex's results for installation, the flow and the negative case:
-  Setup attempts Codex reported (1 means nothing was rerun):
+  Minutes from pasting the prompt to the agent's final report:
+  The agent's results for installation, the flow and the negative case:
+  Setup attempts the agent reported (1 means nothing was rerun):
   How you checked the result yourself:
   Result: worked / worked with help / finished but not passed / stopped / skipped
   If skipped, the flow you would have checked:
@@ -115,9 +117,10 @@ Repeat, a few days later
 Before you invite anyone, check that [daedlo.com](https://daedlo.com) leads
 with **Run a sample save**, and ask each tester for their computer, chip,
 operating system and version, and coding agent. Without an Apple silicon Mac
-and Codex running on it, the session is the sample only. Before the first
-session, run the Get started prompt yourself once with Codex on a throwaway
-app.
+and a coding agent running on it, the session is the sample only. Before the
+first session, run the Get started prompt yourself once on a throwaway app,
+with the agent your first tester will use. Do the same for each agent a later
+tester brings.
 
 The sample is untested on Windows: offer a Mac or Linux machine, or record the
 session as not started. On macOS 13, Ubuntu 20.04,
@@ -133,8 +136,8 @@ marks a gap in the site or the docs. Hints, and fixes you make on their
 computer, count as help.
 
 A few days later, ask them to repeat the sample and, if they did step 2, their
-flow with the commands Codex left in the integration's README, and to add the
-date, minutes and result to the form. For the flow, ask them to open a new
+flow with the commands the agent left in the integration's README, and to add
+the date, minutes and result to the form. For the flow, ask them to open a new
 terminal in the app's repository and to paste one command at a time, leaving
 out lines that start with `#`. In rehearsals, some of these command blocks
 failed when pasted whole or pasted twice in one terminal.

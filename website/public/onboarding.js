@@ -3,13 +3,13 @@ const prompts = [
     "onboarding-prompt",
     "copy-onboarding-prompt",
     "copy-status",
-    "Copied. Paste it into Codex with your application project open, then add your flow, the result you expect, one case to refuse and where test writes are safe.",
+    "Copied. Paste it into your coding agent with your application project open, then add your flow, the result you expect, one case to refuse and where test writes are safe.",
   ],
   [
     "managed-prompt",
     "copy-managed-prompt",
     "managed-copy-status",
-    "Copied. Paste this into Codex with your application project open.",
+    "Copied. Paste this into your coding agent with your application project open.",
   ],
 ];
 

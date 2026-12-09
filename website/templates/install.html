@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Run a sample save in three commands, then use one short Codex prompt to install Daedlo and verify a first flow in your own app. Assisted alpha for macOS arm64."
+      content="Run a sample save in three commands, then use one short agent prompt to install Daedlo and verify a first flow in your own app. Assisted alpha for macOS arm64."
     />
     <meta name="theme-color" content="#f6f3eb" />
     <link rel="canonical" href="https://daedlo.com/install.html" />
@@ -42,23 +42,23 @@
           <p class="guide-intro">
             Run the sample save first. Then connect one flow in your own app.
             That second step is an assisted alpha for macOS arm64 (Apple silicon
-            Macs) with Codex. Linux, Intel Macs and Windows are unverified for
-            it.
+            Macs) with a coding agent such as Codex, Claude Code or Gemini CLI.
+            Linux, Intel Macs and Windows are unverified for it.
           </p>
         </div>
       </div>
       <section class="onboarding-card" id="sample" aria-labelledby="sample-title">
         <div class="prompt-heading">
           <div>
-            <span class="section-number">START HERE / NO CODEX NEEDED</span>
+            <span class="section-number">START HERE / NO AGENT NEEDED</span>
             <h2 id="sample-title">Run a sample save</h2>
             <p class="prompt-intro">
               Three commands run a disposable note editor on macOS or Linux,
-              with no Codex, account or Docker. One save succeeds and a second
-              is refused. You open the viewer on the result and read both
-              reports. Have Node.js 22 or 24 with npm, rustup and a C linker.
-              The sample does not run on macOS 13, Ubuntu 20.04, Debian 11 or
-              anything older.
+              with no coding agent, account or Docker. One save succeeds and a
+              second is refused. You open the viewer on the result and read
+              both reports. Have Node.js 22 or 24 with npm, rustup and a C
+              linker. The sample does not run on macOS 13, Ubuntu 20.04,
+              Debian 11 or anything older.
             </p>
           </div>
           <a class="button primary" href="/docs#sample-save"
@@ -67,7 +67,8 @@
         </div>
       </section>
       <p class="guide-demo-link">
-        Ready for your own app? The steps below use Codex. Using Docker Compose?
+        Ready for your own app? The steps below use your coding agent. Using
+        Docker Compose?
         <a href="/compose.html"
           >Build Daedlo images locally for your existing stack →</a
         >
@@ -76,27 +77,28 @@
         <li>
           <span class="section-number">01 / OPEN YOUR PROJECT</span>
           <p>
-            Open your application repository in Codex on your own Mac, not in a
-            cloud task. Choose one existing flow you want to verify.
+            Open your application repository in your coding agent on your own
+            Mac, not in a cloud task. Choose one existing flow you want to
+            verify.
           </p>
         </li>
         <li>
           <span class="section-number">02 / PASTE ONE PROMPT</span>
           <p>
-            Copy the prompt below into that chat. Add one line naming the flow,
-            the result you expect, one case the app should refuse and where test
-            writes are safe. If the app needs a sign-in, say where a throwaway
-            test login is kept. Codex handles installation and the project
-            integration.
+            Copy the prompt below and paste it there. Add one line naming the
+            flow, the result you expect, one case the app should refuse and
+            where test writes are safe. If the app needs a sign-in, say where a
+            throwaway test login is kept. Your agent handles installation and
+            the project integration.
           </p>
         </li>
         <li>
           <span class="section-number">03 / CHECK THE EVIDENCE</span>
           <p>
-            Codex gives you the viewer’s local address and waits until you say
-            you are watching; a run can be over in seconds. Then check the
-            result yourself where Codex points you, and keep the commands to
-            run it again.
+            Your agent gives you the viewer’s local address and waits until you
+            say you are watching; a run can be over in seconds. Then check the
+            result yourself where it points you, and keep the commands to run
+            it again.
           </p>
         </li>
       </ol>
@@ -107,14 +109,14 @@
             <dl class="onboarding-routes">
               <div>
                 <dt>A flow in your app</dt>
-                <dd>Codex connects your browser actions and checks what the app kept. You get the commands to run the flow again.</dd>
+                <dd>Your agent connects your browser actions and checks what the app kept. You get the commands to run the flow again.</dd>
               </div>
               <div>
                 <dt>An API operation in Swagger UI</dt>
-                <dd>Codex prepares a profile of allowed operations and a standalone command to run it again. Writes need explicit permission.</dd>
+                <dd>Your agent prepares a profile of allowed operations and a standalone command to run it again. Writes need explicit permission.</dd>
               </div>
             </dl>
-            <p class="prompt-intro">Assisted alpha for Apple silicon Macs with Codex. Run Codex on the Mac itself, not as a cloud task. Have Node.js 22 or 24 with npm, and Rust and Cargo 1.96+ through rustup, because the kit builds with <code class="nowrap">cargo +1.96.0</code>. Playwright fetches its matching Chromium separately, and that build needs macOS 14 or later.</p>
+            <p class="prompt-intro">Assisted alpha for Apple silicon Macs with a coding agent such as Codex, Claude Code or Gemini CLI. Run the agent on the Mac itself, not as a cloud task or a chat in a browser. Have Node.js 22 or 24 with npm, and Rust and Cargo 1.96+ through rustup, because the kit builds with <code class="nowrap">cargo +1.96.0</code>. Playwright fetches its matching Chromium separately, and that build needs macOS 14 or later.</p>
           </div>
           <button
             class="button primary"
@@ -122,7 +124,7 @@
             type="button"
             hidden
           >
-            Copy Codex prompt
+            Copy agent prompt
           </button>
         </div>
         <p
@@ -140,15 +142,15 @@
         <pre
           id="onboarding-prompt"
           tabindex="0"
-          aria-label="Complete Codex first-run prompt"
+          aria-label="Complete first-run agent prompt"
         >
-Set up Daedlo for the application repository open in this Codex chat and verify one existing flow. Keep this first run small: install the verified release, connect one flow, check one negative case, and leave the command to run it again.
+Set up Daedlo for the application repository open in this session and verify one existing flow. Keep this first run small: install the verified release, connect one flow, check one negative case, and leave the command to run it again.
 
 1. Inspect this repository's instructions, tooling and any accepted Daedlo models and flows. Preserve unrelated dirty work, dependencies, services, live browser sessions and application data. Use disposable test data; this setup does not authorize new application features or production writes. Keep any test login out of tracked files and reports. If I have not named the flow, its expected result and one case the app should refuse, propose the missing ones and wait for my answer before downloading anything. Otherwise ask only about unresolved intended behavior, test-environment access or permission for effects. Already set up here? Verify and reuse that integration and its own launcher instead of steps 2 and 3; never replace it.
 
 2. Use a durable fresh directory outside the application and any npm workspace. Download https://daedlo.com/downloads/{{VERSION}}/daedlo-{{VERSION}}.zip over HTTPS. Verify its SHA-256 is {{ZIP_SHA256}} before extraction or execution; stop on mismatch. That digest is the website's release receipt. Run the exact install block in the extracted START_HERE.md, which verifies the tools archive and the bundle.
 
-3. Read AGENT_START.md, then the installed tools' skills/{{SKILL_NAME}}/SKILL.md and its references/onboarding.md. Build a separate QA integration inside this repository for the plain runtime CLI, using examples/starter as the reference. For every scoped npm install use both --prefix and --workspaces=false. Model checks rerun before each typed character: keep command_available state-only (it gets no parameters) and let authorize accept a partly typed field. For a Swagger UI request, use integrations/swagger/README.md and its standalone project instead: set runtimeRoot, explicit allowOperations and separate allowWrites, and keep credentials out of the profile. Skip native setup, managed registration, the update feed and Ninja-Update in this run, even where the installed files recommend them.
+3. Read AGENT_START.md, then the installed tools' skills/{{SKILL_NAME}}/SKILL.md and its references/onboarding.md. These files name Codex; follow them as whichever agent you are, and install the skill where you load project skills, or skip that and say so. Build a separate QA integration inside this repository for the plain runtime CLI, using examples/starter as the reference. For every scoped npm install use both --prefix and --workspaces=false. Model checks rerun before each typed character: keep command_available state-only (it gets no parameters) and let authorize accept a partly typed field. For a Swagger UI request, use integrations/swagger/README.md and its standalone project instead: set runtimeRoot, explicit allowOperations and separate allowWrites, and keep credentials out of the profile. Skip native setup, managed registration, the update feed and Ninja-Update in this run, even where the installed files recommend them.
 
 4. Start the integration's node_modules/.bin/daedlo with --project and --report. Give each launch a new report file in a git-ignored directory you create first. At every launch, tell me the printed URL of its visible local viewer and wait until I say I am watching before running anything: a stopped viewer's tab never reconnects. Run the agreed flow yourself through the viewer's POST /command (see the installed docs/contracts.md). For a save, independently read back the persisted record for that exact operation; await that proof in adapter.evidence() and report it from adapter.effectStatus() before finalizing the run, then check it again after reload. Tell me where to check the result myself and wait for my reply. Stop with Ctrl+C: only then is the report written, and it holds only the last run's result. Relaunch, run one relevant negative case and check independently that nothing was written.
 
@@ -156,13 +158,14 @@ Set up Daedlo for the application repository open in this Codex chat and verify 
         >
         <p class="install-note">
           This first run uses the plain <code>daedlo</code> CLI and skips
-          managed setup. The prompt is new: it has been rehearsed end to end
-          by a stand-in agent on small test apps, and Codex itself has not run
-          it yet. If Codex stalls or goes wrong, write to
+          managed setup. The prompt is new. Claude Code rehearsed it end to
+          end on small test apps with no one watching, before one sentence
+          for other agents was added. Codex and Gemini CLI have not run it
+          yet. If your agent stalls or goes wrong, write to
           <a href="mailto:support@daedlo.com?subject=Daedlo%20first-run%20prompt"
             >support@daedlo.com</a
           >
-          and say where. Need upgrades and rollback later?
+          and say which agent and where. Need upgrades and rollback later?
           <a href="/updates.html#setup-title">Add managed updates</a> with a
           separate prompt.
         </p>
@@ -181,7 +184,7 @@ Set up Daedlo for the application repository open in this Codex chat and verify 
         <p><a href="/docs#first-example">Read a worked result</a> or
           <a href="/docs#troubleshooting">troubleshoot your run</a>. For a source checkout,
           <a href="https://github.com/givtaj/daedlo/blob/main/docs/agent-onboarding.md#worked-first-flow-handoff">rerun the handoff example on GitHub</a>.</p>
-        <p>Codex reports installation, the flow and the negative case separately,
+        <p>Your agent reports installation, the flow and the negative case separately,
           with the number of setup attempts (1 means nothing had to be rerun).
           Check the status of each before relying on it. Managed registration,
           upgrades and rollback are a later step.
@@ -189,15 +192,15 @@ Set up Daedlo for the application repository open in this Codex chat and verify 
         <p class="install-note">
           The default controlled browser is headless Chromium streamed into the
           visible local viewer. Authored checks run without an AI agent or model
-          API key; assisted setup uses your own Codex access.
+          API key; assisted setup uses your own coding agent.
         </p>
       </section>
       <details class="onboarding-details" id="manual">
         <summary>Manual download and installation</summary>
         <p class="install-note">
-          These instructions install the same kit as the Codex prompt. For a
-          browser flow, Codex builds the application-specific Rust model and
-          JavaScript adapter that connect it to your app.
+          These instructions install the same kit as the agent prompt. For a
+          browser flow, your agent builds the application-specific Rust model
+          and JavaScript adapter that connect it to your app.
         </p>
         <section class="download-card" aria-labelledby="download-title">
           <div class="download-card-heading">
@@ -524,9 +527,10 @@ NODE
         </p>
         <div class="guide-callout">
           <p>
-            <strong>Start small.</strong> Linux, Intel Macs, Windows and Claude
-            Code onboarding remain unverified. Fresh OS/toolchain installation
-            and unfamiliar-framework coverage are outside this alpha. Onboarding
+            <strong>Start small.</strong> Linux, Intel Macs and Windows
+            remain unverified, and no coding agent has run the first-run prompt
+            with a person watching yet. Fresh OS/toolchain installation and
+            unfamiliar-framework coverage are outside this alpha. Onboarding
             without help from the Daedlo team has not been observed yet. An
             installed kit begins your application’s acceptance work.
           </p>

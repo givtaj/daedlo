@@ -10,15 +10,15 @@ The alpha.13 candidate kit uses the Daedlo package names, commands and skill pat
 Published alpha.3 and earlier kits retain their original `browser-driver` names;
 follow the instructions bundled with the selected version.
 
-This guide covers **0.1.4-alpha.13**, an assisted alpha for **macOS arm64 with
-Codex**, covering one agreed existing application flow and a relevant negative
-case. Exact package and representative-flow results belong to the selected kit's
-`release.json`; current publication status belongs in the
+This guide covers **0.1.4-alpha.13**, an assisted alpha for **macOS arm64 with a
+coding agent**, covering one agreed existing application flow and a relevant
+negative case. Exact package and representative-flow results belong to the
+selected kit's `release.json`; current publication status belongs in the
 [verification record](https://github.com/givtaj/daedlo/blob/main/docs/verification.md).
 This guide does not establish acceptance for a new customer. Earlier public-preview
-and Roots candidate results retain their own identities. Linux, Windows, Claude Code,
-fresh OS/toolchain installation and independent self-service onboarding are not
-part of this alpha's acceptance claim.
+and Roots candidate results retain their own identities. Linux, Windows, agents
+other than Codex, fresh OS/toolchain installation and independent self-service
+onboarding are not part of this alpha's acceptance claim.
 
 Keep the current native Rust engine and Node/Playwright runtime. A customer's
 backend can use JavaScript/TypeScript, Go, Rust, PHP or another language: the
@@ -30,11 +30,11 @@ every framework. No WASM conversion or application rewrite is required.
 
 The public entrypoint is [Get started](https://daedlo.com/install). It offers
 the [sample save](https://daedlo.com/docs#sample-save) first, then a first-run
-prompt for the application repository open in Codex. That prompt includes the
-frozen kit URL and archive digest, installation, one existing flow and one
-negative case through the plain runtime CLI. It deliberately leaves out native
-setup, Ninja-Update registration, the signed feed and upgrade rehearsal. Those
-have their own later prompt on the
+prompt for the application repository open in the reader's coding agent. That
+prompt includes the frozen kit URL and archive digest, installation, one
+existing flow and one negative case through the plain runtime CLI. It
+deliberately leaves out native setup, Ninja-Update registration, the signed
+feed and upgrade rehearsal. Those have their own later prompt on the
 [updates page](https://daedlo.com/updates#setup-title). The source/template owns
 this website handoff; the published alpha.3 kit remains immutable.
 
@@ -69,13 +69,14 @@ inventing or implementing a new product feature. A design-only request stops wit
 the proposed model and acceptance. Continue approved implementation without asking
 the team to approve the same decisions again.
 
-## Install the instructions for Codex
+## Install the instructions for your agent
 
 Install the complete skill folder in the customer repository so future
 contributors inherit the workflow. The agent should inspect existing instructions
-first and preserve them. Codex is the assisted alpha path. The existing Claude
-Code location below remains compatibility guidance; it does not establish tested
-Claude Code onboarding.
+first and preserve them. The kit was written with Codex. The Claude Code
+location below is compatibility guidance; it does not establish tested Claude
+Code onboarding. For another agent, use the project skill location its own
+documentation names, or read `SKILL.md` and its references explicitly.
 
 | Host        | Project skill directory          | Explicit invocation                                   |
 | ----------- | -------------------------------- | ----------------------------------------------------- |

@@ -13,6 +13,7 @@ alpha12 update guide covers safe tools bootstrap, status diagnostics, recovery m
 alpha13 homepage identifies the new release without relabelling the recorded alpha9 flow
 alpha13 tools guide keeps preflight opt-in and separates the three fixture phases
 alpha7 migration guidance names the changed QA dependency closure
+both prompts address whichever agent runs them
 both prompts match their reviewed text
 canonical agent prompt appears before manual installation and starts from the visitor's application
 copied onboarding prompt routes Swagger to the shipped standalone integration
@@ -93,7 +94,7 @@ teaching is discoverable and consistently disclosed as planned
 the docs lead into the released Universal recording and history workflow
 the first lesson separates historical Roots behavior from proposed teaching and saving
 the first product screenshot shows the released viewer and keeps the Roots evidence dated
-the get-started introductions do not call the Codex route verified
+the get-started introductions do not call the agent route verified
 the homepage leads with the sample save and says what Roots is
 the hosted asset rules and sitemap admit the exact Universal guide
 the integration guide corrects the frozen alpha.11 Swagger filenames
@@ -106,7 +107,7 @@ the outcome list and the closing callout say what a tester can rely on
 the public docs give readers on-site paths to an example, setup and troubleshooting
 the recording index links each run to its own evidence before its original capture
 the reviewed homepage artwork and typeface are served from the curated site
-the sample save comes before the Codex route on the get-started page
+the sample save comes before the agent route on the get-started page
 the sample save is the first thing a docs reader meets, with requirements CI actually covers
 the setup routes state what is assisted and what is unverified
 the three steps ask for the flow, its result and one refused case

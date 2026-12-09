@@ -18,9 +18,9 @@ import { UPDATE_TRUST } from "../scripts/stage-updates.mjs";
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const success =
-  "Copied. Paste this into Codex with your application project open.";
+  "Copied. Paste this into your coding agent with your application project open.";
 const firstRunSuccess =
-  "Copied. Paste it into Codex with your application project open, then add your flow, the result you expect, one case to refuse and where test writes are safe.";
+  "Copied. Paste it into your coding agent with your application project open, then add your flow, the result you expect, one case to refuse and where test writes are safe.";
 const unavailable =
   "Copy unavailable. Select the prompt below and copy it manually.";
 
@@ -158,7 +158,7 @@ export async function checkOnboardingBrowser({
       const card = page.locator("#agent");
       const visibleText = await card.innerText();
       const copyLabel = await card
-        .getByRole("button", { name: "Copy Codex prompt" })
+        .getByRole("button", { name: "Copy agent prompt" })
         .innerText();
       const copyPosition = visibleText.indexOf(copyLabel);
       assert.ok(
@@ -188,7 +188,7 @@ export async function checkOnboardingBrowser({
     assert.equal(
       await sampleLink.isVisible(),
       true,
-      "Get started must offer the sample save before the Codex route.",
+      "Get started must offer the sample save before the agent route.",
     );
     const sampleBox = await sampleLink.boundingBox();
     assert.ok(
@@ -198,13 +198,13 @@ export async function checkOnboardingBrowser({
     assert.ok(
       sampleBox.y <
         (await start.page.locator("#onboarding-prompt").boundingBox()).y,
-      "The sample save must come before the Codex prompt.",
+      "The sample save must come before the agent prompt.",
     );
     await noOverflow(start.page, "desktop get started");
     await screenshot(start.page, "desktop-get-started.png");
     await start.owned.close();
     receipt.checks.push({
-      name: "desktop get started shows the sample save before the Codex prompt",
+      name: "desktop get started shows the sample save before the agent prompt",
       status: "PASS",
     });
     const desktop = await context();
@@ -259,7 +259,7 @@ export async function checkOnboardingBrowser({
     };
     await noOverflow(desktop.page, "desktop");
     const copy = desktop.page.getByRole("button", {
-      name: "Copy Codex prompt",
+      name: "Copy agent prompt",
       exact: true,
     });
     assert.equal(await copy.getAttribute("type"), "button");
@@ -300,7 +300,7 @@ export async function checkOnboardingBrowser({
       payload,
     );
     await narrow.page
-      .getByRole("button", { name: "Copy Codex prompt", exact: true })
+      .getByRole("button", { name: "Copy agent prompt", exact: true })
       .click();
     await narrow.page.waitForFunction(
       () => window.__onboardingCopies.length === 1,
@@ -318,7 +318,7 @@ export async function checkOnboardingBrowser({
     const keyboard = await context({ clipboard: "slow" });
     await open(keyboard.page);
     const keyboardCopy = keyboard.page.getByRole("button", {
-      name: "Copy Codex prompt",
+      name: "Copy agent prompt",
       exact: true,
     });
     await keyboardCopy.focus();
@@ -377,7 +377,7 @@ export async function checkOnboardingBrowser({
       "The native clipboard context must not install the stub.",
     );
     await native.page
-      .getByRole("button", { name: "Copy Codex prompt", exact: true })
+      .getByRole("button", { name: "Copy agent prompt", exact: true })
       .click();
     await native.page.waitForFunction(
       (expected) =>
@@ -398,7 +398,7 @@ export async function checkOnboardingBrowser({
     const denied = await context({ clipboard: "denied" });
     await open(denied.page);
     await denied.page
-      .getByRole("button", { name: "Copy Codex prompt", exact: true })
+      .getByRole("button", { name: "Copy agent prompt", exact: true })
       .click();
     await denied.page.waitForFunction(
       (expected) =>
