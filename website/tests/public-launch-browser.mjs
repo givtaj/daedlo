@@ -577,13 +577,15 @@ export async function checkPublicLaunchBrowser({
         { complete: true, width: 875, height: 192 },
         "The cropped Roots result panel must load at its declared dimensions.",
       );
-      const original = roots.locator('a[href="/demo-roots-save.png"]').first();
-      assert.equal(await original.isVisible(), true);
-      const originalResponse = await page.request.get(
+      const wholeCapture = roots
+        .locator('a[href="/demo-roots-save.png"]')
+        .first();
+      assert.equal(await wholeCapture.isVisible(), true);
+      const wholeResponse = await page.request.get(
         origin + "/demo-roots-save.png",
       );
       assert.equal(
-        originalResponse.status(),
+        wholeResponse.status(),
         200,
         "The whole accepted Roots capture must stay available.",
       );
