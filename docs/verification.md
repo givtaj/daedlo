@@ -251,6 +251,84 @@ scheduled daily for 04:23 UTC, can be run manually and has no approval step of
 its own. Before it deploys, it runs the website tests, acceptance and manifest
 on a site it stages with alpha.13, which are the first two rows above.
 
+## Universal recorder review on main · December 9, 2026
+
+**Passed from source and from an installed candidate in a Linux x64 cloud
+container, Node 22.23.5; not run on macOS and not customer acceptance.** A
+review of the recorder after its move to the shared runtime found two defects,
+one missing check and stale guidance. Published identities are unchanged.
+
+Three new assertions failed first. In
+[the pack test](../tests/universal-recorder-pack.test.mjs), the packed
+recorder's `--help` began `daedlo --project PATH`, a command that package does
+not install. `node scripts/release/universal.mjs --output NEW_DIRECTORY`, the
+build command in the workspace README, packed the workspace and then stopped on
+a bare `'0.1.0-alpha.8' !== '0.1.0-alpha.6'` assertion, because the published
+kit bundles recorder alpha.6. The
+[workflow test](../tests/universal-public.test.mjs) found no step that records
+with the checkout's recorder.
+
+After the change, help names the installed command: `daedlo-universal-runtime`
+for the recorder and `daedlo` for the basic package. The kit build stops before
+packing and names the `universal-v0.1.0-alpha.7` tag and `--recorder-only`. CI
+installs the candidate recorder with the published alpha.7 workspace and
+records one notebook run. `npm run test:universal` runs the Universal tests.
+
+| Check | Result |
+| --- | --- |
+| `tests/universal-*.test.mjs` on `main` before the change | 299/299 |
+| `npm run test:universal` after the change, notebook engine built | 300/300 |
+| `npm test` and `npm run check` | 361/361, pass |
+| `npm run test:cli` | 13/18. The 5 `cli-factory-browser` cases assert Chromium's exact path, which differs in this container, as on PR 77 |
+| Packed `0.1.0-alpha.8` candidate, installed in a fresh consumer | 11/11 installed viewer and CLI cases; installed Stop timing PASS (slow idle read 3,411 ms, Stop expiry 3,000 ms from poll start, 0 stale Stop posts, 1 readback) |
+| Candidate recorder installed with workspace alpha.7 rebuilt from its tag (`7cda746c…`) | 1 write attempt, 1 server write, 1 stored row, readback `Example note`, history complete |
+| `tests/release-*.test.mjs` before the `serde` change below | 739/741, 1 skipped, 1 failed on the yanked version |
+| `tests/release-*.test.mjs` and `tests/alpha4-*.test.mjs` after it | 887/888, 1 skipped |
+| Public metadata, guardrails, CI policy and Compose CI tests | 141/141 |
+| CI steps that build Rust, replayed in CI order on an empty Cargo home after the `serde` change | all passed; listed below |
+
+The release failure was unrelated to the recorder. `Cargo.lock` pinned
+`serde`, `serde_core` and `serde_derive` 1.0.229, which crates.io now lists as
+yanked. A locked build still accepts a yanked version. The starter, managed
+starter, evidence and native startup checks build a generated model offline
+without a lock, from whatever earlier builds cached, and Cargo refuses a fresh
+cache that holds only the yanked version. CI still passes on `main` and on
+other pull requests because it restores an earlier Cargo cache. The cache key
+includes the workflow file, which this change edits, so its first CI run found
+no cache and failed on both Node lanes in `npm run test:starter`:
+`failed to select a version for the requirement serde = "^1"`, then
+`version 1.0.229 is yanked`. An empty Cargo home reproduced it here.
+
+`Cargo.lock` now pins 1.0.230 for the three crates, written by
+`cargo update -p serde --precise 1.0.230`, which also moved the `daedlo-engine`
+entry into alphabetical order. The notices list the new version, and the native
+startup fixture copies the repository lock. On an empty Cargo home in the
+Node 22 lane's order, the locked workspace build cached only 1.0.230. The
+native startup check, starter (8/8 unit cases and the browser acceptance),
+sample save, managed starter (2/2 unit cases and the acceptance), evidence
+acceptance, locked Swagger engine build and Swagger browser check (27/27) then
+passed. On a second empty Cargo home in the Node 24 lane's order, where the
+locked Swagger tests cache 1.0.229 before the starter runs,
+`cargo test --workspace --locked`, the Swagger engine tests (19/19), the native
+startup check and the starter acceptance passed. `cargo clippy` with
+`-D warnings` and `cargo fmt --check` passed. The locks under `integrations/`
+and in the frozen Universal tools snapshot still pin 1.0.229. Those are built
+with `--locked` or not built in CI.
+
+The installed kit lanes ran only in part. From the committed lock change, the
+candidate bundle, tools archive and public kit built. The installed acceptance
+compiled the customer engine against the exact crate and passed its 8 packaged
+browser groups, then stopped at the installed CLI cases that assert Chromium's
+exact path. The installed starter's browser acceptance passed and its managed
+model locked 22 packages offline with `serde 1.0.230`. Its managed installation
+and the installed Swagger setup then stopped on this container's network: npm
+rejected the proxy certificate and a local connection was refused.
+
+Browser checks used Chromium 158.0.8127.88 under Playwright 1.65.0. Not run
+here: the viewer browser suites (unchanged) and the packaged Universal CI
+lanes, which need release downloads. Managed launch from the workspace and
+authenticated History remain open.
+
 ## Sample save without Rust installed · December 9, 2026
 
 **Passed in local Node and Chromium checks; no outside tester has rerun it.**

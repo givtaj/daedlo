@@ -214,6 +214,26 @@ async function build(output, recorderOnly) {
     await fs.writeFile(join(temporary, "npmrc"), "");
     await fs.writeFile(join(temporary, "global-npmrc"), "");
     if (recorderOnly) return await buildRecorder(temporary, output);
+    // The published kit pairs this workspace with an older recorder. A checkout
+    // whose recorder has moved on cannot reproduce it, so say what can.
+    const recorder = JSON.parse(
+      await fs.readFile(
+        join(packages, "universal-runtime/package.json"),
+        "utf8",
+      ),
+    );
+    if (recorder.version !== runtimeVersion)
+      throw Error(
+        "The Universal " +
+          workspaceVersion +
+          " kit bundles recorder " +
+          runtimeVersion +
+          ", but this checkout holds recorder " +
+          recorder.version +
+          ". Rebuild the published kit from its tag universal-v" +
+          workspaceVersion +
+          ", or pack this checkout's recorder with --recorder-only.",
+      );
     const universal = await pack(
       "universal",
       workspaceVersion,

@@ -8,6 +8,15 @@ Stop during observation loss. The remaining milestones cover the existing sample
 save in a target-scoped journal, isolated canary and exact-package acceptance.
 The [verification record](verification.md) identifies which source checks have run.
 
+As of December 9 the recorder and run-bound Stop are on `main`, and the
+standalone recorder is packed from the shared runtime in `packages/runtime/src`.
+Published Universal identities are unchanged: workspace alpha.7 with recorder
+alpha.6, and standalone recorder alpha.7. Recorder `0.1.0-alpha.8` on `main` is
+an unreleased candidate. Its exact-package check records one notebook run into
+the published alpha.7 workspace. Managed launch from the workspace,
+authenticated History, the target-scoped sample save and the isolated canary
+remain open. Publishing alpha.8 is a separate maintainer decision.
+
 ### Later acceptance gate for a Fargate runner
 
 Before claiming Fargate support, record the intended Linux task definition's
