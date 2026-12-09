@@ -61,10 +61,12 @@ existing work and agree scope with a maintainer before a substantial change.
 
 ## Later work
 
-[Teaching mode](docs/teaching-mode.md) is planned. Broader operating-system and
-agent-host onboarding need their own acceptance, as do additional application
-integrations. A hosted subscription service is not part of the Apache-2.0 local
-core. The [historical subscription discussion](docs/subscription-plan.md) is
+[Teaching mode](docs/teaching-mode.md) is planned. The website's
+[teaching plan](https://daedlo.com/teaching.html) shows its first proposed
+lesson. Broader operating-system and agent-host onboarding need their own
+acceptance, as do additional application integrations. A hosted subscription
+service is not part of the Apache-2.0 local core. The
+[historical subscription discussion](docs/subscription-plan.md) is
 deferred and does not define a current paid offer.
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md) and a focused proposal.
