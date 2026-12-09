@@ -8,7 +8,6 @@ alpha tools installation stays inside the extracted kit even inside an npm works
 alpha.4 Apache terms retain legacy notices and prior permissions
 alpha10 download allowlist permits exactly the three frozen files and retains alpha9
 alpha10 installation explains independent status and safe development restart recovery
-alpha11 homepage retains bounded reusable Swagger support
 alpha12 update guide covers safe tools bootstrap, status diagnostics, recovery measurement and setup
 alpha13 homepage identifies the new release without relabelling the recorded alpha9 flow
 alpha13 tools guide keeps preflight opt-in and separates the three fixture phases
@@ -39,7 +38,6 @@ home and guide lead visitors to the real recorded demo
 homepage and guide give the preview an explicit installation path
 homepage and integration guide retain discoverable installation entrypoints
 homepage current-release information offers release notes alongside the existing install journey
-homepage roadmap separates unreleased development from planned teaching
 homepage social description matches its meta description
 install has one accessible prompt, explicit copy control and live feedback
 install template binds downloads to one version and visible integrity evidence
@@ -98,10 +96,14 @@ the docs lead into the released Universal recording and history workflow
 the first lesson separates historical Roots behavior from proposed teaching and saving
 the first product screenshot shows the released viewer and keeps the Roots evidence dated
 the get-started introductions do not call the agent route verified
+the homepage asks testers to say where they stopped
+the homepage is five blocks on one path
 the homepage leads with the sample save and says what Roots is
+the homepage sample matches the docs and its reports
 the hosted asset rules and sitemap admit the exact Universal guide
 the integration guide corrects the frozen alpha.11 Swagger filenames
 the integration guide pairs a write and a read with their actual evidence
+the integration guide retains bounded reusable Swagger support
 the link preview is a curated 1200 by 630 JPEG small enough for chat apps
 the managed-update prompt preserves existing ownership and reads the packaged recovery guides
 the nested Universal guide and existing docs index have distinct clean routes and manifest entries

@@ -23,9 +23,8 @@ Neue, like the site. The homepage serves the
 keypress illustration locally. The shared Instrument Serif Italic font is also
 served locally, with its license at
 `/instrument-serif-license.txt`. There is no framework, analytics,
-account, data submission or live browser connection. The homepage and recorded
-runs page show the released alpha.11 viewer inspecting a synthetic Swagger UI
-API. On 18 November 2026 the three-step flow sent one GET and verified the HTTP
+account, data submission or live browser connection. The recorded runs page
+shows the released alpha.11 viewer inspecting a synthetic Swagger UI API. On 18 November 2026 the three-step flow sent one GET and verified the HTTP
 200 response. The connections detail shows the same viewer after the controlled
 browser closed. Checking the connection preserved the result and left the
 request count at one. The curated Roots screenshot
@@ -47,9 +46,16 @@ Managed setup has its own prompt on the updates page.
 
 ## Sample first, then one first-run prompt
 
-The homepage hero, the masthead's **Get started** button and `/docs` all lead
+The homepage hero leads to the sample's three commands on the homepage itself,
+with a Copy button (`public/copy.js`), the two reports the sample prints and an
+invitation to testers. The masthead's **Get started** button and `/docs` lead
 with the sample save at `/docs#sample-save`. `/install` is the get-started page:
 its first card sends visitors to the sample, and the agent route follows.
+
+The homepage's evidence receipt, numbered steps, command block and tester
+invitation are shared styles at the end of `public/site.css`, so other pages can
+reuse them. `copy.js` adds a Copy button to any `pre[data-copy]`; without
+JavaScript the commands stay visible.
 
 The first-run prompt on `/install` covers install, one existing flow and one
 negative case through the plain `daedlo` CLI. It has at most 630 words, carries

@@ -10,10 +10,9 @@ const website = resolve(
 );
 
 test("the first product screenshot shows the released viewer and keeps the Roots evidence dated", async () => {
-  for (const [page, section] of [
-    ["index.html", "workbench"],
-    ["demo.html", "current-viewer"],
-  ]) {
+  // The homepage shows the sample's result panel instead; see
+  // public-launch-content.test.mjs.
+  for (const [page, section] of [["demo.html", "current-viewer"]]) {
     const html = await readFile(resolve(website, "public", page), "utf8");
     const panel = html.match(
       new RegExp(`<section\\b[^>]*id="${section}"[^>]*>([\\s\\S]*?)</section>`),

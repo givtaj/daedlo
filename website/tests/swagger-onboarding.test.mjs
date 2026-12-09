@@ -8,10 +8,10 @@ const website = resolve(process.env.DAEDLO_WEBSITE_ROOT ?? source);
 const read = (file) => readFile(resolve(website, file), "utf8");
 const flat = (text) => text.replace(/\s+/g, " ");
 
-test("alpha11 homepage retains bounded reusable Swagger support", async () => {
-  const html = flat(await read("public/index.html"));
+test("the integration guide retains bounded reusable Swagger support", async () => {
+  const html = flat(await read("public/guide.html"));
   const integration = html.match(
-    /<section\b[^>]*aria-labelledby="integration-title"[^>]*>(.*?)<\/section>/i,
+    /<section\b[^>]*aria-labelledby="swagger-title"[^>]*>(.*?)<\/section>/i,
   )?.[1];
   assert.ok(
     integration,
@@ -20,10 +20,6 @@ test("alpha11 homepage retains bounded reusable Swagger support", async () => {
   assert.match(integration, /Swagger UI/);
   assert.match(integration, /OpenAPI 3\.0, 3\.1 and 3\.2/);
   assert.match(integration, /bounded|supported subset/i);
-  assert.match(
-    integration,
-    /For other browser flows, application-specific integration/i,
-  );
 });
 
 test("copied onboarding prompt routes Swagger to the shipped standalone integration", async () => {

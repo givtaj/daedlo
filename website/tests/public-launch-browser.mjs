@@ -10,6 +10,7 @@ import { chromium } from "playwright";
 import { createPreviewServer } from "../scripts/serve.mjs";
 import { parseOptions } from "../scripts/stage-release.mjs";
 import { checkDocsCopy } from "./docs-copy-browser.mjs";
+import { checkHomepageCopy } from "./homepage-copy-browser.mjs";
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const sourceUrl = "https://github.com/givtaj/daedlo";
@@ -180,7 +181,6 @@ export async function checkPublicLaunchBrowser({
 
       const sampleLabel = "Run a sample save";
       for (const [path, section] of [
-        ["/#record", "#record"],
         ["/demo.html#roots-recording", "#roots-recording"],
       ]) {
         await open(path);
@@ -204,7 +204,7 @@ export async function checkPublicLaunchBrowser({
       }
       await screenshot("sample-save", false);
       receipt.checks.push({
-        name: `${label} both Roots recording links reach the runnable sample instructions`,
+        name: `${label} the Roots recording links to the runnable sample instructions`,
         status: "PASS",
       });
 
@@ -215,21 +215,21 @@ export async function checkPublicLaunchBrowser({
       const title = page.getByRole("heading", { level: 1 });
       const hero = page.locator("section").filter({ has: title }).first();
       const inspect = hero.getByRole("link", {
-        name: /inspect the recorded run/i,
+        name: /see a recorded run/i,
       });
       const sample = hero.getByRole("link", { name: /run a sample save/i });
-      const entry = hero.locator('a[href="/install.html#agent"]');
+      const entry = page.locator('#preview a[href="/install.html#agent"]');
       assert.equal(
         await sample.getAttribute("href"),
-        "/docs#sample-save",
+        "#run",
         `${label}: the first hero action must be the runnable sample.`,
       );
       assert.equal(
-        await entry.isVisible(),
-        true,
-        `${label}: the hero needs a visible route for visitors trying Daedlo on their own app.`,
+        await hero.locator(".actions a").count(),
+        2,
+        `${label}: the hero offers one button and one quiet link.`,
       );
-      for (const link of [sample, inspect, entry]) {
+      for (const link of [sample, inspect]) {
         const box = await link.boundingBox();
         assert.ok(
           box &&
@@ -241,10 +241,7 @@ export async function checkPublicLaunchBrowser({
         );
       }
       await sample.focus();
-      for (const [next, name] of [
-        [inspect, "recording"],
-        [entry, "own-app"],
-      ]) {
+      for (const [next, name] of [[inspect, "recording"]]) {
         await page.keyboard.press("Tab");
         assert.equal(
           await next.evaluate((link) => document.activeElement === link),
@@ -254,10 +251,34 @@ export async function checkPublicLaunchBrowser({
       }
       await sample.focus();
       await page.keyboard.press("Enter");
-      await page.waitForURL(origin + "/docs#sample-save");
-      assert.equal(await page.locator("#sample-save:target").isVisible(), true);
+      await page.waitForURL(origin + "/#run");
+      const run = page.locator("#run:target");
+      assert.equal(await run.isVisible(), true);
+      const runText = await run.innerText();
+      for (const step of [
+        /Download the sample/,
+        /npm ci\s+npx playwright install chromium\s+npm run sample:save/,
+        /Open the viewer it prints/,
+        /Exactly one matching note/,
+        /Draft kept, still 1 note/,
+        /Tried it\? Tell us where you stopped\./,
+      ])
+        assert.match(runText, step);
+      const result = run.locator('img[src="/sample-rejected.png"]');
+      await result.scrollIntoViewIfNeeded();
+      await result.evaluate((image) => image.decode());
+      assert.deepEqual(
+        await result.evaluate((image) => [
+          image.naturalWidth,
+          image.naturalHeight,
+        ]),
+        [1340, 392],
+        "The sample's result panel loads at twice its declared size.",
+      );
       await layout("sample walkthrough");
       await screenshot("hero-sample", false);
+      await follow("#run", "/docs#sample-save");
+      assert.equal(await page.locator("#sample-save:target").isVisible(), true);
       await open("/");
       await entry.focus();
       await page.keyboard.press("Enter");
@@ -374,9 +395,8 @@ export async function checkPublicLaunchBrowser({
       for (const fact of [
         /QA/i,
         /coding agents/i,
-        /independent API/i,
-        /one new row/i,
-        /reload/i,
+        /real browser/i,
+        /what the app actually kept/i,
       ]) {
         assert.match(intro, fact);
       }
@@ -399,20 +419,15 @@ export async function checkPublicLaunchBrowser({
       assert.equal(await record.isVisible(), true);
       const summary = await record.innerText();
       for (const fact of [
-        /10\s+(?:completed\s+)?steps/i,
-        /1\s+new (?:saved )?row/i,
-        /0\s+(?:new |additional )?writes/i,
-        /same (?:saved )?row/i,
+        /10 of 10 steps completed/i,
+        /The Journal showed the entry/i,
+        /1\s+new (?:saved )?row, still there after reload/i,
         /independent.*API/i,
+        /Roots, our own app/i,
         /alpha\.9 candidate/i,
         /synthetic/i,
       ])
         assert.match(summary, fact);
-      const original = record.getByRole("link", {
-        name: "Original alpha.9 screenshot",
-      });
-      assert.equal(await original.getAttribute("href"), "/demo-roots-save.png");
-      assert.equal(await original.isVisible(), true);
       assert.equal(
         await record
           .locator('a[href="/demo.html#roots-recording"]')
@@ -420,28 +435,10 @@ export async function checkPublicLaunchBrowser({
         true,
       );
       receipt.checks.push({
-        name: `${label} first-screen action reaches the dated Roots receipt and original recording`,
+        name: `${label} first-screen link reaches the dated Roots receipt and its full evidence`,
         status: "PASS",
       });
-      const workbench = page.locator("#workbench");
-      const currentCapture = workbench.locator(
-        'img[src="/viewer-alpha11-workspace.webp"]',
-      );
-      await currentCapture.scrollIntoViewIfNeeded();
-      await currentCapture.evaluate((image) => image.decode());
-      const size = await currentCapture.evaluate((image) => ({
-        width: image.naturalWidth,
-        height: image.naturalHeight,
-        declaredWidth: Number(image.getAttribute("width")),
-        declaredHeight: Number(image.getAttribute("height")),
-      }));
-      assert.ok(size.width > 0 && size.height > 0);
-      assert.deepEqual(
-        [size.width, size.height],
-        [size.declaredWidth, size.declaredHeight],
-      );
-      const tour = workbench.getByRole("link", { name: /explore the viewer/i });
-      await tour.click();
+      await open("/demo.html#current-viewer");
       const panel = page.locator("#current-viewer");
       assert.equal(new URL(page.url()).hash, "#current-viewer");
       assert.match(await panel.innerText(), /Swagger UI/);
@@ -489,28 +486,8 @@ export async function checkPublicLaunchBrowser({
           version,
           "The release-note tag must exactly match the advertised version.",
         );
-      const roadmap = page.locator("#roadmap");
-      await roadmap.scrollIntoViewIfNeeded();
-      assert.equal(await roadmap.isVisible(), true);
-      const history = roadmap
-        .locator("article, li")
-        .filter({
-          hasText: /(?:persistent|durable|target)[\s\S]*?(?:history|recover)/i,
-        })
-        .first();
-      assert.equal(await history.isVisible(), true);
-      assert.match(await history.innerText(), /in development/i);
-      assert.match(
-        await roadmap.innerText(),
-        /not (?:yet )?(?:included|available|shipped)|unreleased/i,
-      );
-      const roadmapLink = roadmap.locator(
-        `a[href="${sourceUrl}/blob/main/ROADMAP.md"]`,
-      );
-      assert.equal(await roadmapLink.isVisible(), true);
-      await screenshot("roadmap", false);
       receipt.checks.push({
-        name: `${label} current release and unreleased roadmap remain distinct`,
+        name: `${label} the homepage names the current release and links its notes`,
         status: "PASS",
         version,
       });
@@ -670,7 +647,7 @@ export async function checkPublicLaunchBrowser({
       await screenshot("install");
       await context.close();
     }
-    // Short, wide screens keep the hero's small print in the first screen;
+    // Short, wide screens keep the hero's requirements line in the first screen;
     // taller or narrower screens keep today's spacing.
     for (const [width, height, check] of [
       [1280, 667, "small"],
@@ -694,7 +671,7 @@ export async function checkPublicLaunchBrowser({
         const section = document.querySelector(".hero");
         const intro = getComputedStyle(section.querySelector(".intro"));
         return {
-          smallBottom: section.querySelector("p.small").getBoundingClientRect()
+          smallBottom: section.querySelector("p.needs").getBoundingClientRect()
             .bottom,
           lastActionBottom: [...section.querySelectorAll(".actions a")]
             .at(-1)
@@ -707,7 +684,7 @@ export async function checkPublicLaunchBrowser({
       if (check === "small")
         assert.ok(
           hero.smallBottom <= height - 4,
-          `${id}: the small print must end at least 4 px inside the first screen: ${JSON.stringify(hero)}`,
+          `${id}: the requirements line must end at least 4 px inside the first screen: ${JSON.stringify(hero)}`,
         );
       else if (check === "actions")
         assert.ok(
@@ -717,48 +694,17 @@ export async function checkPublicLaunchBrowser({
       else
         assert.deepEqual(
           [hero.paddingTop, hero.introMargins],
-          ["48px", ["24px", "26px"]],
+          ["50px", ["26px", "28px"]],
           `${id}: taller screens keep the hero spacing.`,
         );
       receipt.checks.push({ name: id, status: "PASS", ...hero });
       await context.close();
     }
-    // In "Try it in two steps" each link sits with the paragraph above it.
-    for (const width of [1280, 390]) {
-      const context = await browser.newContext({
-        viewport: { width, height: 900 },
-        colorScheme: "light",
-        reducedMotion: "reduce",
-      });
-      const page = await context.newPage();
-      await page.goto(origin + "/", { waitUntil: "load" });
-      await page.evaluate(() => document.fonts.ready);
-      const gaps = await page.evaluate(() =>
-        [...document.querySelectorAll("#preview a.deep")].map((link) => {
-          const box = link.getBoundingClientRect();
-          return {
-            above:
-              box.top -
-              link.previousElementSibling.getBoundingClientRect().bottom,
-            below:
-              link.nextElementSibling.getBoundingClientRect().top - box.bottom,
-          };
-        }),
-      );
-      assert.equal(gaps.length, 2);
-      for (const gap of gaps) {
-        assert.ok(
-          gap.above <= 12 && gap.below >= 24,
-          `${width}px Try it: a link needs at most 12 px to its paragraph and at least 24 px to the next one: ${JSON.stringify(gaps)}`,
-        );
-      }
-      receipt.checks.push({
-        name: `${width}px homepage Try it links sit with their paragraphs`,
-        status: "PASS",
-        gaps,
-      });
-      await context.close();
-    }
+    await checkHomepageCopy(browser, origin);
+    receipt.checks.push({
+      name: "homepage sample commands copy exactly and remain available with clipboard access or JavaScript disabled",
+      status: "PASS",
+    });
     await checkDocsCopy(browser, origin);
     receipt.checks.push({
       name: "Universal guide commands copy exactly and remain available with clipboard access or JavaScript disabled",
