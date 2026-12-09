@@ -325,7 +325,7 @@ test("the tester guide times each step and records every request for help", asyn
   assert.match(guide, /Each time you get stuck/);
   assert.match(
     guide,
-    /answering its questions\s+does not count, but correcting it or telling it to try again does/,
+    /answering its questions\s+and approving its requests do not count, but correcting it or telling it to\s+try again does/,
   );
   assert.match(
     guide,
@@ -348,7 +348,7 @@ test("the tester guide times each step and records every request for help", asyn
     "If skipped, the flow you would have checked:",
     "step | expected | what happened | what got it moving",
     "Every time help was needed, one line each:",
-    "Release named in the prompt (for example 0.1.4-alpha.12):",
+    "Release named in the prompt (for example 0.1.4-alpha.13):",
     "Minutes from pasting the prompt to the first viewer address:",
     "Result: worked / worked with help / finished but not passed / stopped / skipped",
     "Repeat, a few days later",
@@ -358,16 +358,19 @@ test("the tester guide times each step and records every request for help", asyn
   for (const sentence of [
     "Set aside up to an hour and use disposable test data.",
     "On Windows, wait for their reply before you begin.",
-    "With an agent other than Codex (Claude Code included), do step 1 only.",
+    "With an agent other than Codex (Claude Code included), or with cloud-only Codex, do step 1 only.",
+    "For step 2, prepare before the session: one existing flow, the result you expect, one case the app should refuse and a test environment.",
     "This step is for macOS 14 or later, or Linux, and needs no Codex and no account.",
     "You are done when the viewer shows **Rejected**, the editor shows `Pending draft` and you have opened `saved.json` and `rejected.json`.",
+    "To watch a save run, click **Discard draft** in the viewer, then **Save an example note**.",
     "Press Ctrl+C before you close the terminal.",
     "If the app needs a sign-in, use a throwaway test account and keep its login in a git-ignored file or in environment variables.",
     "Each time Codex starts Daedlo (for the flow, the refused case and the repeat) it should give you the viewer's address and wait until you say you are watching; a run can be over in a few seconds.",
     "Open the new address each time: an earlier viewer tab does not reconnect.",
     "After the flow it should tell you where to check the result yourself and wait again.",
     "In the viewer a refused case shows as Rejected, or stops early with its last step marked Needs attention. Either is the expected result.",
-    "You are done when you watched the flow run, checked the result yourself, saw that the refused case wrote nothing and got Codex's final report.",
+    "You are done when you watched the flow run, checked the result yourself, read Codex's check that the refused case wrote nothing and got Codex's final report.",
+    "If you stop early, ask Codex to stop Daedlo and anything else it started.",
     "Keep the sample folder and what Codex created, which its final report lists: in a few days you will be asked to run both once more.",
   ])
     assert.ok(
@@ -380,15 +383,28 @@ test("the tester guide times each step and records every request for help", asyn
     ),
     "The Apple silicon condition belongs to step 2.",
   );
+  assert.ok(
+    position(guide, "For step 2, prepare before the session") <
+      position(guide, "## Keep two records"),
+    "Preparation for step 2 happens before the timer starts.",
+  );
   const facilitator = position(guide, "## If you are running the session");
   const running = guide.slice(facilitator);
+  assert.ok(
+    running
+      .replace(/\s+/g, " ")
+      .includes(
+        "Before the first session, run the Get started prompt yourself once with Codex on a throwaway app.",
+      ),
+    "The host runs the prompt once with Codex before any tester does.",
+  );
   assert.match(running, /stop at the same time limit/);
   assert.match(running, /Later|later/);
   assert.ok(
     running
       .replace(/\s+/g, " ")
       .includes(
-        "A few days later, ask them to repeat the sample, or their flow with the commands Codex left in the integration's README, and to add the date, minutes and result to the form.",
+        "A few days later, ask them to repeat the sample and, if they did step 2, their flow with the commands Codex left in the integration's README, and to add the date, minutes and result to the form.",
       ),
     "Say where the commands for the later repeat are.",
   );

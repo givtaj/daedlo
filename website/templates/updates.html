@@ -344,7 +344,12 @@ Add managed updates to the Daedlo integration in the application repository open
 7. Rehearse upgrade, rejected-candidate preservation and rollback only when compatible published versions and a verified previous installation exist; otherwise record those drills as NOT RUN with the missing prerequisite. Revert selects the previous verified installation; it does not undo business writes or promise browser login/draft preservation. In the integration's README, leave the launch and update commands and pinned versions, and say whether the managed runner is still running and how to stop it. List what you created, changed or installed, inside and outside this repository. Report Ninja-Update registration and upgrade/rollback rehearsal separately as PASS, FAIL, BLOCKED or NOT RUN. Do not call the managed installation ready from a signed download or a registration alone.</pre
         >
         <p class="install-note">
-          A signed download alone does not establish that your application
+          This prompt is new and has not been run yet, by Codex or by a
+          stand-in agent. If it stalls or goes wrong, write to
+          <a href="mailto:support@daedlo.com?subject=Daedlo%20managed%20updates%20prompt"
+            >support@daedlo.com</a
+          >
+          and say where. A signed download alone does not establish that your application
           behaves correctly. Unsupported contracts or source changes need
           review. The sections below are the trust and operating reference for
           the setup your agent leaves.

@@ -62,7 +62,7 @@ test("the three steps ask for the flow, its result and one refused case", async 
   );
   assert.ok(
     steps.includes(
-      "Codex gives you the viewer’s local address and waits until you say you are watching; a run can be over in seconds. Then check the result yourself where Codex points you, and keep the command to run it again.",
+      "Codex gives you the viewer’s local address and waits until you say you are watching; a run can be over in seconds. Then check the result yourself where Codex points you, and keep the commands to run it again.",
     ),
   );
   const agent = html.match(
@@ -684,6 +684,17 @@ test("managed setup has its own later prompt on the updates page", async () => {
   assert.match(
     html.replace(/\s+/g, " "),
     /Besides the first-run tools you also need Python 3, and the kit your first run left\./,
+  );
+  const note = plain(
+    html.match(
+      /<section\b[^>]*\bid="managed-setup"[^>]*>[\s\S]*?<\/pre\s*>\s*<p class="install-note">([\s\S]*?)<\/p>/,
+    )?.[1] ?? "",
+  );
+  assert.ok(
+    note.startsWith(
+      "This prompt is new and has not been run yet, by Codex or by a stand-in agent. If it stalls or goes wrong, write to support@daedlo.com and say where.",
+    ),
+    "Update this sentence together with docs/verification.md once the managed prompt has been run.",
   );
 });
 
