@@ -12,6 +12,7 @@ import {
 import { createServer } from "node:net";
 import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
+import { text } from "node:stream/consumers";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
@@ -32,6 +33,65 @@ async function within(promise, ms, message) {
     clearTimeout(timer);
   }
 }
+
+test("A missing Rust install stops the sample with install steps before startup", async (t) => {
+  const artifacts = join(root, "artifacts");
+  await mkdir(artifacts, { recursive: true });
+  // An empty directory as the whole PATH: no cargo, as on a machine without Rust.
+  const bin = await mkdtemp(join(artifacts, "sample-save-no-rust-"));
+  const sampleRoot = join(artifacts, "sample-save");
+  const runs = () =>
+    readdir(sampleRoot).catch((err) => {
+      if (err.code === "ENOENT") return [];
+      throw err;
+    });
+  const previous = await runs();
+  const child = spawn(
+    process.execPath,
+    [
+      "packages/runtime/src/cli.mjs",
+      "--project",
+      "examples/sample-save/project.mjs",
+    ],
+    {
+      cwd: root,
+      env: { ...process.env, PATH: bin },
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+  const exited = once(child, "close");
+  t.after(async () => {
+    if (child.exitCode === null && child.signalCode === null)
+      child.kill("SIGTERM");
+    await within(exited, 12000, "Sample CLI failed to close");
+  });
+  const [stdout, stderr] = await within(
+    Promise.all([text(child.stdout), text(child.stderr)]),
+    60000,
+    "Sample without Rust did not exit",
+  );
+  assert.deepEqual(await exited, [1, null], stderr);
+  assert.match(stderr, /Rust is not installed/);
+  assert.match(stderr, /no cargo command was found/i);
+  assert.match(stderr, /https:\/\/sh\.rustup\.rs/);
+  assert.match(stderr, /open a new terminal and run npm run sample:save/);
+  assert.doesNotMatch(
+    stderr,
+    /^\s+at /m,
+    "A missing tool is a setup problem, not a crash: print no stack trace.",
+  );
+  assert.doesNotMatch(stderr, /ENOENT/);
+  assert.doesNotMatch(
+    stdout,
+    /Evidence directory|Building the disposable note model/,
+    "The sample must stop before it starts anything.",
+  );
+  assert.deepEqual(
+    await runs(),
+    previous,
+    "A run that cannot build must not leave an evidence directory behind.",
+  );
+});
 
 test("SIGTERM to the CLI cancels the sample compiler during startup", async (t) => {
   const artifacts = join(root, "artifacts");

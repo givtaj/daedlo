@@ -1,5 +1,24 @@
 # Verification record
 
+## Sample save without Rust installed · December 9, 2026
+
+**Passed in local Node and Chromium checks; no outside tester has rerun it.**
+A first-tester walkthrough found that `npm run sample:save` on a machine
+without Rust printed a raw `spawn cargo ENOENT` stack trace and no install
+hint. The new [sample check](../tests/sample-save-browser.mjs) runs the sample
+CLI with a PATH that has no `cargo`. Against `495d24b` it failed on that same
+stack trace, after Chromium had started and an empty evidence directory had
+been created.
+
+The sample now looks for `cargo` on PATH before it creates anything. Without
+it, the command exits 1 with four lines: Rust is not installed, the rustup
+install command, and to open a new terminal and run the sample again. No stack
+trace, evidence directory or browser is left. On Linux with Node 22.23.5, the
+new check and the existing compiler-cancellation check passed, and `npm run
+check` passed. The full sample save, which compiles the Rust model, was left to
+CI. The Windows lookup (`cargo.exe` and the rustup-init hint) is untested. The
+release-kit starter build is unchanged and still fails without Rust as before.
+
 ## First failed check in completed reports · December 7, 2026
 
 **Passed in synthetic Node and Chromium checks; not customer acceptance.**
