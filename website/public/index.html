@@ -16,6 +16,15 @@
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://daedlo.com/" />
+    <meta property="og:site_name" content="Daedlo" />
+    <meta property="og:image" content="https://daedlo.com/social-card.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Did it save? A blue Enter key on a small press prints a receipt with three lines and an orange seal."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://daedlo.com/" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <link
@@ -27,6 +36,7 @@
     />
     <link rel="stylesheet" href="/site.css" />
     <link rel="stylesheet" href="/homepage.css" />
+    <script defer src="/copy.js"></script>
   </head>
   <body class="homepage">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -51,20 +61,17 @@
           <p class="kicker">Browser QA for teams shipping with coding agents</p>
           <h1 id="hero-title"><span>Did it</span> <i>save?</i></h1>
           <p class="intro">
-            Watch a flow run, then check what the app kept. In Roots, our own
-            app, a keyboard save added a journal entry. An independent API read
-            found one new row, and it was still there after reload.
+            A click is not a save. Daedlo runs your flow in a real browser, then
+            checks what the app actually kept.
           </p>
           <div class="actions">
-            <a class="button" href="/docs#sample-save"
+            <a class="button big" href="#run"
               >Run a sample save <span aria-hidden="true">→</span></a
             >
-            <a href="#record">Inspect the recorded run</a>
-            <a href="/install.html#agent">Connect your own app</a>
+            <a href="#record">See a recorded run</a>
           </div>
-          <p class="small">
-            The sample runs on macOS or Linux. Your own app needs an Apple
-            silicon Mac and a coding agent for now.
+          <p class="needs">
+            <b>3 commands</b> · macOS or Linux · Node 22 or 24 · no account
           </p>
         </div>
         <figure>
@@ -80,218 +87,317 @@
       </section>
       <section
         id="record"
-        class="record wrap"
+        class="sec wrap"
         aria-labelledby="record-title"
         tabindex="-1"
       >
         <div class="band">
-          <p class="meta">Roots / recorded browser run</p>
+          <p class="meta">What Daedlo checks</p>
           <p class="small">
-            <time datetime="2026-11-09">9 Nov 2026</time> · alpha.9 candidate ·
-            synthetic data
+            Roots · recorded <time datetime="2026-11-09">9 Nov 2026</time> ·
+            alpha.9 candidate · synthetic data
           </p>
         </div>
-        <h2 id="record-title">The save, <i class="editorial">on record.</i></h2>
-        <div class="facts">
-          <div class="fact">
-            <strong>10 steps</strong>
-            <p>The browser flow completed.</p>
+        <h2 id="record-title">One save, <i class="editorial">three answers.</i></h2>
+        <p class="lead">
+          A passing click proves a button was pressed. Daedlo keeps three
+          answers apart, and a missing one never counts as a pass.
+        </p>
+        <div class="receipt wide">
+          <p class="seal"><span>Evidence <b>checked</b> 9 Nov</span></p>
+          <p class="receipt-head">Receipt · keyboard save</p>
+          <ol>
+            <li>
+              <p class="q">
+                <span class="tick" aria-hidden="true"
+                  ><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6" /></svg></span
+                >Did the flow run?
+              </p>
+              <p class="a">10 of 10 steps completed</p>
+              <p class="src">source: the controlled browser</p>
+            </li>
+            <li>
+              <p class="q">
+                <span class="tick" aria-hidden="true"
+                  ><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6" /></svg></span
+                >Did the app say it saved?
+              </p>
+              <p class="a">The Journal showed the entry</p>
+              <p class="src">source: the application’s own state</p>
+            </li>
+            <li>
+              <p class="q">
+                <span class="tick" aria-hidden="true"
+                  ><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6" /></svg></span
+                >Is the record really there?
+              </p>
+              <p class="a">1 new row, still there after reload</p>
+              <p class="src">source: an independent API read</p>
+            </li>
+          </ol>
+          <div class="receipt-foot">
+            <p>One keyboard save in Roots, our own app.</p>
+            <a href="/demo.html#roots-recording"
+              >Read the full evidence <span aria-hidden="true">↗</span></a
+            >
           </div>
-          <div class="fact">
-            <strong>1 new row</strong>
-            <p>An independent API check found the save.</p>
-          </div>
-          <div class="fact">
-            <strong>0 new writes</strong>
-            <p>Reload returned the same row.</p>
-          </div>
-        </div>
-        <div class="record-links">
-          <a class="deep" href="/demo.html#roots-recording"
-            >Read the full evidence <span aria-hidden="true">↗</span></a
-          >
-          <a href="/docs#sample-save">Run a sample save</a>
-          <a href="/docs#first-example">Use this example in your first flow</a>
-          <a href="/demo-roots-save.png">Original alpha.9 screenshot</a>
         </div>
       </section>
-      <section
-        id="workbench"
-        class="record wrap"
-        aria-labelledby="workbench-title"
-      >
+      <section id="run" class="sec wrap" aria-labelledby="run-title">
         <div class="band">
-          <p class="meta">Inside Daedlo</p>
-          <p class="small">0.1.4-alpha.11 · Swagger UI</p>
+          <p class="meta">Start here</p>
+          <p class="small">No coding agent · no account · no Docker</p>
         </div>
-        <h2 id="workbench-title">
-          Inside the <i class="editorial">control room.</i>
-        </h2>
-        <p class="workbench-lead">
-          Three steps, one request. Watch Daedlo send
-          <code>GET /hello</code> through Swagger UI and check the HTTP 200
-          response. The sidebar shows what the browser and application are doing
-          along the way.
+        <h2 id="run-title">Run it <i class="editorial">yourself.</i></h2>
+        <p class="lead">
+          The sample starts a disposable note editor on your computer. Its last
+          command saves a note, then tries to save again over an unsaved draft.
+          Open the viewer to see the refusal, then run the save yourself with
+          Discard draft and Save an example note.
         </p>
-        <figure class="capture">
-          <a
-            href="/viewer-alpha11-workspace.webp"
-            aria-label="Open the alpha.11 control room at full size"
-          >
-            <img
-              src="/viewer-alpha11-workspace.webp"
-              width="1995"
-              height="1305"
-              loading="lazy"
-              alt="Daedlo’s Connections sidebar beside a controlled Swagger UI browser, with flow steps and execution results."
-            />
-          </a>
-          <figcaption>
-            <span class="small">18 Nov 2026 · Local test API</span>
-            <a class="deep" href="/demo.html#current-viewer"
-              >Explore the viewer <span aria-hidden="true">↗</span></a
+        <div class="try">
+          <ol class="run-steps">
+            <li>
+              <h3>Download the sample</h3>
+              <p>
+                <a
+                  href="https://github.com/givtaj/daedlo/archive/00ca36b9055ecc78912997d3e382ced938d747dc.zip"
+                  >Sample source (ZIP)</a
+                >. You need Node.js 22 or 24 with npm,
+                <a href="https://rustup.rs">rustup</a> and a C linker (Xcode
+                Command Line Tools on a Mac). The docs list the
+                <a href="/docs#sample-save">full requirements</a>.
+              </p>
+            </li>
+            <li>
+              <h3>Run three commands</h3>
+              <p>
+                In the extracted <code class="nowrap">daedlo-00ca36b…</code>
+                folder, in order.
+              </p>
+              <div class="command">
+                <pre data-copy><code>npm ci
+npx playwright install chromium
+npm run sample:save</code></pre>
+              </div>
+              <p>
+                On an Apple silicon Mac with a fast connection, the first run
+                took about half a minute, mostly downloading Chromium and Rust
+                (about 435 MB). The last command goes quiet while Rust builds.
+                Later runs take about 7 seconds.
+              </p>
+            </li>
+            <li>
+              <h3>Open the viewer it prints</h3>
+              <p>
+                Open the <code>Daedlo monitor:</code> URL. The run ends on
+                <strong>Rejected</strong>. That is the second receipt, and it is
+                the result you want.
+              </p>
+              <figure class="shot">
+                <img
+                  src="/sample-rejected.png"
+                  width="670"
+                  height="196"
+                  loading="lazy"
+                  alt="The viewer’s result panel: Execution Rejected, the reason “Save or discard the existing draft first”, and Application effect: Not attempted."
+                />
+                <figcaption>
+                  The viewer’s result panel, cropped and shown at full size. No
+                  step ran, because the app refused the save first.
+                </figcaption>
+              </figure>
+            </li>
+          </ol>
+          <div class="prints">
+            <p class="small">What the sample prints</p>
+            <div class="receipt tall">
+              <p class="seal"><span><b>Saved</b></span></p>
+              <p class="receipt-head">saved.json</p>
+              <ol>
+                <li>
+                  <p class="q">
+                    <span class="tick" aria-hidden="true"
+                      ><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6" /></svg></span
+                    >Did the flow run?
+                  </p>
+                  <p class="a">Completed</p>
+                </li>
+                <li>
+                  <p class="q">
+                    <span class="tick" aria-hidden="true"
+                      ><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6" /></svg></span
+                    >Did the app say it saved?
+                  </p>
+                  <p class="a">Success</p>
+                </li>
+                <li>
+                  <p class="q">
+                    <span class="tick" aria-hidden="true"
+                      ><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6" /></svg></span
+                    >Is the record really there?
+                  </p>
+                  <p class="a">Exactly one matching note</p>
+                  <p class="src">source: read back from the sample’s API</p>
+                </li>
+              </ol>
+            </div>
+            <div class="receipt tall">
+              <p class="seal outline"><span><b>Refused</b></span></p>
+              <p class="receipt-head">rejected.json</p>
+              <ol>
+                <li>
+                  <p class="q">
+                    <span class="tick hold" aria-hidden="true"
+                      ><svg viewBox="0 0 10 10"><path d="M2.5 5h5" /></svg></span
+                    >Did the flow run?
+                  </p>
+                  <p class="a">Rejected before any step ran</p>
+                  <p class="src">
+                    the app’s reason: “Save or discard the existing draft first”
+                  </p>
+                </li>
+                <li>
+                  <p class="q">
+                    <span class="tick hold" aria-hidden="true"
+                      ><svg viewBox="0 0 10 10"><path d="M2.5 5h5" /></svg></span
+                    >Did the app change?
+                  </p>
+                  <p class="a">No write attempted</p>
+                </li>
+                <li>
+                  <p class="q">
+                    <span class="tick" aria-hidden="true"
+                      ><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6" /></svg></span
+                    >Is the draft safe?
+                  </p>
+                  <p class="a">Draft kept, still 1 note</p>
+                  <p class="src">
+                    source: the sample’s own check, printed in the terminal
+                  </p>
+                </li>
+              </ol>
+            </div>
+          </div>
+        </div>
+        <div class="invite" id="testers">
+          <div>
+            <h3>Tried it? Tell us where you stopped.</h3>
+            <p>
+              Daedlo is looking for its first outside testers. Two lines help:
+              the step you reached and how long it took.
+            </p>
+          </div>
+          <div class="actions">
+            <a
+              class="button ghost"
+              href="mailto:support@daedlo.com?subject=Daedlo%20sample%20save&amp;body=The%20step%20I%20reached%3A%0AHow%20long%20it%20took%3A%0A"
+              >support@daedlo.com</a
             >
-          </figcaption>
-        </figure>
+            <a
+              href="https://github.com/givtaj/daedlo/issues/new?title=Sample%20save%3A%20"
+              >Open an issue on GitHub</a
+            >
+          </div>
+        </div>
       </section>
       <section class="next" id="preview" aria-labelledby="preview-title">
         <div class="wrap">
-          <h2 id="preview-title">
-            Try it <i class="editorial">in two steps.</i>
-          </h2>
+          <h2 id="preview-title">Then your <i class="editorial">own app.</i></h2>
           <div>
             <p>
-              Start with the sample save. Three commands run a disposable note
-              editor on macOS or Linux, with no coding agent and no account.
+              Open your project in your coding agent and paste one agent prompt.
+              The agent builds the application-specific integration for one
+              flow and writes the checks for the outcome you choose.
             </p>
-            <a class="deep" href="/docs#sample-save"
-              >Run a sample save <span aria-hidden="true">↗</span></a
-            >
-            <p>
-              Then connect one flow in your own app. Your coding agent installs
-              Daedlo and checks one outcome your team wants to verify.
-            </p>
-            <a class="deep" href="/install.html#agent"
-              >Connect your own app <span aria-hidden="true">↗</span></a
-            >
+            <div class="actions">
+              <a class="button paper" href="/install.html#agent"
+                >Connect your own app <span aria-hidden="true">→</span></a
+              >
+              <a href="/compose.html">Build locally with Docker Compose</a>
+            </div>
             <p class="small">
               Assisted alpha for macOS arm64 (Apple silicon Macs) with a coding
               agent such as Codex, Claude Code or Gemini CLI. On Linux, the
               sample is the only step for now. The sample is untested on Intel
               Macs and Windows.
             </p>
-            <a class="secondary" href="/compose.html"
-              >Build locally with Docker Compose</a
-            >
+            <p class="small" id="latest-release">
+              Available now · 0.1.4-alpha.13 ·
+              <a
+                href="https://github.com/givtaj/daedlo/releases/tag/v0.1.4-alpha.13"
+                >Release notes</a
+              >
+            </p>
           </div>
         </div>
       </section>
-      <div class="notebook wrap">
-        <section id="latest-release" aria-labelledby="latest-release-title">
-          <p class="meta">Available now · 0.1.4-alpha.13</p>
-          <h2 id="latest-release-title">What’s in this release?</h2>
-          <p>
-            Use native preflight to select a fresh fixture before setup.
-            Your project can supply separate inputs for acceptance, health
-            checks and the live run.
-          </p>
-          <a
-            href="https://github.com/givtaj/daedlo/releases/tag/v0.1.4-alpha.13"
-            >0.1.4-alpha.13 release notes</a
-          >
-          <p class="upgrade">
-            A runtime update keeps your existing tools.
-            <a href="/updates.html#alpha13-tools-title"
-              >Install the alpha.13 tools.</a
-            >
-          </p>
-        </section>
-        <section aria-labelledby="integration-title">
-          <p class="meta">Integration guide</p>
-          <h2 id="integration-title">Bring your application.</h2>
-          <p>
-            The Swagger UI integration runs allowed requests from a bounded
-            subset of OpenAPI 3.0, 3.1 and 3.2 JSON. For other browser flows,
-            application-specific integration connects your Rust state model and
-            JavaScript adapter. Authored checks run locally without a model API
-            key.
-          </p>
-          <a href="/guide.html#first-flow">Choose your first flow</a>
-        </section>
-        <section id="roadmap" aria-labelledby="roadmap-title">
-          <p class="meta">In development</p>
-          <h2 id="roadmap-title">What’s next?</h2>
-          <ul>
-            <li>
-              Persistent target workspaces are in development. This unreleased
-              work keeps run history with each target so you can review an
-              interrupted flow.
-            </li>
-          </ul>
-          <p>
-            <a href="https://github.com/givtaj/daedlo/blob/main/ROADMAP.md"
-              >Follow the public roadmap</a
-            >
-          </p>
-        </section>
-        <section id="teaching" aria-labelledby="teaching-title">
-          <p class="meta">Planned</p>
-          <h2 id="teaching-title">Learn a flow by doing it.</h2>
-          <p>
-            The planned teaching mode starts with a Roots Journal draft. It is
-            not included in the current release.
-          </p>
-          <a href="/teaching.html">Explore the teaching plan</a>
-        </section>
-        <section id="story" aria-labelledby="story-title">
+      <section id="story" class="story wrap" aria-labelledby="story-title">
+        <div>
           <p class="meta">Our story</p>
           <h2 id="story-title">Born inside Roots.</h2>
+        </div>
+        <div>
           <p>
-            We built Daedlo to answer questions we kept asking about Roots
-            Journal. Would a draft survive a trip away? Could we recover from a
-            lost save response without creating a duplicate?
+            We built Daedlo to answer questions we kept asking about Roots, our
+            own app. Would a draft survive a trip away? Could a lost save
+            response be retried without a duplicate?
           </p>
           <a id="workflow" href="/workflow.html"
             >Explore the two workflow illustrations</a
           >
-        </section>
-      </div>
+        </div>
+      </section>
     </main>
     <footer class="site-footer-links wrap">
       <p>Daedlo · Make “it works” something you can show.</p>
       <nav aria-label="Footer navigation">
-        <ul aria-label="Product and guides">
-          <li><a href="/demo.html">Recorded runs</a></li>
-          <li><a href="/workflow.html">Workflow illustrations</a></li>
-          <li><a href="/teaching.html">Teaching plan</a></li>
-          <li><a href="/index.html#story">Our story</a></li>
-          <li><a href="/guide.html">Integration guide</a></li>
-          <li><a href="/compose.html">Docker Compose</a></li>
-          <li><a href="/updates.html">Updates</a></li>
-        </ul>
-        <ul aria-label="Project and support">
-          <li><a href="https://github.com/givtaj/daedlo">GitHub</a></li>
-          <li>
-            <a href="https://github.com/givtaj/daedlo/releases">Releases</a>
-          </li>
-          <li>
-            <a href="https://github.com/givtaj/daedlo/blob/main/CONTRIBUTING.md"
-              >Contribute</a
-            >
-          </li>
-          <li>
-            <a href="https://github.com/givtaj/daedlo/blob/main/SUPPORT.md"
-              >Support</a
-            >
-          </li>
-          <li>
-            <a
-              href="https://github.com/givtaj/daedlo/blob/main/docs/licensing.md"
-              >Apache-2.0 core</a
-            >
-          </li>
-          <li><a href="/privacy.html">Privacy &amp; contact</a></li>
-        </ul>
+        <div>
+          <p class="footer-group" id="footer-product">Product</p>
+          <ul aria-labelledby="footer-product">
+            <li><a href="/install.html">Get started</a></li>
+            <li><a href="/demo.html">Recorded runs</a></li>
+            <li><a href="/docs">Docs</a></li>
+            <li><a href="/updates.html">Updates</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="footer-group" id="footer-project">Project</p>
+          <ul aria-labelledby="footer-project">
+            <li><a href="https://github.com/givtaj/daedlo">GitHub</a></li>
+            <li>
+              <a href="https://github.com/givtaj/daedlo/blob/main/ROADMAP.md"
+                >Roadmap</a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/givtaj/daedlo/releases"
+                >Releases</a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/givtaj/daedlo/blob/main/CONTRIBUTING.md"
+                >Contribute</a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/givtaj/daedlo/blob/main/docs/licensing.md"
+                >Licence</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <p class="footer-group" id="footer-contact">Contact</p>
+          <ul aria-labelledby="footer-contact">
+            <li>
+              <a href="https://github.com/givtaj/daedlo/blob/main/SUPPORT.md"
+                >Support</a
+              >
+            </li>
+            <li><a href="/privacy.html">Privacy &amp; contact</a></li>
+          </ul>
+        </div>
       </nav>
     </footer>
   </body>

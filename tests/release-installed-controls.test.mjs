@@ -22,7 +22,7 @@ const safety = new Map([
   ["installed-resource-ownership", 5],
   ["installed-viewer-finalization", 5],
   ["installed-active-run", 7],
-  ["installed-viewer-grid", 28],
+  ["installed-viewer-grid", 29],
   ["installed-viewer-restart", 1],
 ]);
 

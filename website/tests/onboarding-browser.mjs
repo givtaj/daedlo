@@ -591,32 +591,15 @@ export async function checkOnboardingBrowser({
       ["desktop", desktop],
       ["narrow", narrow],
     ]) {
+      // Existing users reach updates from the footer on every page; the
+      // homepage body is for first-time visitors.
       await open(current.page, "/index.html");
-      const upgrade = current.page.locator(
-        'a[href="/updates.html#alpha13-tools-title"]',
-      );
-      await upgrade.scrollIntoViewIfNeeded();
-      const presentation = await upgrade.evaluate((link) => {
-        const style = getComputedStyle(link);
-        return {
-          underlined:
-            style.textDecorationLine.includes("underline") ||
-            (style.borderBottomStyle !== "none" &&
-              parseFloat(style.borderBottomWidth) > 0),
-          spacing: parseFloat(getComputedStyle(link.parentElement).marginTop),
-        };
-      });
       assert.equal(
-        presentation.underlined,
-        true,
-        `${label}: the tools upgrade link needs a visible affordance`,
+        await current.page.locator('footer a[href="/updates.html"]').count(),
+        1,
+        `${label}: existing users need the updates page in the footer`,
       );
-      assert.ok(
-        presentation.spacing >= 16,
-        `${label}: the upgrade note needs separation from release cards`,
-      );
-      await upgrade.click();
-      assert.equal(new URL(current.page.url()).hash, "#alpha13-tools-title");
+      await open(current.page, "/updates.html#alpha13-tools-title");
       const upgradeGuide = current.page.locator(
         '[aria-labelledby="alpha13-tools-title"]',
       );
@@ -629,7 +612,7 @@ export async function checkOnboardingBrowser({
       await upgradeGuide.screenshot({ path: join(evidence, guideImage) });
       receipt.screenshots.push(guideImage);
       receipt.checks.push({
-        name: `${label} discoverable tools upgrade link reaches preserved-installation instructions`,
+        name: `${label} the footer's updates page reaches preserved-installation instructions`,
         status: "PASS",
       });
     }

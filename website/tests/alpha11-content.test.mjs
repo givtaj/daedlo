@@ -22,12 +22,14 @@ function section(html, title) {
 
 test("alpha13 homepage identifies the new release without relabelling the recorded alpha9 flow", async () => {
   const html = await read("public/index.html");
-  const current = section(html, "latest-release-title");
+  // The homepage names the current release in one line. Its notes and the
+  // tools update live on the release page and the updates page.
+  const current = html.match(
+    /<p\b[^>]*\bid="latest-release"[^>]*>([\s\S]*?)<\/p>/,
+  )?.[1];
+  assert.ok(current, "The homepage must name the current release.");
   assert.match(text(current), /Available now · 0\.1\.4-alpha\.13/);
   assert.match(current, /releases\/tag\/v0\.1\.4-alpha\.13/);
-  assert.match(text(current), /fresh fixture/i);
-  assert.match(text(current), /preflight/i);
-  assert.match(html, /href="\/updates\.html#alpha13-tools-title"/);
   const record = html.match(
     /<section\b[^>]*\bid="record"[^>]*>([\s\S]*?)<\/section>/i,
   )?.[1];
@@ -36,7 +38,7 @@ test("alpha13 homepage identifies the new release without relabelling the record
   assert.match(text(record), /recorded/i);
   assert.match(text(record), /alpha\.9 candidate/i);
   assert.match(record, /<time\b[^>]*datetime="2026-11-09"/);
-  assert.match(record, /demo-roots-save\.png/);
+  assert.match(record, /href="\/demo\.html#roots-recording"/);
 });
 
 test("existing users get an explicit tools bootstrap that preserves the original managed installation", async () => {

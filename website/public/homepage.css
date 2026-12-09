@@ -1,9 +1,11 @@
+/* Homepage layout. The receipt, sample steps, command block and tester
+   invitation are shared components at the end of site.css. */
 .hero {
   display: grid;
-  grid-template-columns: 0.88fr 1.12fr;
-  gap: 4%;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 5%;
   align-items: center;
-  padding: 48px 0 46px;
+  padding: 50px 0 54px;
 }
 h1 {
   margin: 0;
@@ -19,8 +21,6 @@ h1 i {
   font-family: "Instrument Serif", Georgia, serif;
   font-weight: 400;
   font-style: italic;
-}
-h1 i {
   color: var(--blue);
   font-size: 1.23em;
   line-height: 0.85;
@@ -28,18 +28,31 @@ h1 i {
   margin: 0 0 0.12em;
 }
 .intro {
-  max-width: 445px;
-  font-size: clamp(18px, 1.45vw, 22px);
-  line-height: 1.4;
+  max-width: 31ch;
+  font-size: clamp(19px, 1.55vw, 23px);
+  line-height: 1.38;
   letter-spacing: -0.018em;
-  margin: 24px 0 26px;
-}
-.hero figure {
-  margin: 0;
+  margin: 26px 0 28px;
 }
 .hero .actions {
   flex-wrap: wrap;
-  gap: 12px 20px;
+  gap: 14px 24px;
+}
+.button.big {
+  padding: 16px 24px;
+  font-size: 17px;
+}
+.needs {
+  font: 12.5px/1.7 var(--mono);
+  color: var(--muted);
+  margin: 20px 0 0;
+}
+.needs b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.hero figure {
+  margin: 0;
 }
 .hero-art {
   width: 100%;
@@ -47,9 +60,9 @@ h1 i {
   display: block;
   mix-blend-mode: multiply;
 }
-.record {
+.sec {
   border-top: 2px solid var(--ink);
-  padding: 24px 0 48px;
+  padding: 24px 0 64px;
   scroll-margin-top: 18px;
 }
 .band {
@@ -65,110 +78,114 @@ h1 i {
 }
 .small {
   font: 13px/1.55 var(--mono);
-  color: #43504e;
-}
-.band .small {
+  color: var(--muted);
   margin: 0;
 }
 h2 {
-  font-size: clamp(40px, 4.4vw, 68px);
+  font-size: clamp(38px, 4.2vw, 64px);
   line-height: 1.02;
-  letter-spacing: -0.065em;
-  margin: 18px 0 28px;
+  letter-spacing: -0.045em;
+  margin: 18px 0 14px;
 }
-.facts {
-  margin: 0 0 38px;
+h2 .editorial {
+  letter-spacing: -0.02em;
+  font-size: 1.12em;
+}
+.lead {
+  max-width: 56ch;
+  font-size: clamp(17px, 1.4vw, 20px);
+  line-height: 1.45;
+  margin: 0 0 30px;
+}
+.try {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  border-block: 1px solid var(--line);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 6%;
+  align-items: start;
 }
-.fact {
-  padding: 18px 24px;
-  border-left: 1px solid var(--line);
+.prints {
+  display: grid;
+  gap: 40px;
 }
-.fact:first-child {
-  border-left: 0;
-  padding-left: 0;
+.prints > .small {
+  margin: 0 0 -4px;
 }
-.fact strong {
-  font-size: clamp(27px, 3vw, 44px);
-  line-height: 1.1;
-  letter-spacing: -0.05em;
-  font-weight: 650;
-  display: block;
+.invite {
+  margin-top: 44px;
 }
-.fact p {
-  margin: 6px 0 0;
-  font-size: 16px;
-  color: #35413e;
-}
-.capture {
-  margin: 0;
-}
-.record-links {
-  display: flex;
-  gap: 10px 24px;
-  flex-wrap: wrap;
-  align-items: baseline;
-  font-size: 15px;
-}
-.workbench-lead {
-  max-width: 58ch;
-  margin: -0.3em 0 1.3em;
-  font-size: clamp(17px, 1.45vw, 21px);
-}
-.capture img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--line);
-}
-.capture figcaption {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 14px;
-  flex-wrap: wrap;
-  margin-top: 14px;
-}
+
+/* Your own app */
 .next {
-  background: #1a294c;
+  background: var(--navy);
   color: var(--paper);
-  padding: 48px 0;
+  padding: 54px 0;
 }
 .next .wrap {
   display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 8%;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 6%;
   align-items: center;
 }
 .next h2 {
   margin: 0;
 }
 .next p {
-  margin: 10px 0 4px;
-  max-width: 44ch;
-}
-.next .deep + p {
-  margin-top: 28px;
+  margin: 0 0 20px;
+  max-width: 46ch;
+  font-size: 18px;
 }
 .next .small {
-  margin-bottom: 18px;
-  color: #dadfea;
+  color: #cfd6e6;
+  font-size: 12.5px;
+  margin: 16px 0 0;
 }
 .next a {
   color: var(--paper);
 }
+.next .actions {
+  flex-wrap: wrap;
+  gap: 12px 22px;
+}
+.button.paper {
+  background: var(--paper);
+  color: var(--navy);
+}
+.button.paper:hover {
+  background: var(--blue);
+  color: white;
+}
+
+/* Story */
+.story {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 6%;
+  padding: 44px 0 52px;
+  align-items: start;
+}
+.story h2 {
+  font-size: clamp(30px, 3vw, 44px);
+  margin: 8px 0 0;
+}
+.story .meta {
+  color: var(--blue);
+  margin: 0;
+}
+.story p {
+  margin: 0 0 12px;
+  max-width: 50ch;
+}
+
 @media (max-width: 760px) {
   .hero {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 24px;
-    padding: 30px 0 22px;
+    gap: 22px;
+    padding: 28px 0 30px;
   }
   h1 {
-    font-size: clamp(65px, 12.2vw, 91px);
+    font-size: clamp(65px, 17.6vw, 91px);
     line-height: 1;
   }
   h1 span,
@@ -180,60 +197,61 @@ h2 {
     margin-left: 0.09em;
   }
   .intro {
-    max-width: 37ch;
     font-size: 18px;
-    line-height: 1.38;
-    margin: 13px 0 18px;
+    margin: 12px 0 18px;
+    max-width: 34ch;
+  }
+  .button.big {
+    width: 100%;
+    justify-content: space-between;
+    padding: 15px 18px;
+  }
+  .hero .actions a:not(.button) {
+    padding: 8px 0;
+  }
+  .needs {
+    font-size: 11.5px;
+    margin-top: 12px;
   }
   .hero figure {
-    margin: auto;
-    width: 100%;
-    max-width: 440px;
+    max-height: 190px;
+    overflow: hidden;
   }
-  .record {
-    padding-top: 16px;
+  .hero-art {
+    margin-top: -6%;
   }
-  .band {
-    gap: 2px;
+  .sec {
+    padding: 16px 0 40px;
   }
+  .band .meta,
   .band .small {
     font-size: 11px;
   }
-  .band .meta {
-    font-size: 11px;
+  h2 {
+    margin: 12px 0 10px;
   }
-  .facts {
-    grid-template-columns: 1fr;
-    margin: 0 0 22px;
+  .lead {
+    margin-bottom: 44px;
   }
-  .fact,
-  .fact:first-child {
-    display: grid;
-    grid-template-columns: 45% 1fr;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 0;
-    border: 0;
+  .try,
+  .next .wrap,
+  .story {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
   }
-  .fact + .fact {
-    border-top: 1px solid var(--line);
+  .invite {
+    margin-top: 32px;
   }
-  .fact strong {
-    font-size: 27px;
-  }
-  .fact p {
-    margin: 0;
-    font-size: 15px;
-  }
-  .next .wrap {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-  .record h2 {
-    margin: 12px 0 16px;
+  .next .button {
+    width: 100%;
+    justify-content: space-between;
   }
   .next {
-    padding: 32px 0;
+    padding: 36px 0;
+  }
+  .story {
+    padding: 30px 0 36px;
+    gap: 14px;
   }
 }
 @media (min-width: 761px) and (max-width: 1040px) {
@@ -247,89 +265,24 @@ h2 {
   h1 {
     font-size: 90px;
   }
-  .fact {
-    padding-left: 12px;
-    padding-right: 12px;
+  .try {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 44px;
+  }
+  .prints {
+    grid-template-columns: 1fr 1fr;
+    gap: 40px 28px;
+  }
+  .prints > .small {
+    grid-column: 1 / -1;
   }
 }
-.next .secondary {
-  display: block;
-  margin-top: 10px;
-}
+/* Short, wide screens keep the requirements line in the first screen. */
 @media (min-width: 1041px) and (max-height: 760px) {
   .hero {
     padding-top: 16px;
   }
   .intro {
     margin: 14px 0 16px;
-  }
-}
-.notebook {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 7%;
-  padding: 26px 0 20px;
-}
-.notebook section {
-  padding: 24px 0;
-  border-bottom: 1px solid var(--line);
-}
-.notebook h2 {
-  font-size: clamp(26px, 2.4vw, 36px);
-  letter-spacing: -0.045em;
-  line-height: 1.12;
-  margin: 0 0 12px;
-}
-.notebook p {
-  margin: 10px 0;
-  font-size: 16px;
-  max-width: 55ch;
-}
-.notebook .meta {
-  margin: 0 0 9px;
-  font-size: 11px;
-  color: var(--blue);
-}
-.notebook ul {
-  padding: 0;
-  list-style: none;
-  margin: 0;
-}
-@media (min-width: 761px) {
-  .notebook #story {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 7%;
-    align-content: start;
-  }
-  #story .meta {
-    grid-column: 1 / -1;
-  }
-  #story h2 {
-    grid-column: 1;
-    grid-row: 2 / 4;
-  }
-  #story p:not(.meta) {
-    margin: 0 0 10px;
-  }
-  #story a {
-    grid-column: 2;
-    justify-self: start;
-  }
-}
-.notebook .upgrade {
-  margin-top: 18px;
-}
-@media (max-width: 760px) {
-  .notebook {
-    grid-template-columns: 1fr;
-    padding: 8px 0 20px;
-  }
-  .notebook section {
-    padding: 19px 0;
-  }
-  .notebook p {
-    font-size: 15px;
   }
 }
