@@ -9,6 +9,7 @@
     "test": "node --test packages/runtime/tests/*.test.mjs tests/container-health.test.mjs tests/compose-ci*.test.mjs",
     "test:compose": "node tests/compose-acceptance.mjs",
     "test:rust": "cargo test --workspace --locked",
+    "test:universal": "node --test --test-concurrency=3 tests/universal-*.test.mjs",
     "test:e2e": "node tests/acceptance.mjs && node --test tests/container-notebook-browser.mjs",
     "test:motion": "node --test packages/runtime/tests/motion-browser.mjs",
     "test:controls": "node --test packages/runtime/tests/control-boundary-browser.mjs",
