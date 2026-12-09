@@ -18,7 +18,10 @@ test("the first product screenshot shows the released viewer and keeps the Roots
       new RegExp(`<section\\b[^>]*id="${section}"[^>]*>([\\s\\S]*?)</section>`),
     )?.[1];
     assert.ok(panel, `Expose the current viewer on ${page}.`);
-    assert.match(panel, /src="\/viewer-alpha11-workspace\.webp"/);
+    // The page shows the result panel and links the whole capture.
+    const current = "/viewer-alpha11-result.png";
+    assert.ok(panel.includes(`src="${current}"`));
+    assert.match(panel, /href="\/viewer-alpha11-workspace\.webp"/);
     assert.match(panel, /alpha\.11/);
     assert.match(panel, /Swagger/);
     if (page === "demo.html") {
@@ -28,11 +31,8 @@ test("the first product screenshot shows the released viewer and keeps the Roots
       assert.match(panel, /exactly one request/);
     }
     assert.match(html, /href="\/demo-roots-save\.png"/);
-    const oldImage = html.indexOf('src="/demo-roots-save.png"');
-    assert.ok(
-      oldImage < 0 ||
-        html.indexOf('src="/viewer-alpha11-workspace.webp"') < oldImage,
-    );
+    const oldImage = html.search(/src="\/demo-roots-(save|result)\.png"/);
+    assert.ok(oldImage < 0 || html.indexOf(`src="${current}"`) < oldImage);
   }
 });
 
@@ -43,11 +43,17 @@ test("the recording index links each run to its own evidence before its original
   )?.[1];
   assert.ok(directory, "Provide an accessible index of the two recorded runs.");
 
-  for (const [id, evidence, capture] of [
-    ["roots-recording", "/demo-roots-evidence.json", "/demo-roots-save.png"],
+  for (const [id, evidence, image, capture] of [
+    [
+      "roots-recording",
+      "/demo-roots-evidence.json",
+      "/demo-roots-result.png",
+      "/demo-roots-save.png",
+    ],
     [
       "architecture-recording",
       "/demo-evidence.json",
+      "/demo-verified-save-crop.png",
       "/demo-verified-save.png",
     ],
   ]) {
@@ -57,10 +63,10 @@ test("the recording index links each run to its own evidence before its original
     )?.[1];
     assert.ok(article, `Retain the published anchor for ${id}.`);
     const receipt = article.indexOf(`href="${evidence}"`);
-    const image = article.indexOf(`src="${capture}"`);
+    const shown = article.indexOf(`src="${image}"`);
     assert.ok(
-      receipt >= 0 && image > receipt,
-      `Offer the ${id} receipt before its full-width capture.`,
+      receipt >= 0 && shown > receipt,
+      `Offer the ${id} receipt before its cropped capture.`,
     );
     assert.ok(
       article.includes(`href="${capture}"`),
