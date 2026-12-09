@@ -47,8 +47,11 @@ runtime README, public types and Rust trait govern APIs. Record both tools and
 runtime versions; never infer the package root from a copied skill's location or
 assume a remembered release is current.
 
-If the selected tools include `lib/native.mjs`, read `docs/native-setup.md` and
-use its doctor/setup/start/status/stop workflow with the same Ninja registration.
+For a first flow, launch with the plain runtime CLI as
+[onboarding](references/onboarding.md) describes; it needs no registration.
+When the project already has a Ninja registration, or the team asks for managed
+updates, read `docs/native-setup.md` and use its
+doctor/setup/start/status/stop workflow with that registration.
 Open the exact returned `viewerUrl` in Codex Browser; repeat start/status to
 reconnect to the owned runner without replay. The tab is a stream plus command
 controls, not the controlled application's DOM. Arrange a headed controlled

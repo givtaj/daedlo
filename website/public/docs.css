@@ -100,6 +100,13 @@
   padding: 0;
   list-style: none;
 }
+.docs-errors {
+  margin: 0.7em 0;
+  padding-left: 1.2em;
+}
+.docs-errors li + li {
+  margin-top: 0.5em;
+}
 .docs-body code {
   font: 0.89em/1.5 var(--mono);
   overflow-wrap: anywhere;
@@ -143,6 +150,11 @@
   padding: 18px 0;
   border-bottom: 1px solid var(--ink);
   text-decoration: none;
+}
+.docs-layout + .universal-entry {
+  margin-top: clamp(36px, 5vw, 64px);
+  border-top: 1px solid var(--ink);
+  border-bottom: 0;
 }
 .universal-entry strong {
   text-decoration: underline;

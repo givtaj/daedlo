@@ -1,9 +1,11 @@
 # Daedlo public website
 
-Static product introduction, Roots origin story, one-prompt assisted onboarding,
-integration guide, privacy/contact page and recorded real-application demo.
-The supported alpha path is macOS arm64 with Codex and one existing application
-flow. The dated verification in the current release metadata records its exact
+Static product introduction, Roots origin story, runnable sample save, one-prompt
+assisted onboarding, integration guide, privacy/contact page and recorded
+real-application demo. The sample save is the front door: it needs no coding
+agent and runs on macOS or Linux. The assisted alpha path is macOS arm64 with a
+coding agent (Codex, Claude Code, Gemini CLI or a similar one) and one existing
+application flow. The dated verification in the current release metadata records its exact
 source, package checks, customer acceptance status and limitations. Published
 fixture checks do not establish acceptance of a customer's application.
 
@@ -35,12 +37,34 @@ as illustrations. Private traces and customer source must never enter this tree.
 The masthead opens `/docs` on desktop and mobile. The recorded Roots run links
 to its worked example there. Readers can continue to browser, Swagger UI or
 Compose setup and troubleshoot a missing report or uncertain save on the site.
-The native setup links to the versioned prompt on the installation page.
+The browser-app setup links to the first-run prompt on the get-started page.
+Managed setup has its own prompt on the updates page.
 
-## One onboarding entrypoint
+## Sample first, then one first-run prompt
 
-`/install` is the canonical journey: open the customer project in Codex, copy one
-complete prompt, then inspect its first-flow and supported launch evidence.
+The homepage hero, the masthead's **Get started** button and `/docs` all lead
+with the sample save at `/docs#sample-save`. `/install` is the get-started page:
+its first card sends visitors to the sample, and the agent route follows.
+
+The first-run prompt on `/install` covers install, one existing flow and one
+negative case through the plain `daedlo` CLI. It has at most 630 words, carries
+one archive digest and tells the agent to skip native setup, managed
+registration, the update feed and Ninja-Update. Managed registration, feed
+pinning and upgrade/rollback rehearsal have their own later prompt at
+`/updates.html#setup-title`. Upgrade and recovery procedures and the licence
+history live on the updates page. Get started keeps only a collapsed section of
+release checks and alpha history. The website tests check these on a staged
+site; `tests/release-website-content.test.mjs` runs the ones that need no staged
+release in the full pull-request CI job, which runs for every change outside
+`docs/plan.md` and `docs/verification.md`. That test keeps the names of the
+website tests it expects to pass in `tests/fixtures/website-content-tests.txt`.
+After adding, renaming or removing a website test, regenerate the list from a
+green run:
+
+```sh
+DAEDLO_UPDATE_WEBSITE_TEST_LIST=1 node --test tests/release-website-content.test.mjs
+```
+
 Swagger UI requests use the shipped standalone integration and explicit operation
 policy. Native managed Swagger onboarding and updates are unsupported; managed
 application integrations keep their registration and signed-update workflow.
@@ -62,12 +86,14 @@ packaged native, abandonment and migration guides supply the complete procedures
 Separate viewer, browser, application observation and image status remains
 available. The alpha.9 to alpha.10 and alpha.7 to alpha.9 paths remain explicitly
 historical; the latter requires its own dependency migration.
-The prompt is rendered from `templates/install.html` using the verified release
-URL and ZIP/tools/bundle digests. It has no kit-path placeholder. The homepage,
-integration guide and updates reference lead to this same journey. Manual
-installation and historical release evidence remain in collapsed references.
+The first-run prompt is rendered from `templates/install.html` using the verified
+release URL and ZIP digest; the manual section keeps the tools and bundle
+digests. It has no kit-path placeholder. The managed-update prompt is rendered
+from `templates/updates.html` with the feed URL and key ID. Manual installation
+and historical release evidence remain in collapsed references.
 
-`public/onboarding.js` copies exactly the selectable prompt's `textContent.trim()`.
+`public/onboarding.js` copies exactly the selectable prompt's `textContent.trim()`
+for either prompt.
 Clipboard denial selects the full prompt and reports a manual-copy fallback;
 without JavaScript the prompt and guidance remain visible and the button is hidden.
 No project information is collected or sent by this page. Site acceptance does

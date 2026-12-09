@@ -20,6 +20,17 @@ const acceptedRoots = {
   publishedSource: "30d2a985964011c08d80db2e83a3716a2c151345",
 };
 const read = (path) => readFile(resolve(website, path), "utf8");
+// The get-started and updates pages are rendered from templates when a release
+// is staged. On the committed files alone, read the template instead.
+const templates = {
+  "install.html": "templates/install.html",
+  "updates.html": "templates/updates.html",
+};
+const readPage = (name) =>
+  read("public/" + name).catch((error) => {
+    if (error.code !== "ENOENT" || !templates[name]) throw error;
+    return read(templates[name]);
+  });
 const text = (html) =>
   html
     .replace(/<[^>]*>/g, " ")
@@ -75,7 +86,7 @@ test("every current page carries the homepage navigation and local theme", async
     (name) => name.endsWith(".html") && name !== "demo-2026-10-11.html",
   );
   for (const name of pages) {
-    const html = await read("public/" + name);
+    const html = await readPage(name);
     const header =
       html.match(/<header\b[^>]*>([\s\S]*?)<\/header>/i)?.[1] ?? "";
     const footer =
@@ -84,6 +95,11 @@ test("every current page carries the homepage navigation and local theme", async
       links(header).map(({ href }) => href),
       ["/index.html", "/demo.html", "/docs", repository, "/install.html"],
       name + " must expose the same masthead destinations as the homepage",
+    );
+    assert.equal(
+      links(header).at(-1).label,
+      "Get started ↗",
+      name + " must not send every visitor straight to the agent route",
     );
     assert.ok(
       html.includes('href="/site.css"'),
@@ -370,7 +386,7 @@ test("public onboarding starts from the visitor's own application", async () => 
   const firstInstruction = firstStep?.match(/<p>([\s\S]*?)<\/p>/i)?.[1];
   assert.equal(
     text(firstInstruction ?? ""),
-    "Open your application repository in Codex. Choose one existing flow you want to verify.",
+    "Open your application repository in your coding agent on your own Mac, not in a cloud task. Choose one existing flow you want to verify.",
     "The public entry steps must begin with the visitor's own application.",
   );
 });
@@ -422,4 +438,89 @@ test("homepage roadmap separates unreleased development from planned teaching", 
   assert.ok(teaching, "The existing teaching plan must remain discoverable.");
   assert.match(text(teaching), /planned/i);
   assert.match(text(teaching), /not included|not yet implemented/i);
+});
+
+test("the homepage leads with the sample save and says what Roots is", async () => {
+  const home = await read("public/index.html");
+  const hero = [
+    ...home.matchAll(/<section\b([^>]*)>([\s\S]*?)<\/section\s*>/gi),
+  ].find((match) => /\bhero\b/.test(match[1]))?.[2];
+  assert.ok(hero, "The homepage needs its hero section.");
+  assert.match(
+    text(hero),
+    /In Roots, our own app,/,
+    "Name what Roots is where the first proof mentions it.",
+  );
+  const actions = links(
+    hero.match(/<div class="actions">([\s\S]*?)<\/div>/)?.[1] ?? "",
+  );
+  assert.deepEqual(
+    actions.map(({ href }) => href),
+    ["/docs#sample-save", "#record", "/install.html#agent"],
+    "The sample save is the first action; the recording and own-app route follow.",
+  );
+  assert.match(actions[0].label, /^Run a sample save/);
+  const next = section(home, "preview");
+  assert.ok(next, "The homepage needs its try-it section.");
+  assert.ok(
+    next.indexOf('href="/docs#sample-save"') >= 0 &&
+      next.indexOf('href="/docs#sample-save"') <
+        next.indexOf('href="/install.html#agent"'),
+    "Offer the sample before the agent route.",
+  );
+  assert.match(text(next), /no coding agent/i);
+  assert.match(text(next), /three commands/i);
+  assert.match(text(next), /untested on Intel Macs and Windows/);
+  assert.match(
+    text(hero),
+    /The sample runs on macOS or Linux\. Your own app needs an Apple silicon Mac and a coding agent for now\./,
+    "Say near the hero actions which systems each route needs.",
+  );
+  assert.equal(
+    text(next.match(/<p class="small">([\s\S]*?)<\/p>/)?.[1] ?? ""),
+    "Assisted alpha for macOS arm64 (Apple silicon Macs) with a coding agent such as Codex, Claude Code or Gemini CLI. On Linux, the sample is the only step for now. The sample is untested on Intel Macs and Windows.",
+  );
+  const heroSmall = hero.match(/<p class="small">([\s\S]*?)<\/p>/)?.[1];
+  assert.ok(heroSmall, "The hero needs its small print.");
+  for (const copy of [text(heroSmall), text(next)])
+    assert.doesNotMatch(
+      copy,
+      /(?<!un)verified/i,
+      "No tester has run the first-run prompt, so do not call the route verified.",
+    );
+  const anchors = [
+    ...(
+      hero.match(/<div class="actions">([\s\S]*?)<\/div>/)?.[1] ?? ""
+    ).matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi),
+  ].map((match) => ({
+    classes:
+      match[1].match(/\bclass=["']([^"']*)["']/)?.[1]?.split(/\s+/) ?? [],
+    label: text(match[2]),
+  }));
+  const sample = anchors.find(({ label }) =>
+    label.startsWith("Run a sample save"),
+  );
+  const ownApp = anchors.find(({ label }) => label === "Connect your own app");
+  assert.ok(sample && ownApp, "The hero needs both routes.");
+  assert.ok(
+    sample.classes.includes("button"),
+    "The sample save is the hero's one button.",
+  );
+  assert.ok(
+    !ownApp.classes.includes("button"),
+    "The agent route stays a plain link in the hero.",
+  );
+});
+
+test("homepage social description matches its meta description", async () => {
+  const home = await read("public/index.html");
+  const meta = (attribute, value) =>
+    home.match(
+      new RegExp(
+        `<meta\\s+${attribute}="${value}"\\s+content="([^"]*)"\\s*/?>`,
+      ),
+    )?.[1];
+  const description = meta("name", "description");
+  assert.ok(description, "The homepage needs a meta description.");
+  assert.equal(meta("property", "og:description"), description);
 });

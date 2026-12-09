@@ -28,7 +28,7 @@
         <a class="docs-link" href="/docs">Docs</a>
         <a href="https://github.com/givtaj/daedlo">GitHub</a>
         <a class="install-link" href="/install.html"
-          >Start with Codex <span aria-hidden="true">↗</span></a
+          >Get started <span aria-hidden="true">↗</span></a
         >
       </nav>
     </header>
@@ -54,12 +54,16 @@
         <h2 id="first-flow-title">Choose a starting point</h2>
         <ul class="guide-routes">
           <li>
+            <a href="/docs#sample-save">Run a sample save</a>
+            <p>Start here. Three commands run a disposable note editor on macOS or Linux, with no coding agent or account. One save succeeds and a second is refused, and you read both reports.</p>
+          </li>
+          <li>
             <a href="#read-a-result">Inspect a recorded save</a>
             <p>Follow a Roots Journal entry from a keyboard save to the row that survived reload. You can read the evidence without installing Daedlo.</p>
           </li>
           <li>
             <a href="/install.html#agent">Connect your browser flow</a>
-            <p>On macOS arm64, open your project in Codex. Use the setup prompt to run one existing flow in the local viewer and check its outcome.</p>
+            <p>On an Apple silicon Mac, open your project in your coding agent. Use the first-run prompt to run one existing flow in the local viewer and check its outcome.</p>
           </li>
           <li>
             <a href="#swagger">Check a Swagger response</a>
@@ -87,7 +91,7 @@
       </section>
       <section class="guide-block">
         <h2>2. Connect your application</h2>
-        <p>For a managed browser flow, Codex connects two parts in your project.</p>
+        <p>For a browser flow, your coding agent connects two parts in your project.</p>
         <ul>
           <li>
             <strong>A Rust state model</strong> describes observed facts,
@@ -101,7 +105,7 @@
         <p>
           Daedlo supplies the runtime and local viewer. Your integration supplies
           the fixture and the check that establishes success. The
-          <a href="https://github.com/givtaj/daedlo/blob/main/examples/managed-starter/README.md#run-acceptance">managed starter’s acceptance run</a>
+          <a href="https://github.com/givtaj/daedlo/blob/main/examples/starter/README.md#use-the-copied-starter-with-an-exact-installed-release">starter’s acceptance run</a>
           shows how to exercise that contract with disposable data.
         </p>
         <p>
@@ -131,7 +135,7 @@
           Native managed Swagger onboarding and updates are unsupported.
         </p>
         <p>
-          <a href="/install.html#agent">Get the verified kit with Codex.</a>
+          <a href="/install.html#agent">Get the verified kit with your coding agent.</a>
           For an existing kit, <a href="/docs#swagger">set up one allowed request</a>.
           The <a href="https://github.com/givtaj/daedlo/blob/main/integrations/swagger/README.md#start-from-the-verified-installed-kit">full CLI reference on GitHub</a> covers additional launch options.
           The frozen alpha.11 Swagger guide names alpha.10 files. Use the runtime
@@ -187,8 +191,14 @@
           <a href="https://github.com/givtaj/daedlo/blob/main/docs/evidence-reporting.md">How to record persistence evidence.</a>
         </p>
         <p>
-          The managed integration keeps one session for execution, the viewer
-          and run reports. Its native launcher archives each finalized report
+          On a first run through the plain <code>daedlo</code> CLI, the
+          <code>--report</code> file is written when you press Ctrl+C once and
+          holds only the last run’s result. Give each launch a new report file
+          name.
+        </p>
+        <p>
+          After you add managed updates, the managed integration keeps one
+          session for execution, the viewer and run reports. Its native launcher archives each finalized report
           immediately. Reports remain bounded: memory keeps 16 completed runs,
           and each report retains at most 200 events. Check the truncation
           indicator; archiving cannot recover events already omitted from a long
@@ -218,11 +228,12 @@
         </p>
         <p>
           Application-specific integration or a configured Swagger profile is
-          required. Linux, Windows and Claude Code onboarding remain unverified.
-          Fresh OS/toolchain installation and independent self-service
-          onboarding are outside this alpha. Complete the handoff by preserving
-          evidence, closing owned resources, then relaunching and repeating the
-          flow.
+          required. Linux, Intel Macs and Windows remain unverified, and no
+          coding agent has run the first-run prompt with a person watching yet.
+          Fresh OS/toolchain installation is outside this alpha, and onboarding
+          without help from the Daedlo team has not been observed yet. Complete
+          the handoff by preserving evidence, closing owned resources, then
+          relaunching and repeating the flow.
         </p>
         <div class="guide-callout">
           <p>To explore a draft or an uncertain save step by step, try the
@@ -233,10 +244,10 @@
       <div class="guide-download">
         <div>
           <p class="eyebrow">Ready for your first flow?</p>
-          <p>The complete kit includes the agent handoff and setup guide.</p>
+          <p>Start with the sample save, then connect your own app with one prompt.</p>
         </div>
         <a class="button primary" href="/install.html"
-          >Start with Codex <span aria-hidden="true">→</span></a
+          >Get started <span aria-hidden="true">→</span></a
         >
       </div>
       <a class="back-link" href="/index.html">← Back to Daedlo</a>

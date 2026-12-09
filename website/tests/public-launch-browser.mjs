@@ -217,13 +217,19 @@ export async function checkPublicLaunchBrowser({
       const inspect = hero.getByRole("link", {
         name: /inspect the recorded run/i,
       });
-      const entry = hero.locator('a[href="/guide.html#first-flow"]');
+      const sample = hero.getByRole("link", { name: /run a sample save/i });
+      const entry = hero.locator('a[href="/install.html#agent"]');
+      assert.equal(
+        await sample.getAttribute("href"),
+        "/docs#sample-save",
+        `${label}: the first hero action must be the runnable sample.`,
+      );
       assert.equal(
         await entry.isVisible(),
         true,
         `${label}: the hero needs a visible route for visitors trying Daedlo on their own app.`,
       );
-      for (const link of [inspect, entry]) {
+      for (const link of [sample, inspect, entry]) {
         const box = await link.boundingBox();
         assert.ok(
           box &&
@@ -231,18 +237,33 @@ export async function checkPublicLaunchBrowser({
             box.x + box.width <= viewport.width &&
             box.y >= 0 &&
             box.y + box.height <= viewport.height,
-          `${label}: both hero actions must fit in the first screen.`,
+          `${label}: every hero action must fit in the first screen.`,
         );
       }
-      await inspect.focus();
-      await page.keyboard.press("Tab");
-      assert.equal(
-        await entry.evaluate((link) => document.activeElement === link),
-        true,
-        `${label}: the first-flow link must follow the recording action in keyboard order.`,
-      );
+      await sample.focus();
+      for (const [next, name] of [
+        [inspect, "recording"],
+        [entry, "own-app"],
+      ]) {
+        await page.keyboard.press("Tab");
+        assert.equal(
+          await next.evaluate((link) => document.activeElement === link),
+          true,
+          `${label}: the ${name} link must follow the sample in keyboard order.`,
+        );
+      }
+      await sample.focus();
       await page.keyboard.press("Enter");
-      await page.waitForURL(origin + guide + "#first-flow");
+      await page.waitForURL(origin + "/docs#sample-save");
+      assert.equal(await page.locator("#sample-save:target").isVisible(), true);
+      await layout("sample walkthrough");
+      await screenshot("hero-sample", false);
+      await open("/");
+      await entry.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForURL(origin + "/install.html#agent");
+      assert.equal(await page.locator("#agent:target").isVisible(), true);
+      await open(guide + "#first-flow");
       assert.equal(await page.locator("#first-flow:target").isVisible(), true);
       await layout("first-flow guide");
       await screenshot("first-flow", false);
@@ -633,7 +654,7 @@ export async function checkPublicLaunchBrowser({
         )
           .replace(/\s+/g, " ")
           .trim(),
-        "Open your application repository in Codex. Choose one existing flow you want to verify.",
+        "Open your application repository in your coding agent on your own Mac, not in a cloud task. Choose one existing flow you want to verify.",
       );
       assert.equal(await page.locator("#onboarding-prompt").isVisible(), true);
       await layout("installation");
@@ -643,6 +664,95 @@ export async function checkPublicLaunchBrowser({
         version,
       });
       await screenshot("install");
+      await context.close();
+    }
+    // Short, wide screens keep the hero's small print in the first screen;
+    // taller or narrower screens keep today's spacing.
+    for (const [width, height, check] of [
+      [1280, 667, "small"],
+      [1366, 657, "small"],
+      [1440, 700, "small"],
+      [1536, 730, "small"],
+      [1366, 625, "actions"],
+      [1280, 900, "unchanged"],
+      [1440, 900, "unchanged"],
+    ]) {
+      const context = await browser.newContext({
+        viewport: { width, height },
+        colorScheme: "light",
+        reducedMotion: "reduce",
+      });
+      const page = await context.newPage();
+      await page.goto(origin + "/", { waitUntil: "load" });
+      await page.evaluate(() => document.fonts.ready);
+      const hero = await page.evaluate(() => {
+        scrollTo(0, 0);
+        const section = document.querySelector(".hero");
+        const intro = getComputedStyle(section.querySelector(".intro"));
+        return {
+          smallBottom: section.querySelector("p.small").getBoundingClientRect()
+            .bottom,
+          lastActionBottom: [...section.querySelectorAll(".actions a")]
+            .at(-1)
+            .getBoundingClientRect().bottom,
+          paddingTop: getComputedStyle(section).paddingTop,
+          introMargins: [intro.marginTop, intro.marginBottom],
+        };
+      });
+      const id = `${width}x${height} homepage hero`;
+      if (check === "small")
+        assert.ok(
+          hero.smallBottom <= height - 4,
+          `${id}: the small print must end at least 4 px inside the first screen: ${JSON.stringify(hero)}`,
+        );
+      else if (check === "actions")
+        assert.ok(
+          hero.lastActionBottom <= height,
+          `${id}: the last hero action must be inside the first screen: ${JSON.stringify(hero)}`,
+        );
+      else
+        assert.deepEqual(
+          [hero.paddingTop, hero.introMargins],
+          ["48px", ["24px", "26px"]],
+          `${id}: taller screens keep the hero spacing.`,
+        );
+      receipt.checks.push({ name: id, status: "PASS", ...hero });
+      await context.close();
+    }
+    // In "Try it in two steps" each link sits with the paragraph above it.
+    for (const width of [1280, 390]) {
+      const context = await browser.newContext({
+        viewport: { width, height: 900 },
+        colorScheme: "light",
+        reducedMotion: "reduce",
+      });
+      const page = await context.newPage();
+      await page.goto(origin + "/", { waitUntil: "load" });
+      await page.evaluate(() => document.fonts.ready);
+      const gaps = await page.evaluate(() =>
+        [...document.querySelectorAll("#preview a.deep")].map((link) => {
+          const box = link.getBoundingClientRect();
+          return {
+            above:
+              box.top -
+              link.previousElementSibling.getBoundingClientRect().bottom,
+            below:
+              link.nextElementSibling.getBoundingClientRect().top - box.bottom,
+          };
+        }),
+      );
+      assert.equal(gaps.length, 2);
+      for (const gap of gaps) {
+        assert.ok(
+          gap.above <= 12 && gap.below >= 24,
+          `${width}px Try it: a link needs at most 12 px to its paragraph and at least 24 px to the next one: ${JSON.stringify(gaps)}`,
+        );
+      }
+      receipt.checks.push({
+        name: `${width}px homepage Try it links sit with their paragraphs`,
+        status: "PASS",
+        gaps,
+      });
       await context.close();
     }
     await checkDocsCopy(browser, origin);

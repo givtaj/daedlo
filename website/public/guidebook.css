@@ -86,6 +86,9 @@
   font-size: 16px;
   margin-block: 12px;
 }
+.onboarding-card + .guide-demo-link {
+  margin-top: 32px;
+}
 .guide-index h2 {
   font-size: clamp(26px, 2.5vw, 40px);
   letter-spacing: -0.05em;
@@ -178,6 +181,7 @@
   padding-block: 18px;
 }
 .onboarding-steps .section-number,
+.onboarding-card .section-number,
 .requirements .section-number {
   font: 600 11px/1.5 var(--mono);
   letter-spacing: 0.04em;
@@ -189,11 +193,18 @@
   border: 1px solid var(--ink);
   border-top-width: 3px;
 }
-#onboarding-prompt {
+#onboarding-prompt,
+#managed-prompt {
   border-radius: 0;
   border-color: var(--line);
   background: #eeece4;
   color: var(--ink);
+}
+.guide-block + .onboarding-card {
+  margin-top: 28px;
+}
+.reference-hero + .onboarding-card {
+  margin-top: clamp(28px, 3.4vw, 44px);
 }
 .onboarding-card .prompt-heading {
   align-items: end;
