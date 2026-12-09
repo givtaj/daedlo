@@ -18,10 +18,8 @@ test("the first product screenshot shows the released viewer and keeps the Roots
       new RegExp(`<section\\b[^>]*id="${section}"[^>]*>([\\s\\S]*?)</section>`),
     )?.[1];
     assert.ok(panel, `Expose the current viewer on ${page}.`);
-    const current =
-      page === "demo.html"
-        ? "/viewer-alpha11-result.png"
-        : "/viewer-alpha11-workspace.webp";
+    // The page shows the result panel and links the whole capture.
+    const current = "/viewer-alpha11-result.png";
     assert.ok(panel.includes(`src="${current}"`));
     assert.match(panel, /href="\/viewer-alpha11-workspace\.webp"/);
     assert.match(panel, /alpha\.11/);
