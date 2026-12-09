@@ -447,6 +447,21 @@ class RenewalHttpStatusError extends Error {
     this.challenged = response.headers.get("cf-mitigated") === "challenge";
   }
 }
+class RenewalSizeError extends Error {
+  constructor() {
+    super("Renewal response exceeds bounded size");
+  }
+}
+// A served public asset differs from the prepared manifest. The bounded
+// post-activation window may wait only when the edge demonstrably still serves the
+// previous deployment: the exact feed that the pre-activation check saw live.
+class LiveAssetMismatchError extends Error {
+  constructor(path, previousDeployment) {
+    super(`Live public asset differs from prepared manifest: ${path}`);
+    this.path = path;
+    this.previousDeployment = previousDeployment;
+  }
+}
 class LiveAvailabilityError extends Error {
   constructor(code) {
     super(`Live asset availability failed: ${code}`);
@@ -628,8 +643,10 @@ async function fetchBytes(
       fail("Renewal clock disagrees with HTTPS Date");
   }
   const length = response.headers.get("content-length");
-  if (length !== null && (!/^\d+$/.test(length) || Number(length) > maximum))
-    fail("Renewal response exceeds bounded size");
+  if (length !== null && (!/^\d+$/.test(length) || Number(length) > maximum)) {
+    await discardResponse(response);
+    throw new RenewalSizeError();
+  }
   if (!response.body) fail("Missing renewal response body");
   const reader = response.body.getReader(),
     chunks = [];
@@ -647,7 +664,7 @@ async function fetchBytes(
       const { done, value } = chunk;
       if (done) break;
       total += value.length;
-      if (total > maximum) fail("Renewal response exceeds bounded size");
+      if (total > maximum) throw new RenewalSizeError();
       chunks.push(Buffer.from(value));
     }
   } catch (e) {
@@ -1117,6 +1134,24 @@ export async function verifyNinjaRenewal({ output } = {}, deps = {}) {
     manifestFiles: p.manifest.files.length,
   };
 }
+/** Only during the bounded post-activation window, a mismatch is checked against
+ * the previous deployment. The feed changes in every publication, so the exact
+ * pre-activation feed (served directly, or read once as a witness) identifies a
+ * response from the previous Worker version. Anything else stays a failure. */
+async function liveAssetMismatch(url, p, s, servedFeed = null) {
+  let previousDeployment = false;
+  if (s.liveWindow) {
+    if (servedFeed) previousDeployment = servedFeed.equals(p.prior);
+    else
+      try {
+        previousDeployment = (await fetchBytes(FEED, s)).bytes.equals(p.prior);
+      } catch (error) {
+        // A failed witness read is not evidence of the previous deployment.
+        if (error instanceof LiveAvailabilityError) throw error;
+      }
+  }
+  return new LiveAssetMismatchError(diagnosticPath(url), previousDeployment);
+}
 /** Verify the exact newly deployed static tree and signed feed over real HTTPS. */
 async function verifyLivePass(output, s, t) {
   const p = await prepared(output, s, t);
@@ -1128,12 +1163,22 @@ async function verifyLivePass(output, s, t) {
     )
       continue;
     const name = file.path.slice(7);
-    const { bytes, headers } = await fetchBytes(ORIGIN + "/" + name, s, {
-      maximum: file.bytes,
-      htmlRedirect: name.endsWith(".html"),
-    });
+    const url = ORIGIN + "/" + name;
+    const isFeed = url === FEED;
+    let served;
+    try {
+      served = await fetchBytes(url, s, {
+        // The feed is read to its catalog bound so a previous feed is recognizable.
+        maximum: isFeed ? 256 * 1024 : file.bytes,
+        htmlRedirect: name.endsWith(".html"),
+      });
+    } catch (error) {
+      if (!(error instanceof RenewalSizeError)) throw error;
+      throw await liveAssetMismatch(url, p, s);
+    }
+    const { bytes, headers } = served;
     if (bytes.length !== file.bytes || sha256(bytes) !== file.sha256)
-      fail("Live public asset differs from prepared manifest");
+      throw await liveAssetMismatch(url, p, s, isFeed ? bytes : null);
     if (headers.get("x-content-type-options") !== "nosniff")
       fail("Live nosniff security header missing");
     const cache = headers.get("cache-control") ?? "";
@@ -1178,9 +1223,10 @@ async function verifyLivePass(output, s, t) {
     assets: checked,
   };
 }
-/** Optional post-activation readiness window. Only missing public assets can wait;
- * each attempt repeats the complete strict pass and has the same global deadline.
- * This never redeploys, signs another catalog, or retries integrity/security failures.
+/** Optional post-activation readiness window. Only missing public assets and
+ * responses proven to come from the previous deployment can wait; each attempt
+ * repeats the complete strict pass and has the same global deadline. This never
+ * redeploys, signs another catalog, or retries integrity/security failures.
  */
 export async function verifyLiveNinjaRenewal(
   { output, waitForAssets = false } = {},
@@ -1219,7 +1265,8 @@ export async function verifyLiveNinjaRenewal(
     await journal.sync();
   };
   let attempts = 0;
-  const notFound = [];
+  const notFound = [],
+    stale = [];
   try {
     await record({
       event: "started",
@@ -1234,28 +1281,39 @@ export async function verifyLiveNinjaRenewal(
       try {
         result = await verifyLivePass(output, s, t);
       } catch (error) {
-        if (
-          !(error instanceof RenewalHttpStatusError) ||
-          error.status !== 404 ||
-          error.expected !== 200 ||
-          error.challenged
-        )
-          throw error;
-        const observation = {
-          attempt: attempts,
-          path: error.path,
-          status: 404,
-          elapsedMs: elapsed(),
-        };
-        notFound.push(observation);
-        await record({ event: "not_ready", ...observation });
+        const missing =
+          error instanceof RenewalHttpStatusError &&
+          error.status === 404 &&
+          error.expected === 200 &&
+          !error.challenged;
+        const previous =
+          error instanceof LiveAssetMismatchError && error.previousDeployment;
+        if (!missing && !previous) throw error;
+        const observation = missing
+          ? {
+              attempt: attempts,
+              path: error.path,
+              status: 404,
+              elapsedMs: elapsed(),
+            }
+          : { attempt: attempts, path: error.path, elapsedMs: elapsed() };
+        (missing ? notFound : stale).push(observation);
+        await record({
+          event: missing ? "not_ready" : "stale",
+          ...observation,
+        });
         if (attempts >= LIVE_AVAILABILITY_ATTEMPTS)
           throw new LiveAvailabilityError("attempt_limit_exceeded");
         await sleep(Math.min(LIVE_AVAILABILITY_INTERVAL_MS, liveRemaining(s)));
         continue;
       }
       liveRemaining(s);
-      const availability = { attempts, elapsedMs: elapsed(), notFound };
+      const availability = {
+        attempts,
+        elapsedMs: elapsed(),
+        notFound,
+        stale,
+      };
       await record({
         event: "pass",
         ...availability,
@@ -1277,12 +1335,14 @@ export async function verifyLiveNinjaRenewal(
             expected: error.expected,
             challenged: error.challenged,
           }
-        : {
-            code:
-              error instanceof LiveAvailabilityError
-                ? error.code
-                : "verification_failed",
-          };
+        : error instanceof LiveAssetMismatchError
+          ? { code: "asset_mismatch", path: error.path }
+          : {
+              code:
+                error instanceof LiveAvailabilityError
+                  ? error.code
+                  : "verification_failed",
+            };
     await record({ event: "fail", attempts, elapsedMs: elapsed(), failure });
     throw error;
   } finally {
