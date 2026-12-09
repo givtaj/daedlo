@@ -198,8 +198,18 @@ missing-Rust message for the sample (pull request 82). One hunk of
 `website/templates/install.html` conflicted, in a section this change had
 moved to the updates page, and this change's side was kept.
 `docs/verification.md` conflicted because both sides add an entry at the top,
-and all entries are kept. The results below are for the merged branch on
-December 9, after the rewording for any agent, unless a row says otherwise.
+and all entries are kept.
+
+After the rewording for any agent, the branch was merged with main again at
+`eca55b6`, after the Universal recorder review (pull request 83). Only
+`docs/verification.md` conflicted, for the same reason, and both entries are
+kept. That merge moved the workspace lock from serde 1.0.229 to 1.0.230, which
+this Mac's Cargo cache does not hold, and every check here ran offline. So the
+workspace was not rebuilt against the new lock: NOT RUN. The checks that need
+it used the binaries built before the merge.
+
+The results below are for that last merge on December 9 unless a row says
+otherwise.
 
 The site was staged by a local script that follows the publisher's prepare
 step: it copies the publisher's file list, checks every release file of the
@@ -214,11 +224,12 @@ was the signed one daedlo.com served that day, not a newly signed one.
 | Chromium on that site: prompt copy, hero actions by keyboard, layout at 1440, 390 and 320 px | `onboarding-browser`, `public-launch-browser` and `site-style-browser` passed in Chromium 158.0.8127.18 |
 | First-run guidance and pull-request content checks, also in a clean clone of the committed files | 8 of 8 passed |
 | `npm run check` and `npm test` | Passed; 361 of 361 |
-| `tests/release-*.test.mjs` and `tests/alpha4-*.test.mjs`, workspace built first | 895 of 896 passed; 1 skipped, which needs an exact migration bundle |
+| `tests/release-*.test.mjs` and `tests/alpha4-*.test.mjs`, workspace built before the last merge | 894 of 896 passed; 1 skipped, which needs an exact migration bundle; 1 failed. Since pull request 83 the native startup test builds its fixture offline from the repository lock, and the build stopped at `failed to download serde v1.0.230` |
+| The same tests on the commit before the last merge, with the rewording and main at `69cf76f` | 895 of 896 passed; 1 skipped |
 | Public metadata, guardrails, CI policy and Compose CI tests | 141 of 141 passed; the public metadata check passed with the new files included |
 | Sample check, `node tests/sample-save-browser.mjs` | 3 of 3 passed, including the missing-Rust case from main |
-| Local links and anchors in the edited Markdown files | 155 checked in eight files, none broken |
-| Before the rewording for any agent, on December 9 | Website tests 126 of 126; every other row above had the same result |
+| Local links and anchors in the edited Markdown files | 157 checked in eight files, none broken |
+| Before the rewording for any agent, on December 9, with main at `69cf76f` | Website tests 126 of 126 and release tests 895 of 896 with 1 skipped; the other rows had the same result |
 | Before the merge, on December 7, on a site staged with alpha.12 | Website tests 125 of 125, acceptance, manifest and all three Chromium checks passed |
 
 The three Chromium page checks run locally only; hosted CI does not run them.
@@ -243,7 +254,8 @@ the kit, an Intel Mac, Windows, Node 26, a real macOS 13 or older
 Linux, a rehearsal with the alpha.13 kit, and the publisher's own signing,
 `wrangler` dry run, verify and publish steps. At the time of writing
 the content check has run only on macOS with Node 22.20.0; hosted CI results
-are on the pull request.
+are on the pull request. Hosted CI has network access and builds against the
+new lock.
 
 Nothing was deployed from this branch. Merging to `main` publishes these pages
 the next time the publishing workflow reaches its deploy step. The workflow is
