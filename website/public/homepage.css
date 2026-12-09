@@ -146,10 +146,14 @@ h2 {
   margin: 0;
 }
 .next p {
-  margin: 10px 0 18px;
+  margin: 10px 0 4px;
   max-width: 44ch;
 }
+.next .deep + p {
+  margin-top: 28px;
+}
 .next .small {
+  margin-bottom: 18px;
   color: #dadfea;
 }
 .next a {
@@ -251,6 +255,14 @@ h2 {
 .next .secondary {
   display: block;
   margin-top: 10px;
+}
+@media (min-width: 1041px) and (max-height: 760px) {
+  .hero {
+    padding-top: 16px;
+  }
+  .intro {
+    margin: 14px 0 16px;
+  }
 }
 .notebook {
   display: grid;
