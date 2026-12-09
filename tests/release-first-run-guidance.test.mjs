@@ -487,6 +487,7 @@ test("the README, the pages and the tester guide tell the same story", async () 
     "README.md",
     "website/public/docs.html",
     "website/public/index.html",
+    "website/templates/install.html",
   ])
     assert.ok(
       (await read(path)).includes(commands),

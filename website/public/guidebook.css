@@ -237,6 +237,124 @@
   color: var(--blue);
 }
 
+/* Get started opens with the sample's commands. The numbered steps, command
+   block, capture and invitation reuse the shared styles at the end of
+   site.css. */
+.sample-start {
+  margin-top: clamp(28px, 3.4vw, 44px);
+  scroll-margin-top: 24px;
+}
+.sample-start .section-number {
+  font: 600 11px/1.5 var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--blue);
+}
+.sample-start h2 {
+  margin: 6px 0 14px;
+  color: var(--ink);
+  font-size: clamp(26px, 2.5vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.055em;
+}
+.sample-start .prompt-intro {
+  margin: 0 0 24px;
+  max-width: 42ch;
+}
+.sample-start .run-steps h3 {
+  color: var(--ink);
+}
+.sample-start .run-steps a {
+  color: var(--blue);
+}
+.sample-start .shot + p {
+  margin-top: 12px;
+}
+.sample-start .invite {
+  margin-top: 34px;
+}
+.sample-start + .guide-demo-link {
+  margin-top: 48px;
+}
+
+/* Long passages on Get started read at 17 px in ink. */
+.install-main
+  :is(
+    .guide-block p:not(.install-note),
+    .guide-block li,
+    .onboarding-steps p,
+    .prompt-intro,
+    .guide-callout p,
+    .run-steps p,
+    .prompt-summary li,
+    .onboarding-routes dd
+  ) {
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+/* The first-run prompt: what it asks, one copy button, and the full text in a
+   disclosure that opens without JavaScript. */
+#agent .prompt-intro {
+  max-width: 76ch;
+}
+.prompt-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18px 48px;
+  align-items: end;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.prompt-summary .section-number {
+  margin: 0;
+}
+.prompt-summary ol {
+  margin: 10px 0 0;
+  padding-left: 1.6em;
+  max-width: 68ch;
+}
+.prompt-summary li {
+  padding-left: 4px;
+}
+.prompt-summary li + li {
+  margin-top: 6px;
+}
+.prompt-summary li::marker {
+  font: 600 13px var(--mono);
+  color: var(--blue);
+}
+.prompt-copy {
+  display: grid;
+  justify-items: end;
+}
+.prompt-copy [hidden] {
+  display: none;
+}
+.prompt-copy .copy-status {
+  max-width: 34ch;
+  margin: 10px 0 0;
+  text-align: right;
+}
+.prompt-full {
+  margin: 18px 0 16px;
+  border-block: 1px solid var(--line);
+}
+.prompt-full > summary {
+  cursor: pointer;
+  padding: 13px 0;
+  color: var(--blue);
+  font: 650 16px/1.4 var(--sans);
+}
+.prompt-full > summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.prompt-full #onboarding-prompt {
+  margin: 2px 0 16px;
+}
+
 /* The proposed lesson and interactive sketch keep their own information hierarchy. */
 .teaching-intro,
 .workflow-illustration {
@@ -370,6 +488,22 @@
   font-size: 13px;
 }
 @media (min-width: 960px) {
+  .sample-start {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    column-gap: clamp(26px, 5vw, 72px);
+    align-items: start;
+  }
+  .sample-start .invite {
+    grid-column: 1 / -1;
+  }
+  .sample-start .run-steps > li:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .sample-start .run-steps > li:first-child::before {
+    top: 0;
+  }
   .guide-main > .guide-block {
     display: grid;
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
@@ -406,6 +540,20 @@
   .onboarding-steps {
     grid-template-columns: 1fr;
     gap: 12px;
+  }
+  .prompt-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .prompt-copy {
+    justify-items: stretch;
+  }
+  .prompt-copy .button {
+    width: 100%;
+    justify-content: center;
+  }
+  .prompt-copy .copy-status {
+    max-width: none;
+    text-align: left;
   }
   .workbench-label {
     font-size: 9px;
