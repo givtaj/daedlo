@@ -309,6 +309,10 @@ export async function checkPublicLaunchBrowser({
       }
 
       await follow("#first-flow", "/install.html#agent");
+      // The full prompt sits under its summary in a closed disclosure.
+      await page
+        .locator("#agent details > summary", { hasText: "Read the full prompt" })
+        .click();
       assert.equal(await page.locator("#onboarding-prompt").isVisible(), true);
       await open(guide);
       await screenshot("guide-intro", false);
@@ -354,6 +358,10 @@ export async function checkPublicLaunchBrowser({
       await follow("#roots-recording", "/docs#first-example");
       await follow("#first-example", "#setup");
       await follow("#setup", "/install.html#agent");
+      // The full prompt sits under its summary in a closed disclosure.
+      await page
+        .locator("#agent details > summary", { hasText: "Read the full prompt" })
+        .click();
       assert.equal(await page.locator("#onboarding-prompt").isVisible(), true);
       await follow("main", "/docs#first-example");
       await follow("#first-example", "#setup");
@@ -649,6 +657,10 @@ export async function checkPublicLaunchBrowser({
           .trim(),
         "Open your application repository in your coding agent on your own Mac, not in a cloud task. Choose one existing flow you want to verify.",
       );
+      // The full prompt sits under its summary in a closed disclosure.
+      await page
+        .locator("#agent details > summary", { hasText: "Read the full prompt" })
+        .click();
       assert.equal(await page.locator("#onboarding-prompt").isVisible(), true);
       await layout("installation");
       receipt.checks.push({
