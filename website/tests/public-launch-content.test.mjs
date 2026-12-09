@@ -47,6 +47,14 @@ function section(html, id) {
     ...html.matchAll(/<section\b([^>]*)>([\s\S]*?)<\/section\s*>/gi),
   ].find((match) => new RegExp(`\\bid=["']${id}["']`).test(match[1]))?.[2];
 }
+// The contents of the first element with this id, whatever its tag.
+function element(html, id) {
+  return html.match(
+    new RegExp(
+      `<(\\w+)\\b[^>]*\\bid=["']${id}["'][^>]*>([\\s\\S]*?)<\\/\\1\\s*>`,
+    ),
+  )?.[2];
+}
 function linked(html, href) {
   return links(html).find((link) => link.href.replace(/\/$/, "") === href);
 }
@@ -179,11 +187,8 @@ test("a public visitor can find the source and contributor guidance from the hom
 
 test("homepage current-release information offers release notes alongside the existing install journey", async () => {
   const home = await read("public/index.html");
-  const release = section(home, "latest-release");
-  assert.ok(
-    release,
-    "Homepage visitors need a distinct latest-release section.",
-  );
+  const release = element(home, "latest-release");
+  assert.ok(release, "Homepage visitors need a distinct latest-release line.");
   assert.match(
     text(release),
     /\b\d+\.\d+\.\d+(?:-[a-z]+\.\d+)?\b/,
@@ -391,31 +396,23 @@ test("public onboarding starts from the visitor's own application", async () => 
   );
 });
 
-test("homepage roadmap separates unreleased development from planned teaching", async () => {
+test("the homepage is five blocks on one path", async () => {
   const home = await read("public/index.html");
-  const roadmap = section(home, "roadmap");
-  assert.ok(
-    roadmap,
-    "Homepage visitors need a separately identified roadmap section.",
+  const main = home.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? "";
+  const blocks = [...main.matchAll(/<section\b([^>]*)>/g)].map(
+    (match) => match[1].match(/\bid="([^"]+)"/)?.[1] ?? "hero",
   );
-  assert.ok(
-    linked(roadmap, `${repository}/blob/main/ROADMAP.md`),
-    "Roadmap details must lead to the public repository roadmap.",
+  assert.deepEqual(
+    blocks,
+    ["hero", "record", "run", "preview", "story"],
+    "Hero, the Roots receipt, the sample, your own app and the story, in that order.",
   );
-  const cards = [
-    ...roadmap.matchAll(
-      /<(?:article|li)\b[^>]*>([\s\S]*?)<\/(?:article|li)>/gi,
-    ),
-  ].map((match) => text(match[1]));
-  const history = cards.find((value) =>
-    /(?:persistent|durable|target)[\s\S]*(?:history|recover)/i.test(value),
-  );
-  assert.ok(
-    history,
-    "The roadmap must identify persistent target history and recovery.",
-  );
-  assert.match(history, /in development/i);
-  const compose = links(home).find(
+  for (const id of ["workbench", "latest-release-title", "roadmap", "teaching"])
+    assert.ok(
+      !main.includes(`id="${id}"`),
+      `Release notes, the roadmap, teaching and the control room live on their own pages, not the homepage: ${id}`,
+    );
+  const compose = links(main).find(
     ({ href, label }) =>
       href === "/compose.html" &&
       /local/i.test(label) &&
@@ -425,19 +422,6 @@ test("homepage roadmap separates unreleased development from planned teaching", 
     compose,
     "The homepage must link to the available local Compose build instructions.",
   );
-  assert.match(
-    text(roadmap),
-    /not (?:yet )?(?:included|available|shipped)|unreleased/i,
-    "Roadmap work must be explicitly separated from the available release.",
-  );
-  const teaching =
-    section(home, "teaching") ??
-    [...home.matchAll(/<section\b[^>]*>([\s\S]*?)<\/section>/gi)].find(
-      (match) => /teaching-teaser-title/.test(match[1]),
-    )?.[1];
-  assert.ok(teaching, "The existing teaching plan must remain discoverable.");
-  assert.match(text(teaching), /planned/i);
-  assert.match(text(teaching), /not included|not yet implemented/i);
 });
 
 test("the homepage leads with the sample save and says what Roots is", async () => {
@@ -446,69 +430,162 @@ test("the homepage leads with the sample save and says what Roots is", async () 
     ...home.matchAll(/<section\b([^>]*)>([\s\S]*?)<\/section\s*>/gi),
   ].find((match) => /\bhero\b/.test(match[1]))?.[2];
   assert.ok(hero, "The homepage needs its hero section.");
-  assert.match(
-    text(hero),
-    /In Roots, our own app,/,
-    "Name what Roots is where the first proof mentions it.",
-  );
-  const actions = links(
-    hero.match(/<div class="actions">([\s\S]*?)<\/div>/)?.[1] ?? "",
-  );
+  const actions = [
+    ...(
+      hero.match(/<div class="actions">([\s\S]*?)<\/div>/)?.[1] ?? ""
+    ).matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi),
+  ].map((match) => ({
+    href: match[1].match(/\bhref="([^"]*)"/)?.[1],
+    classes:
+      match[1].match(/\bclass=["']([^"']*)["']/)?.[1]?.split(/\s+/) ?? [],
+    label: text(match[2]),
+  }));
   assert.deepEqual(
     actions.map(({ href }) => href),
-    ["/docs#sample-save", "#record", "/install.html#agent"],
-    "The sample save is the first action; the recording and own-app route follow.",
+    ["#run", "#record"],
+    "One button to the sample on this page and one quiet link to the recorded run.",
   );
   assert.match(actions[0].label, /^Run a sample save/);
-  const next = section(home, "preview");
-  assert.ok(next, "The homepage needs its try-it section.");
   assert.ok(
-    next.indexOf('href="/docs#sample-save"') >= 0 &&
-      next.indexOf('href="/docs#sample-save"') <
-        next.indexOf('href="/install.html#agent"'),
+    actions[0].classes.includes("button"),
+    "The sample save is the hero's one button.",
+  );
+  assert.ok(
+    !actions[1].classes.includes("button"),
+    "The recorded run stays a plain link in the hero.",
+  );
+  assert.equal(
+    text(hero.match(/<p class="needs">([\s\S]*?)<\/p>/)?.[1] ?? ""),
+    "3 commands · macOS or Linux · Node 22 or 24 · no account",
+    "Say what the sample needs under the hero button.",
+  );
+  const record = section(home, "record");
+  assert.match(
+    text(record),
+    /in Roots, our own app\./,
+    "Name what Roots is where the first proof mentions it.",
+  );
+  assert.ok(
+    home.indexOf('id="run"') < home.indexOf('href="/install.html#agent"'),
     "Offer the sample before the agent route.",
   );
-  assert.match(text(next), /no coding agent/i);
-  assert.match(text(next), /three commands/i);
-  assert.match(text(next), /untested on Intel Macs and Windows/);
-  assert.match(
-    text(hero),
-    /The sample runs on macOS or Linux\. Your own app needs an Apple silicon Mac and a coding agent for now\./,
-    "Say near the hero actions which systems each route needs.",
+  const next = section(home, "preview");
+  assert.ok(next, "The homepage needs its own-app section.");
+  assert.ok(
+    linked(next, "/install.html#agent"),
+    "The own-app section leads to the agent prompt.",
+  );
+  assert.match(text(next), /your coding agent/);
+  assert.match(text(next), /agent prompt/);
+  assert.doesNotMatch(
+    text(next),
+    /paste one prompt\. Codex/,
+    "The own-app route works with any coding agent.",
   );
   assert.equal(
     text(next.match(/<p class="small">([\s\S]*?)<\/p>/)?.[1] ?? ""),
     "Assisted alpha for macOS arm64 (Apple silicon Macs) with a coding agent such as Codex, Claude Code or Gemini CLI. On Linux, the sample is the only step for now. The sample is untested on Intel Macs and Windows.",
   );
-  const heroSmall = hero.match(/<p class="small">([\s\S]*?)<\/p>/)?.[1];
-  assert.ok(heroSmall, "The hero needs its small print.");
-  for (const copy of [text(heroSmall), text(next)])
+  for (const copy of [text(hero), text(next)])
     assert.doesNotMatch(
       copy,
       /(?<!un)verified/i,
       "No tester has run the first-run prompt, so do not call the route verified.",
     );
-  const anchors = [
-    ...(
-      hero.match(/<div class="actions">([\s\S]*?)<\/div>/)?.[1] ?? ""
-    ).matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi),
+});
+
+test("the homepage sample matches the docs and its reports", async () => {
+  const home = await read("public/index.html");
+  const docs = await read("public/docs.html");
+  const run = section(home, "run");
+  assert.ok(run, "The homepage needs its Run it yourself section.");
+  const zip = docs.match(
+    /href="(https:\/\/github\.com\/givtaj\/daedlo\/archive\/[0-9a-f]{40}\.zip)"/,
+  )?.[1];
+  assert.ok(zip, "The docs name the reviewed sample ZIP.");
+  assert.ok(
+    linked(run, zip),
+    "The homepage offers the same sample ZIP as the docs.",
+  );
+  assert.ok(
+    run.includes(`daedlo-${zip.match(/([0-9a-f]{7})[0-9a-f]{33}\.zip$/)[1]}…`),
+    "Name the folder the ZIP extracts to.",
+  );
+  const commands = [
+    "npm ci",
+    "npx playwright install chromium",
+    "npm run sample:save",
+  ].join("\n");
+  assert.ok(
+    run.includes(`<pre data-copy><code>${commands}</code></pre>`),
+    "Show the three commands in order, in one block the Copy button reads.",
+  );
+  assert.ok(docs.includes(commands), "The docs show the same commands.");
+  assert.match(home, /<script defer src="\/copy\.js"><\/script>/);
+  assert.match(text(run), /a C linker/, "The Rust build needs a C linker.");
+  assert.match(text(run), /goes quiet while Rust builds/);
+
+  const receipts = [
+    ...run.matchAll(/<div class="receipt tall">([\s\S]*?)<\/ol>/g),
   ].map((match) => ({
-    classes:
-      match[1].match(/\bclass=["']([^"']*)["']/)?.[1]?.split(/\s+/) ?? [],
-    label: text(match[2]),
+    head: text(match[1].match(/<p class="receipt-head">([\s\S]*?)<\/p>/)[1]),
+    answers: [...match[1].matchAll(/<p class="a">([\s\S]*?)<\/p>/g)].map(
+      (answer) => text(answer[1]),
+    ),
+    sources: [...match[1].matchAll(/<p class="src">([\s\S]*?)<\/p>/g)].map(
+      (source) => text(source[1]),
+    ),
   }));
-  const sample = anchors.find(({ label }) =>
-    label.startsWith("Run a sample save"),
+  // Checked against the cold run's saved.json and rejected.json on
+  // 9 December 2026. "Draft kept" is the sample's own terminal check.
+  assert.deepEqual(receipts, [
+    {
+      head: "saved.json",
+      answers: ["Completed", "Success", "Exactly one matching note"],
+      sources: ["source: read back from the sample’s API"],
+    },
+    {
+      head: "rejected.json",
+      answers: [
+        "Rejected before any step ran",
+        "No write attempted",
+        "Draft kept, still 1 note",
+      ],
+      sources: [
+        "the app’s reason: “Save or discard the existing draft first”",
+        "source: the sample’s own check, printed in the terminal",
+      ],
+    },
+  ]);
+  assert.doesNotMatch(
+    text(run),
+    /watch (?:one|both|the two|a) (?:save|checks)/i,
+    "Both sample checks finish before the viewer starts, so nobody watches them.",
   );
-  const ownApp = anchors.find(({ label }) => label === "Connect your own app");
-  assert.ok(sample && ownApp, "The hero needs both routes.");
+});
+
+test("the homepage asks testers to say where they stopped", async () => {
+  const home = await read("public/index.html");
+  const run = section(home, "run");
+  const at = run.indexOf('id="testers"');
+  assert.ok(at >= 0, "The tester invitation sits in the sample section.");
   assert.ok(
-    sample.classes.includes("button"),
-    "The sample save is the hero's one button.",
+    at > run.indexOf("</ol>", run.indexOf('class="run-steps"')),
+    "Ask after the steps, not before.",
   );
+  const invite = run.slice(at);
+  assert.match(text(invite), /first outside testers/);
+  assert.match(text(invite), /the step you reached and how long it took/);
+  const mail = links(invite).find(({ href }) => href.startsWith("mailto:"));
+  assert.ok(mail, "Testers need a mail link.");
+  const url = new URL(mail.href.replaceAll("&amp;", "&"));
+  assert.equal(url.pathname, "support@daedlo.com");
+  assert.ok(url.searchParams.get("subject"), "Prefill the subject.");
   assert.ok(
-    !ownApp.classes.includes("button"),
-    "The agent route stays a plain link in the hero.",
+    links(invite).some(({ href }) =>
+      href.startsWith(`${repository}/issues/new`),
+    ),
+    "Testers can also open an issue.",
   );
 });
 
