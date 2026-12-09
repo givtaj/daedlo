@@ -295,18 +295,27 @@ version at the deadline, split traffic, an invalid response or a failed request
 stops the rollout check. Polling only reads deployment status.
 
 After activation is confirmed, the workflow enables `live --wait-for-assets`.
-An expected public asset returning HTTP 404 can wait up to **120 seconds total**,
-with a five-second interval and at most 25 attempts. Each attempt starts the full
+Cloudflare can keep answering from the previous Worker version for a few seconds
+after activation. Two observations can wait up to **120 seconds total**, with a
+five-second interval and at most 25 attempts: an expected public asset returning
+HTTP 404, and a response shown to come from the previous deployment. The evidence
+for the second is the exact signed feed that the pre-activation recheck found
+live. Every publication changes the feed, so a served feed with exactly those
+bytes, or, when another asset differs, one immediate feed read with exactly those
+bytes, shows that this edge has not switched yet. Each attempt starts the full
 strict verification again; success requires every expected asset and private-path
 boundary to pass in one complete attempt before the shared deadline. Approved
-HTML canonical redirects remain supported. A permanent 404 fails the run.
-Other HTTP errors, challenges, network failures, changed bytes, invalid or expired
-signatures, incorrect cache/security headers and exposed private paths fail
-immediately. The wait does not deploy again or issue another catalog generation.
+HTML canonical redirects remain supported. A permanent 404, or a previous
+deployment still served at the deadline, fails the run. Changed bytes that the
+previous feed does not explain, other HTTP errors, challenges, network failures,
+invalid or expired signatures, incorrect cache/security headers and exposed
+private paths fail immediately. A changed asset is named by its reviewed path.
+The wait does not deploy again or issue another catalog generation.
 
 The workflow retains `ninja-live-verification-<attempt>` for 90 days on success or
 failure. Its append-only JSONL observations include reviewed request paths, attempt
-counts, elapsed time and the final outcome; they exclude response bodies, raw
+counts, elapsed time, each `not_ready` (404) or `stale` (previous deployment)
+observation and the final outcome; they exclude response bodies, raw
 errors, request queries and credentials. These observations supplement the signed
 checkpoint and original workflow log. A later passing run never changes an earlier
 failure into success. The 120-second limit is publisher policy, not a provider
