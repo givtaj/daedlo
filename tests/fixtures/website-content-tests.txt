@@ -9,8 +9,9 @@ alpha.4 Apache terms retain legacy notices and prior permissions
 alpha10 download allowlist permits exactly the three frozen files and retains alpha9
 alpha10 installation explains independent status and safe development restart recovery
 alpha11 homepage retains bounded reusable Swagger support
-alpha12 homepage identifies the new release without relabelling the recorded alpha9 flow
 alpha12 update guide covers safe tools bootstrap, status diagnostics, recovery measurement and setup
+alpha13 homepage identifies the new release without relabelling the recorded alpha9 flow
+alpha13 tools guide keeps preflight opt-in and separates the three fixture phases
 alpha7 migration guidance names the changed QA dependency closure
 both prompts match their reviewed text
 canonical agent prompt appears before manual installation and starts from the visitor's application
