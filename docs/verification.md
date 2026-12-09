@@ -31,6 +31,19 @@ sample with exit code 0 and left nothing running.
 Not run: the GitHub ZIP itself, empty caches, Linux, Intel Macs and Windows at
 this commit. Nothing was deployed from this branch.
 
+After the homepage rebuild merged, its Run it yourself section still linked
+`0f75da1` and showed a crop of that viewer reading `Step 0 of 1`. With main
+merged, the website test "the homepage sample matches the docs and its
+reports" failed on "The homepage offers the same sample ZIP as the docs." The
+homepage now links `00ca36b` and names `daedlo-00ca36b…`, and
+`sample-rejected.png` is the same 1340 by 392 crop of the real sample viewer
+after the fix, reading `0 of 2 steps finished`. As before, the crop ends
+before the result label. Unstaged, 130 of 133 website tests passed, with the
+same 3 staged-release failures as before the change. On a site staged from the
+alpha releases already on the Mac, all 133 passed, and `public-launch-browser`
+(43 checks, including the image's 1340 by 392 natural size),
+`onboarding-browser` (23) and `site-style-browser` passed.
+
 ## Homepage rebuilt around the sample save · December 9, 2026
 
 **Passed from source on macOS arm64 with Node 24.22.2, and on a site staged
