@@ -525,8 +525,12 @@ export async function checkPublicLaunchBrowser({
         await page.locator("main").innerText(),
         /build.*images locally/i,
       );
-      await page.locator('a[href="/index.html#story"]').click();
-      assert.equal(await page.locator("#story").isVisible(), true);
+      // The grouped footer has no story link; a visitor returns home through
+      // the masthead and reaches the story on the homepage itself.
+      await page.locator('header a[href="/index.html"]').click();
+      const story = page.locator("#story");
+      await story.scrollIntoViewIfNeeded();
+      assert.equal(await story.isVisible(), true);
       await page.locator('a[href="/workflow.html"]').first().click();
       assert.match(
         await page.locator("[data-illustration-note]").innerText(),
