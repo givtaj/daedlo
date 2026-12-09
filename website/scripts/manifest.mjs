@@ -32,6 +32,8 @@ export const PUBLIC_FILES = new Set([
   "docs.html",
   "docs.css",
   "docs-copy.js",
+  "copy.js",
+  "sample-rejected.png",
   "docs/universal.html",
   "compose.html",
   "privacy.html",

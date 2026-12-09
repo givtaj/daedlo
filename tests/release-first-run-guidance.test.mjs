@@ -483,7 +483,11 @@ test("the README, the pages and the tester guide tell the same story", async () 
     ),
     "The docs must keep Swagger out of managed registration and updates.",
   );
-  for (const path of ["README.md", "website/public/docs.html"])
+  for (const path of [
+    "README.md",
+    "website/public/docs.html",
+    "website/public/index.html",
+  ])
     assert.ok(
       (await read(path)).includes(commands),
       `${path} must show the three sample commands in order.`,

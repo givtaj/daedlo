@@ -31,6 +31,68 @@ sample with exit code 0 and left nothing running.
 Not run: the GitHub ZIP itself, empty caches, Linux, Intel Macs and Windows at
 this commit. Nothing was deployed from this branch.
 
+## Homepage rebuilt around the sample save · December 9, 2026
+
+**Passed from source on macOS arm64 with Node 24.22.2, and on a site staged
+locally with the twelve pinned release kits through alpha.13 and the signed
+catalog daedlo.com served that day. No outside tester has seen the page: NOT
+RUN.**
+
+Before this change, the homepage hero offered three actions and its sample
+button opened the middle of the docs page. The next block showed three counts
+that needed the docs to decode, then a Swagger capture whose text was about
+9 px, then release notes, the roadmap and the teaching plan. The page never
+showed the sample's commands or asked for a tester.
+
+The homepage now has five blocks. The hero has one button to the sample on
+the same page, one link to the recorded run and a requirements line. The
+November 9 Roots run is shown as a receipt of three answers, each with its
+source, and links to its full evidence. "Run it yourself" has the three
+commands with a Copy button, the viewer's result panel, the two reports the
+sample prints and an invitation to testers. The own-app route follows for any
+coding agent, then a two-line "Born inside Roots". The current release stays
+as one line with its release notes. The saved receipt's last line, "Exactly
+one matching note", and the refused receipt's first line, "Rejected before any
+step ran", follow the `saved.json` and `rejected.json` of a cold run on
+December 9. "Draft kept, still 1 note" is not in `rejected.json`: the receipt
+gives its source as the sample's own check, printed in the terminal. The
+first-run time quotes the same cold run, 32.4 s of command time on an Apple
+silicon Mac with a fast connection.
+
+The first run of the Chromium checks found two faults. At 320 px the homepage
+was 328 px wide, because the longest command line set the width of the
+sample's column. The new homepage copy check failed in 2 of 4 runs, because
+Chromium could drop focus from the Copy button as it finished the jump to
+`#run`; the button itself copied correctly 12 times in 12. The grid columns
+now use `minmax(0, …)`, so the command block scrolls inside itself, and the
+check opens the page and scrolls to the block. The results below are after
+those fixes.
+
+| Check | Result |
+| --- | --- |
+| `npm run check` | Passed |
+| Website tests on the committed files | 130 of 133 passed; the other 3 need a staged release |
+| First-run guidance and pull-request content checks | 8 of 8 passed |
+| Website tests on the staged site | 133 of 133 passed |
+| Acceptance on that site | Passed for 13 pages and 12 archives |
+| Chromium on that site: hero actions by keyboard, the receipt, the sample steps, Copy with and without clipboard access or JavaScript, layout at 1440, 390 and 320 px | `onboarding-browser`, `site-style-browser` and three runs of `public-launch-browser` passed in Chromium 158.0.8127.18 |
+
+The branch was then merged with main at `00ca36b`, after the viewer's refused
+runs (pull request 85), the grouped footer and link preview (pull request 86)
+and the sample ZIP move (pull request 87). Only `docs/verification.md` and the
+website test list conflicted, and both sides are kept. The homepage's ZIP link
+and folder name now follow the docs to `0f75da1`. The new footer and this
+homepage no longer link the teaching plan, so its check now reads the
+integration guide, which does. The table's results are for that merge.
+
+Not run: an outside tester, Safari, Firefox, Windows or Android rendering, a
+screen reader, and the publisher's signing, verify and publish steps. Hosted
+CI results are on the pull request. The tester invitation's wording and its
+address wait for the maintainer's confirmation.
+
+Nothing was deployed from this branch. Merging to `main` publishes the
+homepage at the next run of the daily publishing workflow, 04:23 UTC.
+
 ## Refused runs in the viewer · December 9, 2026
 
 **Passed on an M4 Mac mini (macOS 27.2.1, Node 24.22.2, Chromium 158) in

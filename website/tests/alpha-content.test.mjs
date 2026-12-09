@@ -17,8 +17,8 @@ test("homepage release label matches the publisher's pinned kit", async () => {
     .at(-1);
   const home = flat(await read("public/index.html"));
   const release = home.match(
-    /<section\b[^>]*\bid="latest-release"[^>]*>(.*?)<\/section>/i,
-  )?.[1];
+    /<(\w+)\b[^>]*\bid="latest-release"[^>]*>(.*?)<\/\1>/i,
+  )?.[2];
   assert.ok(release, "Visitors must be able to identify the current release.");
   const advertisedVersion = release.match(/Available now\s*·\s*([^\s<]+)/)?.[1];
   assert.equal(
