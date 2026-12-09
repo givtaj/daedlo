@@ -997,6 +997,92 @@ test("edge: missing recipe progress remains unknown instead of inventing step re
   });
 });
 
+test("a recipe refused before its first step reads as a settled refusal, not an unknown result", async () => {
+  await withViewer(
+    "refused-before-first-step",
+    async ({ ui, snapshot, calls }) => {
+      Object.assign(snapshot, {
+        execution: "rejected",
+        runId: "run-refused",
+        progress: { step: 0, total: 4, lastAction: null },
+        lastResult: {
+          ok: false,
+          runId: "run-refused",
+          command: recipe.id,
+          recipe: true,
+          execution: "rejected",
+          error_code: "recipe_disabled",
+          error: "Save or discard the existing draft first",
+          effect: { status: "not_attempted" },
+          finishedAt: "2026-12-09T10:48:32.923Z",
+        },
+      });
+      await ui.waitForFunction(() =>
+        document
+          .querySelector("#result-identity")
+          .textContent.includes("run-refused"),
+      );
+      const pill = ui.locator("#outcome-kind");
+      assert.equal(
+        await pill.innerText(),
+        "Refused",
+        "A refusal with no write attempted is a known result, not Unknown",
+      );
+      assert.match(await pill.getAttribute("class"), /\boutcome-refused\b/);
+      assert.equal(
+        await ui.locator("#last-result").getAttribute("data-outcome"),
+        "refused",
+      );
+      assert.equal(
+        await ui.locator("#outcome-label").innerText(),
+        "Save or discard the existing draft first",
+      );
+      assert.equal(
+        await ui.locator("#effect-label").innerText(),
+        "Execution: Rejected · Application effect: Not attempted",
+      );
+      assert.equal(
+        await ui.locator("#progress-label").innerText(),
+        "0 of 4 steps finished",
+      );
+      assert.equal(
+        await ui.locator("#flow-status").innerText(),
+        "Rejected · 0 of 4 steps finished",
+      );
+      assert.deepEqual(
+        await ui
+          .locator("#flow-steps > li")
+          .evaluateAll((items) => items.map((item) => item.dataset.stepStatus)),
+        ["not-run", "not-run", "not-run", "not-run"],
+      );
+      assert.doesNotMatch(
+        await ui.locator("#flow-panel").innerText(),
+        /Not observed|progress unavailable/,
+      );
+      await ui.screenshot({
+        path: join(evidence, "refused-before-first-step-settled.png"),
+        fullPage: true,
+      });
+
+      // Without evidence that nothing was attempted, the outcome stays unknown.
+      snapshot.lastResult = {
+        ...snapshot.lastResult,
+        effect: { status: "uncertain" },
+      };
+      await ui.waitForFunction(
+        () =>
+          document.querySelector("#last-result").dataset.outcome === "unknown",
+      );
+      assert.equal(await pill.innerText(), "Unknown");
+      assert.deepEqual(
+        calls,
+        [],
+        "Rendering a refusal must not dispatch actions",
+      );
+    },
+  );
+});
+
 test("mobile flow fits the viewport and reload retains current run attribution", async () => {
   await withViewer(
     "mobile-active-reloaded",

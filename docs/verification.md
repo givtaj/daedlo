@@ -1,5 +1,33 @@
 # Verification record
 
+## Refused runs in the viewer · December 9, 2026
+
+**Passed on an M4 Mac mini (macOS 27.2.1, Node 24.22.2, Chromium 158) in
+synthetic and sample checks; no outside tester has rerun it.** In the
+disposable note sample, the expected refusal of a second save showed a grey
+`Unknown` outcome pill, `Step 0 of 1` for a two-step recipe, and both steps as
+`Not observed`. A tester could read that correct refusal as a broken run.
+
+Four new assertions failed first: the
+[session check](../packages/runtime/tests/session.test.mjs) found a progress
+total of 1 instead of 2, and the
+[viewer grid check](../packages/runtime/tests/viewer-grid-browser.mjs), the
+[result attribution check](../packages/runtime/tests/viewer-result-attribution-browser.mjs)
+and the [sample check](../tests/sample-save-browser.mjs) each found `Unknown`
+instead of `Refused`.
+
+A recipe run now reports its declared step count from the start. The viewer
+shows a `Refused` pill when a run is rejected and its effect is
+`not_attempted`; any other result without an outcome stays `Unknown`, and a
+refusal is never shown as success. A finished run reads `0 of 2 steps
+finished` in both the execution bar and the flow panel, and each unstarted
+step reads `Not run`. In the real sample viewer the refused run showed
+`Refused`, `Rejected · 0 of 2 steps finished` and
+`Execution: Rejected · Application effect: Not attempted`, with no page
+errors. `npm test` (362), `npm run test:viewer` (46), the attribution,
+first-failure and finalization browser checks (7), the sample check (3) and
+`npm run check` passed.
+
 ## Sample ZIP link moved to the merged source · December 9, 2026
 
 **Passed from source on macOS arm64 with Node 22.20.0, in an export of the

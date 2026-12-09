@@ -323,6 +323,18 @@ test("npm sample:save leaves the verified result and guarded refusal inspectable
     await page.locator("#effect-label").innerText(),
     /not.attempted/i,
   );
+  // The refusal is the expected result, so it must not read as a broken run.
+  assert.equal(await page.locator("#outcome-kind").innerText(), "Refused");
+  assert.equal(
+    await page.locator("#progress-label").innerText(),
+    "0 of 2 steps finished",
+  );
+  assert.deepEqual(
+    await page
+      .locator("#flow-steps > li")
+      .evaluateAll((items) => items.map((item) => item.dataset.stepStatus)),
+    ["not-run", "not-run"],
+  );
   assert.deepEqual(errors, []);
   const statusUrl = new URL("/status", viewer).href;
   const status = await (await page.request.get(statusUrl)).json();
