@@ -7,6 +7,8 @@ Keep product status in docs/verification.md accurate; update it from actual test
 not intentions. This repository is being built from an approved Roots-derived
 design. Existing user agreement covers the documented acceptance scenarios.
 
+For the standalone Universal recorder, start from the [release checkpoint and project map](docs/standalone-recorder-alpha7.md).
+
 For customer onboarding or authoring feature flows, read
 `skills/daedlo/SKILL.md` and `docs/agent-onboarding.md`. Reuse accepted
 models and recorded product decisions; the agent performs the integration work.
@@ -35,6 +37,11 @@ The instructions are distributed from this repository for Codex and Claude Code.
 - Run affected Node/Rust checks and real-browser checks for affected user flows.
   Inspect the visible UI before claiming its presentation is ready. Do not weaken
   assertions or add blind retries to hide failures.
+- Daedlo has one runtime: `packages/runtime/src`. The standalone Universal
+  recorder (`packages/universal-runtime`) holds only package metadata and is
+  packed from that source; never add a second copy. `packages/universal/vendor/tools`
+  is a frozen alpha.9 tools snapshot that does not receive `scripts/release`
+  fixes; do not edit it in place. Changing it is a separate, reviewed re-vendoring.
 - Keep one integration owner for dependency/lockfile/entrypoint changes. Respect
   other workers' file ownership and preserve concurrent edits.
 - Track owned resources and replacements explicitly. Clean only owned resources;

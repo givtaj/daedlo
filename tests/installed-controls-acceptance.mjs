@@ -77,7 +77,7 @@ const suites = [
   [
     "installed-viewer-finalization",
     "viewer-finalization-browser.mjs",
-    4,
+    5,
     ["../src/index.mjs"],
   ],
   [
@@ -86,7 +86,7 @@ const suites = [
     5,
     ["../src/resources.mjs"],
   ],
-  ["installed-active-run", "active-run.test.mjs", 5, ["../src/session.mjs"]],
+  ["installed-active-run", "active-run.test.mjs", 7, ["../src/session.mjs"]],
   [
     "installed-viewer-grid",
     "viewer-grid-browser.mjs",

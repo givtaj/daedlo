@@ -232,6 +232,7 @@ export async function createViewer({
     screencastStopped = false,
     detached = false;
 
+  let pendingStatusReads = 0;
   const json = (res, code, data) => {
     if (res.destroyed || res.writableEnded) return;
     res.writeHead(code, { "Content-Type": "application/json; charset=utf-8" });
@@ -494,11 +495,18 @@ export async function createViewer({
     }
     const frontend = checkOrigin() ? frontendStatus(driver) : null;
     const browser = !closed && !disconnected && !page.isClosed();
-    const application =
+    const targetMatches =
+      frontend?.matchesTarget !== false && frontend?.matchesModel !== false;
+    const application = browser && targetMatches && driver.connected === true;
+    const stopRunId =
       browser &&
-      frontend?.matchesTarget !== false &&
-      frontend?.matchesModel !== false &&
-      driver.connected === true;
+      targetMatches &&
+      typeof session.stopRun === "function" &&
+      driver.busy === true &&
+      validId(driver.runId)
+        ? driver.runId
+        : null;
+
     return {
       frontend,
       lifecycle: lifecycle(),
@@ -507,6 +515,7 @@ export async function createViewer({
       // This is observation availability, not an API health probe. A rebuild
       // may leave the controlled browser connected while observation fails.
       connections: { browser, application },
+      controls: { stopRunId },
       connected: application,
       frames,
       updatedAt,
@@ -605,7 +614,22 @@ export async function createViewer({
           res.writeHead(200, { "Content-Type": asset.type });
           res.end(asset.body);
         } else if (req.method === "GET" && path === "/status") {
-          json(res, 200, await status());
+          // A recovery probe never starts a third concurrent adapter
+          // observation; the viewer keeps waiting for an older slow read.
+          if (
+            req.headers["x-daedlo-status-probe"] === "1" &&
+            pendingStatusReads >= 2
+          ) {
+            res.writeHead(204);
+            return res.end();
+          }
+          pendingStatusReads++;
+          try {
+            json(res, 200, await status());
+          } finally {
+            // A disconnected client does not cancel its adapter observation.
+            pendingStatusReads--;
+          }
         } else if (req.method === "GET" && path === "/events") {
           if (
             (req.headers.origin && req.headers.origin !== expectedOrigin) ||
@@ -734,6 +758,32 @@ export async function createViewer({
               body.revision,
             );
             sendRunResult(res, result);
+          } else if (body.action === "stop") {
+            if (
+              !validId(body.runId) ||
+              Object.keys(body).some(
+                (key) => !["action", "runId"].includes(key),
+              )
+            )
+              return json(res, 400, {
+                ok: false,
+                error: "Stop requires the current run ID.",
+              });
+            if (typeof session.stopRun !== "function")
+              return json(res, 409, {
+                ok: false,
+                error_code: "stop_unavailable",
+                error: "Run-bound Stop is unavailable.",
+              });
+            const result = await session.stopRun(body.runId);
+            if (result?.ok !== true)
+              return json(res, 409, {
+                ok: false,
+                error_code: "run_not_active",
+                error: "The requested run is no longer active.",
+              });
+            // Acknowledging a cooperative request cannot depend on the next app observation.
+            return json(res, 200, { ok: true, runId: body.runId });
           } else {
             if (
               Object.keys(body).some(
@@ -754,7 +804,7 @@ export async function createViewer({
               if (!checkOrigin()) return browserDisconnected(res);
               if (!result.ok) return json(res, 409, result);
             } else if (
-              ["pause", "resume", "stop"].includes(body.action) &&
+              ["pause", "resume"].includes(body.action) &&
               body.value === undefined
             )
               await session[body.action]();

@@ -108,6 +108,20 @@ There are at most 16 operations. IDs must be unique and match `[A-Za-z0-9][A-Za-
 
 Execution context supplies `boundary()`, `click(locator)`, `fill(locator,value)`, `select(locator,value)`, `press(locator,key)` and `effect(fn)`; the runtime rechecks the expected revision/session at each guarded action boundary immediately before effect. A handler may use multiple primitives; expected facts refresh only after its own completed primitive. Guard checks do not lock the external browser/server. Pause/stop are cooperative; dispatching a save is not undoable.
 
+Optional session `runJournal:{startRun,beforeEffect}` supplies awaited storage
+barriers without moving application logic into storage. Daedlo Universal uses it
+to keep run history. `startRun` receives `{runId,command,recipe,startedAt,identity}`
+before adapter setup; unknown requested commands become null. `beforeEffect`
+receives `{runId,command,effectIndex}`, with one-based indexing across the run,
+before each guarded primitive dispatch (including individual visible-typing
+effects). Neither callback receives raw parameters, observations or session
+tokens, and its metadata is detached from the canonical report. A throwing
+callback becomes the static `storage_unavailable` failure. After either barrier,
+control, state and session checks still govern execution; an intent is not
+dispatch evidence. `RUNTIME_CAPABILITIES.runJournal === 1` and the runtime's
+static `src/capabilities.json` advertise this contract. Sessions without
+`runJournal` behave as before.
+
 Text `fill` uses visible key input at the selected speed, checking freshness and
 session before clearing the field and before each subsequent character. A paused
 or stopped fill leaves its current partial value; it never restarts typing.
@@ -131,6 +145,36 @@ Every `snapshot()` / `observe()` attempts a fresh read. Observation failure retu
 it does not replay an action or rewrite completed results/effect evidence. A later
 successful read restores current observation using the same adapter/session.
 It does not establish that a previously submitted operation was reconciled.
+
+### Viewer Stop during observation loss
+
+The viewer's `GET /status` advertises `controls.stopRunId` when its browser is
+reachable, the named frontend matches and its session can interrupt the current
+busy run by ID. The value is `null` otherwise. A failed application observation
+can still identify a live run. The viewer enables Stop for up to three seconds
+from the start of that status request, checks freshness again on click, and
+disables Stop on status failure or viewer closure. Save and Resume retain their
+existing observation and availability checks in the viewer.
+
+A viewer submits `POST /control` with `{"action":"stop","runId":"<observed ID>"}`.
+The session compares the ID and signals that run synchronously. Success returns
+`{"ok":true,"runId":"<observed ID>"}` immediately. The completed report later
+records the terminal execution and any observed effect. Missing or malformed IDs
+receive HTTP 400. A settled or replaced run receives HTTP 409 with
+`run_not_active`. A custom session without the optional `stopRun(runId)`
+capability receives HTTP 409 with `stop_unavailable`. Repeated requests for
+the same active run signal it once. Session owners can still call `stop()`
+during shutdown.
+
+A slow status read is not abandoned. After three seconds without a newer
+settled status, the viewer marks its retained state stale (`status_timeout`)
+and disables commands. If the slow read later answers, it is applied and
+controls return; a newer success or failure always wins over an older read,
+even one already decoded. While a read is outstanding the viewer sends recovery
+probes with `X-Daedlo-Status-Probe: 1`, keeping the original read and
+doubling the wait for each later probe. The server answers a probe with HTTP
+204, without starting another adapter observation, while two status reads are
+already observing.
 
 Native managed status separately reports
 `observation:{status,error?:{code,message}}`, where status is
@@ -272,6 +316,15 @@ once; throwing effect evidence remains uncertain and throwing `endRun` retains
 the existing cleanup-failure result. Stop during effect evidence retains collected
 evidence with stopped execution. Stop during `endRun` does not rewrite the
 already observed application result; cleanup must finish before publication.
+Throughout cleanup, `snapshot().lastResult` and `report().lastResult` identify
+the preceding completed run, or are null on the first run. The active run ID
+and finalization phase identify the pending work. Once cleanup settles, the
+runtime publishes the new result, its finish time, terminal event and detached
+by-ID report together. A verified execution whose cleanup rejects keeps its
+outcome and effect, emits `run_finished` with `cleanup_incomplete`, and records
+`cleanup_failed`. A presentation's final status follows the same boundary.
+Pause and Resume during cleanup affect session controls. A pause still in
+effect after an ordinary command gates the next command until Resume.
 Completed reports remain immutable. Bounded public `finalization_pending`,
 `finalization_stalled` and `finalization_settled` events identify only the phase.
 
@@ -383,7 +436,6 @@ register its `close` with their resource scope. Once cleanup succeeds, repeated
 calls are harmless. If startup cleanup succeeds immediately, the original startup
 error is preserved. These semantics cover rejected cleanup operations; they do
 not introduce a deadline or abandon a CDP operation that has not settled.
-
 
 ## Sensitive command parameters — alpha.9 candidate
 

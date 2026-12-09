@@ -41,7 +41,17 @@ test("viewer distinguishes pending finalization from a completed run", async () 
       commands: [],
       recipes: [],
       presentations: [],
-      presentation: null,
+      presentation: {
+        id: "save-walkthrough",
+        title: "Save walkthrough",
+        status: "running",
+        phase: "holding",
+        stage: 1,
+        total: 1,
+        stageTitle: "Review save",
+        stageId: "current-run:1",
+        manual: true,
+      },
       display: [],
       runId: "current-run",
       busy: true,
@@ -80,6 +90,11 @@ test("viewer distinguishes pending finalization from a completed run", async () 
       /Waiting for run cleanup/,
     );
     assert.equal(await ui.locator("#last-result").isVisible(), false);
+    assert.equal(
+      await ui.locator("#advance").isDisabled(),
+      true,
+      "Pending cleanup must take precedence over a retained presentation hold",
+    );
     snapshot.finalization.runId = "prior-run";
     snapshot.execution = "running";
     await ui.reload();
@@ -87,6 +102,15 @@ test("viewer distinguishes pending finalization from a completed run", async () 
       () => document.querySelector("#run-id").textContent === "Run current-run",
     );
     assert.equal(await ui.locator("#execution-state").innerText(), "Running");
+    assert.equal(
+      await ui.locator("#presentation-phase").innerText(),
+      "Holding for explanation",
+    );
+    assert.equal(
+      await ui.locator("#advance").isEnabled(),
+      true,
+      "Finalization from another run must leave the current stage available",
+    );
     assert.doesNotMatch(
       await ui.locator("#active-outcome-label").innerText(),
       /Waiting for run cleanup/,
@@ -170,13 +194,17 @@ test("grid flow ignores foreign and invalid finalization metadata", async () => 
   }
 });
 
-for (const phase of ["effect_evidence", "run_cleanup"]) {
+for (const [phase, mode] of [
+  ["effect_evidence", "command"],
+  ["run_cleanup", "command"],
+  ["run_cleanup", "presentation"],
+]) {
   test(
-    `real session shows stalled ${phase}, Stop, and late settlement without replay`,
+    `real ${mode} session shows stalled ${phase}, Stop, and late settlement without replay`,
     { timeout: 30000 },
     async () => {
       await mkdir(outputRoot, { recursive: true });
-      const output = await mkdtemp(join(outputRoot, `${phase}-`));
+      const output = await mkdtemp(join(outputRoot, `${mode}-${phase}-`));
       const entered = deferred(),
         release = deferred();
       const receipt = { status: "RUNNING", cleanup: {}, screenshots: [] };
@@ -207,6 +235,14 @@ for (const phase of ["effect_evidence", "run_cleanup"]) {
           page,
           context,
           enginePath,
+          presentations: [
+            {
+              id: "show-save",
+              title: "Save walkthrough",
+              command: "save",
+              stages: [{ title: "Save the fixture", holdMs: 0 }],
+            },
+          ],
           finalizationWaitMs: 1000,
           adapter: {
             model: { id: "test", version: "1" },
@@ -243,11 +279,11 @@ for (const phase of ["effect_evidence", "run_cleanup"]) {
           () =>
             document.querySelector("#connection").textContent === "Connected",
         );
-        running = driver.execute(
-          "save",
-          {},
-          (await driver.snapshot()).revision,
-        );
+        const revision = (await driver.snapshot()).revision;
+        running =
+          mode === "presentation"
+            ? driver.startPresentation("show-save", revision)
+            : driver.execute("save", {}, revision);
         await entered.promise;
         const runId = driver.report().runId;
         const pending = await driver.snapshot();
@@ -292,6 +328,22 @@ for (const phase of ["effect_evidence", "run_cleanup"]) {
           0,
         );
         assert.equal(await ui.locator("#last-result").isVisible(), false);
+        if (mode === "presentation") {
+          assert.equal(
+            await ui.locator("#presentation-panel").isVisible(),
+            true,
+          );
+          assert.match(
+            await ui.locator("#presentation-phase").innerText(),
+            /finaliz|cleanup/i,
+            "The presentation must show pending finalization after its last action",
+          );
+          assert.match(
+            await ui.locator("#presentation-hold").innerText(),
+            /cleanup/i,
+          );
+          assert.equal(await ui.locator("#advance").isDisabled(), true);
+        }
         await ui.waitForFunction(() =>
           document
             .querySelector("#finalization-detail")
@@ -414,6 +466,13 @@ for (const phase of ["effect_evidence", "run_cleanup"]) {
         assert.equal((await driver.snapshot()).finalization, null);
         assert.equal((await driver.snapshot()).activeRun, null);
         assert.equal(await ui.locator("#last-result").isVisible(), true);
+        if (mode === "presentation") {
+          assert.equal(
+            await ui.locator("#presentation-phase").innerText(),
+            "Completed",
+          );
+          assert.equal(await ui.locator("#advance").isDisabled(), true);
+        }
         assert.match(
           await ui.locator("#flow-status").innerText(),
           new RegExp(

@@ -19,7 +19,7 @@ import {
 const root = "repos/givtaj/daedlo";
 const mainSha = "a".repeat(40);
 
-test("CI covers PR updates, main pushes and manual runs without duplicate topic pushes", () => {
+test("CI covers PR updates, integration branch pushes and manual runs without duplicate topic pushes", () => {
   const workflow = readFileSync(
     new URL("../.github/workflows/ci.yml", import.meta.url),
     "utf8",
@@ -28,8 +28,8 @@ test("CI covers PR updates, main pushes and manual runs without duplicate topic 
   assert.ok(triggers, "The CI workflow must declare its trigger policy");
   assert.match(
     triggers,
-    /^  push:\n    branches:\n      - main\n(?=  \w|\n|$)/m,
-    "Only main pushes should start CI; PR updates already cover topic branches",
+    /^  push:\n    branches:\n      - main\n      - codex\/universal-recorder\n(?=  \w|\n|$)/m,
+    "Only integration branch pushes should start CI; PR updates already cover topic branches",
   );
   assert.match(triggers, /^  pull_request:\n(?=  \w|\n|$)/m);
   assert.match(triggers, /^  workflow_dispatch:\n(?=  \w|\n|$)/m);
