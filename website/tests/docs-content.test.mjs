@@ -6,7 +6,7 @@ import test from "node:test";
 
 const sourceSite = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const site = resolve(process.env.DAEDLO_WEBSITE_ROOT ?? sourceSite, "public");
-const sampleCommit = "0f75da1943918af0f18d6d9cac6cccd099e34765";
+const sampleCommit = "00ca36b9055ecc78912997d3e382ced938d747dc";
 const plain = (html) =>
   html
     .replace(/<[^>]*>/g, "")
@@ -164,6 +164,7 @@ test("the sample save is the first thing a docs reader meets, with requirements 
     "When it is ready it prints a Daedlo monitor: URL. That address is the viewer.",
     "The sample reads back one matching note from its API.",
     "Execution is rejected, the error code is recipe_disabled and the effect is not_attempted.",
+    "Both checks have already finished, so the final result should say Rejected, with a Refused label. That refusal is the expected result.",
     "If the command exits, read the first error in the terminal, find it in this list, correct it and run npm run sample:save again.",
     "For a Rust or linker error, check rustup show active-toolchain in the extracted folder and your native build tools.",
     "Follow this page for the sample. The README inside the ZIP starts with the same three commands; its Contribute from source section names exact Node and npm versions and extra build steps that the sample does not need.",
