@@ -17,8 +17,8 @@ test("homepage release label matches the publisher's pinned kit", async () => {
     .at(-1);
   const home = flat(await read("public/index.html"));
   const release = home.match(
-    /<section\b[^>]*\bid="latest-release"[^>]*>(.*?)<\/section>/i,
-  )?.[1];
+    /<(\w+)\b[^>]*\bid="latest-release"[^>]*>(.*?)<\/\1>/i,
+  )?.[2];
   assert.ok(release, "Visitors must be able to identify the current release.");
   const advertisedVersion = release.match(/Available now\s*·\s*([^\s<]+)/)?.[1];
   assert.equal(
@@ -58,7 +58,7 @@ test("alpha home and install state the supported assisted release scope", async 
     assert.ok(setup, "The homepage must identify the supported setup.");
     assert.match(
       setup,
-      /assisted[^<]*macOS arm64[^<]*Codex/i,
+      /assisted[^<]*macOS arm64[^<]*coding agent such as Codex, Claude Code or Gemini CLI/i,
       `${file}: visitors need the supported assisted alpha path`,
     );
     assert.doesNotMatch(
@@ -77,7 +77,7 @@ test("alpha install explains concrete changes and remaining onboarding limits", 
     /Pause and Stop[^<]*final evidence/i,
     /negative case/i,
     /relaunch/i,
-    /Claude Code[^<]*unverified/i,
+    /no coding agent has run the first-run prompt with a person watching yet/i,
     /cannot undo a request already sent/i,
   ])
     assert.match(html, text);

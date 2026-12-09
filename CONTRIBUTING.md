@@ -130,11 +130,15 @@ npm run test:controls
 npm run test:cli
 npm run test:viewer
 npm run test:ninja:ui
+npm run test:universal
 ```
 
 Run affected groups during development and all groups for a runtime, protocol or
 viewer change before review. Inspect the visible viewer for presentation changes;
 a headless assertion alone does not establish that its layout is usable.
+The standalone Universal recorder is packed from `packages/runtime/src`, and
+`npm run test:universal` holds the only checks for its run-journal barriers and
+slow-status recovery. `npm test` does not run them.
 
 **Release and archive checks** are separate from customer acceptance. Install
 **Python 3** as `python3` on `PATH` and have `tar` available before running this

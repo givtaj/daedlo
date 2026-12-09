@@ -7,42 +7,80 @@ You can watch a browser flow run, see what the application reported, and check
 what it kept. Authored flows run without an AI agent or model API key.
 For setup, evidence and troubleshooting, see the [Technical docs](https://daedlo.com/docs).
 
-**See a recorded run.** In Roots Journal, one keyboard save added one row. An
-independent API read found it, and reloading the browser returned the same row
-with zero new writes. [Inspect the recorded save](https://daedlo.com/demo.html#roots-recording).
-
 <a id="the-first-alpha-journey"></a>
 
-**Run a sample save.** From this source tree, run `npm run sample:save` after
-[setting up the source tools](CONTRIBUTING.md#set-up-a-source-checkout).
-The disposable note editor saves one note, protects a pending draft, and prints
-a local viewer URL and both report paths. [Sample walkthrough](https://daedlo.com/docs#sample-save).
+## Start here: run a sample save
+
+On macOS or Linux, with Node.js 22 or 24, npm, [rustup](https://rustup.rs) and a
+C linker (Xcode Command Line Tools on macOS, `build-essential` on Debian or
+Ubuntu), run three commands from this source tree. No coding agent, account or
+Docker is needed. The sample does not run on macOS 13, Ubuntu 20.04, Debian 11
+or anything older.
+
+```sh
+npm ci
+npx playwright install chromium
+npm run sample:save
+```
+
+The third command starts a disposable note editor, saves one note, refuses a
+second save over a pending draft, and prints a local viewer URL and both report
+paths. Both checks finish before the viewer opens. Stop it with Ctrl+C before
+you close the terminal. The sample has been run on Apple silicon Macs and, in
+CI, on Ubuntu; Intel Macs and Windows are untested. Node 26 has not been tried.
+[Sample walkthrough](https://daedlo.com/docs#sample-save).
+
+**See a recorded run.** In Roots, our own app, one keyboard save added one
+journal entry. An independent API read found the new row, and reloading the
+browser returned the same row with zero new writes.
+[Inspect the recorded save](https://daedlo.com/demo.html#roots-recording).
 
 ## Verify your first flow
 
-Open your application repository in Codex on macOS arm64. Choose one existing
-flow, the outcome you want to check and a relevant negative case. Codex verifies
-the release kit and connects the flow in a separate QA directory.
-[Copy the setup prompt](https://daedlo.com/install#agent).
+After the sample, open your application repository in your coding agent on an
+Apple silicon Mac: Codex, Claude Code, Gemini CLI or a similar one. Run the
+agent on that Mac, not as a cloud task.
+[Copy the first-run prompt](https://daedlo.com/install#agent) and add one line
+under it: one existing flow, the outcome you want to check, a relevant negative
+case and where test writes are safe. Your agent verifies the release kit and
+connects the flow in a separate QA directory.
+This route is an assisted alpha for Apple silicon Macs with a coding agent.
+Linux, Intel Macs and Windows are unverified. Claude Code rehearsed the prompt
+with no one watching, before one sentence for other agents was added. Codex and
+Gemini CLI have not yet run it; the [verification record](docs/verification.md)
+says what has been run.
 
-| What you want to verify | What Codex connects | What you can run again |
+The first run uses the plain `daedlo` CLI. Managed registration, signed updates
+and rollback are a separate, later step with
+[their own prompt](https://daedlo.com/updates#setup-title).
+
+| What you want to verify | What your agent connects | What you can run again |
 | --- | --- | --- |
-| A journey through your app | Your app’s Rust model, JavaScript browser adapter, disposable fixture and outcome checks | The [managed viewer](docs/native-setup.md) for your project |
+| A journey through your app | Your app’s Rust model, JavaScript browser adapter, disposable fixture and outcome checks | The `daedlo` CLI command for your project. The [managed viewer](docs/native-setup.md) comes later, with managed updates. |
 | An API operation in Swagger UI | The shipped model and adapter, your schema and an explicit list of allowed operations. Writes need separate permission. | The [standalone Swagger CLI](integrations/swagger/README.md#start-from-the-verified-installed-kit) with your project profile |
 
-Watch the flow in the viewer. For a save, read the record back independently and
-check it after reload. For a rejected save, check that the write count stayed
-the same. Keep the report, fixture instructions and launch command, then reopen
-and repeat. The [worked handoff](docs/agent-onboarding.md#worked-first-flow-handoff)
+At each launch, your agent gives you the viewer's address and waits until you
+say you are watching. Watch the flow in the viewer. For a save, read the record
+back independently and check it after reload. For a rejected save, check that
+the write count stayed
+the same. The plain CLI writes its report when you stop it with Ctrl+C, and each
+report holds only the last run's result, so
+use a new report file for every launch. Keep the reports, the steps that reset
+your test data and the launch command, then reopen and repeat.
+The [worked handoff](docs/agent-onboarding.md#worked-first-flow-handoff)
 shows what to inspect and how to rehearse it from source.
 
-For managed setup, have Node 22+, npm, Rust/Cargo 1.96+, Python 3 and the
-runtime’s matching Playwright Chromium. Docker is needed only for a fixture that
-uses it. The verified kit includes version-specific instructions in
-`START_HERE.md` and `AGENT_START.md`. The [onboarding guide](docs/agent-onboarding.md)
-covers managed registration, separate acceptance results and upgrade/rollback
-prerequisites. Linux, Windows, Claude Code and independent self-service
-onboarding remain unverified.
+For the first flow, have Node 22 or 24, npm, Rust/Cargo 1.96+ through rustup and the
+runtime’s matching Playwright Chromium. Managed updates also need Python 3.
+Docker is needed only for a fixture that uses it. The verified kit includes
+version-specific instructions in `START_HERE.md` and `AGENT_START.md`. The
+[onboarding guide](docs/agent-onboarding.md) covers managed registration,
+separate acceptance results and upgrade/rollback prerequisites. Linux, Intel
+Macs, Windows and independent self-service onboarding remain unverified, and no
+coding agent has run the first-run prompt with a person watching yet.
+
+Testing Daedlo with someone new? Follow the [tester guide](docs/tester-guide.md):
+time the session and note every time they need help.
 
 To develop Daedlo itself, [run the independent notebook from source](#contribute-from-source).
 The source CLI can also [use your open Chrome tab](packages/runtime/README.md#use-my-open-chrome)
@@ -85,7 +123,8 @@ acceptance and the published macOS kit.
 
 Use Node 24.22.2 (`.nvmrc`), npm 11.21.2 and the Rust 1.96.0 toolchain pinned
 in this repository. CI also selects Node 22.23.4; keep both supported lines on
-current security patches.
+current security patches. The sample save at the top of this page does not need
+these exact versions.
 From a source checkout:
 
 ```sh
@@ -99,9 +138,9 @@ npm run demo:notebook
 ```
 
 The independent notebook lets contributors inspect and test the shared product
-without Codex, API keys, Docker or private Roots source. Open its printed local
-viewer URL and close it with Ctrl+C when finished. On Linux, missing browser
-libraries may require `npx playwright install --with-deps chromium`.
+without a coding agent, API keys, Docker or private Roots source. Open its
+printed local viewer URL and close it with Ctrl+C when finished. On Linux,
+missing browser libraries may require `npx playwright install --with-deps chromium`.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) contains the fresh-clone setup, repository map,
 focused checks, full browser/release gates and review workflow. Installed-package
@@ -131,7 +170,7 @@ isolated acceptance gates.
 
 ## Version notes
 
-The [public installation page](https://daedlo.com/install) identifies the kit
+The [Get started page](https://daedlo.com/install) identifies the kit
 available to download. These notes also cover changes in the source checkout.
 
 Alpha.13 adds opt-in fresh-fixture preflight to the native release tools.
@@ -188,7 +227,7 @@ archiving cannot restore truncated history.
 validates the existing project, restarts at a safe boundary and supports complete
 rollback. One-time managed registration and a pinned publisher key are required.
 The [signed preview feed](https://daedlo.com/updates/preview.json) and
-[setup guide](https://daedlo.com/updates) are live. Daily catalog renewal remains
+[setup guide](https://daedlo.com/updates#setup-title) are live. Daily catalog renewal remains
 scheduled at 04:23 UTC; execution can be delayed. Expiry blocks new checks/downloads
 while accepted local use and rollback remain available. Customer registration and business-flow acceptance
 remain separate; everyday Roots dependencies are unchanged.

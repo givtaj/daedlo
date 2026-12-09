@@ -200,6 +200,26 @@ test("recipe runs canonical steps and observe/reconnect never replays", async ()
   }
 });
 
+test("a recipe refused before its first step reports its declared steps and none started", async () => {
+  const f = await fixture();
+  try {
+    const stale = (await f.driver.snapshot()).revision;
+    f.facts.text = "human edit";
+    const r = await f.driver.runRecipe("sample", stale);
+    assert.equal(r.execution, "rejected");
+    assert.deepEqual(r.effect, { status: "not_attempted" });
+    assert.equal(f.calls(), 0);
+    // The viewer compares this total with the authored recipe. A placeholder
+    // total hides that the refusal happened before step 1 of 2.
+    assert.deepEqual((await f.driver.snapshot()).progress, {
+      step: 0,
+      total: 2,
+      lastAction: null,
+    });
+  } finally {
+    await f.driver.close();
+  }
+});
 test("pause verifies a dispatched recipe step and guards its next step before resume", async () => {
   let f,
     entered,

@@ -3,8 +3,9 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { readArchive } from "../scripts/release/public-kit.mjs";
 
 test("standalone recorder archives bind every member to the committed recorder and shared runtime", async (t) => {
@@ -98,6 +99,25 @@ test("standalone recorder archives bind every member to the committed recorder a
     assert.equal(member.length, size);
     assert.equal(hash(member), sha256);
   }
+  // The package installs only `daedlo-universal-runtime`. Its help must name
+  // that command, not the basic runtime's `daedlo`, which is absent here.
+  const installed = join(dir, "installed");
+  for (const [file, member] of archive) {
+    await fs.mkdir(dirname(join(installed, file)), { recursive: true });
+    await fs.writeFile(join(installed, file), member.bytes);
+  }
+  const help = spawnSync(
+    process.execPath,
+    [join(installed, "src/cli.mjs"), "--help"],
+    { encoding: "utf8" },
+  );
+  assert.equal(help.status, 0, help.stderr);
+  assert.match(
+    help.stdout,
+    /^daedlo-universal-runtime --project PATH /,
+    "Recorder help must name its installed command",
+  );
+  assert.doesNotMatch(help.stdout, /^daedlo --project/m);
   assert.notEqual(pack(output).status, 0, "Existing output must be preserved");
   assert.equal(
     hash(await fs.readFile(join(output, receipt.archive.file))),
@@ -109,4 +129,35 @@ test("standalone recorder archives bind every member to the committed recorder a
   assert.notEqual(dirty.status, 0);
   assert.match(dirty.stderr, /committed|clean/i);
   await assert.rejects(fs.stat(dirtyOutput), { code: "ENOENT" });
+});
+
+test("the frozen kit build names its tag when the checkout holds a newer recorder", async (t) => {
+  const dir = await fs.mkdtemp(join(tmpdir(), "universal-kit-refusal-"));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const root = fileURLToPath(new URL("../", import.meta.url));
+  const { version } = JSON.parse(
+    await fs.readFile(
+      join(root, "packages/universal-runtime/package.json"),
+      "utf8",
+    ),
+  );
+  // The published alpha.7 kit bundles recorder alpha.6. This checkout packs a
+  // newer recorder from the shared runtime, so the kit is rebuilt from its tag.
+  assert.notEqual(version, "0.1.0-alpha.6");
+  const output = join(dir, "kit");
+  const result = spawnSync(
+    process.execPath,
+    ["scripts/release/universal.mjs", "--output", output],
+    { cwd: root, encoding: "utf8" },
+  );
+  assert.notEqual(result.status, 0);
+  assert.match(
+    result.stderr,
+    /universal-v0\.1\.0-alpha\.7/,
+    "Name the tag that reproduces the published kit",
+  );
+  assert.match(result.stderr, /--recorder-only/);
+  assert.match(result.stderr, new RegExp(version.replaceAll(".", "\\.")));
+  assert.doesNotMatch(result.stderr, /AssertionError/);
+  await assert.rejects(fs.stat(output), { code: "ENOENT" });
 });

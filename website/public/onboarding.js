@@ -1,16 +1,34 @@
-const prompt = document.getElementById("onboarding-prompt");
-const button = document.getElementById("copy-onboarding-prompt");
-const status = document.getElementById("copy-status");
+const prompts = [
+  [
+    "onboarding-prompt",
+    "copy-onboarding-prompt",
+    "copy-status",
+    "Copied. Paste it into your coding agent with your application project open, then add your flow, the result you expect, one case to refuse and where test writes are safe.",
+  ],
+  [
+    "managed-prompt",
+    "copy-managed-prompt",
+    "managed-copy-status",
+    "Copied. Paste this into your coding agent with your application project open.",
+  ],
+];
 
-if (prompt && button && status) {
+for (const [promptId, buttonId, statusId, copied] of prompts) {
+  const prompt = document.getElementById(promptId);
+  const button = document.getElementById(buttonId);
+  const status = document.getElementById(statusId);
+  if (!prompt || !button || !status) continue;
   button.hidden = false;
+  // A local flag ignores a second activation while a write is pending.
+  // Disabling the button instead would drop keyboard focus to the page.
+  let busy = false;
   button.addEventListener("click", async () => {
-    button.disabled = true;
+    if (busy) return;
+    busy = true;
     status.textContent = "";
     try {
       await navigator.clipboard.writeText(prompt.textContent.trim());
-      status.textContent =
-        "Copied. Paste this into Codex with your application project open.";
+      status.textContent = copied;
     } catch {
       prompt.focus();
       const range = document.createRange();
@@ -21,7 +39,7 @@ if (prompt && button && status) {
       status.textContent =
         "Copy unavailable. Select the prompt below and copy it manually.";
     } finally {
-      button.disabled = false;
+      busy = false;
     }
   });
 }

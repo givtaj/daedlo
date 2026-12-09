@@ -22,12 +22,14 @@ function section(html, title) {
 
 test("alpha13 homepage identifies the new release without relabelling the recorded alpha9 flow", async () => {
   const html = await read("public/index.html");
-  const current = section(html, "latest-release-title");
+  // The homepage names the current release in one line. Its notes and the
+  // tools update live on the release page and the updates page.
+  const current = html.match(
+    /<p\b[^>]*\bid="latest-release"[^>]*>([\s\S]*?)<\/p>/,
+  )?.[1];
+  assert.ok(current, "The homepage must name the current release.");
   assert.match(text(current), /Available now · 0\.1\.4-alpha\.13/);
   assert.match(current, /releases\/tag\/v0\.1\.4-alpha\.13/);
-  assert.match(text(current), /fresh fixture/i);
-  assert.match(text(current), /preflight/i);
-  assert.match(html, /href="\/updates\.html#alpha13-tools-title"/);
   const record = html.match(
     /<section\b[^>]*\bid="record"[^>]*>([\s\S]*?)<\/section>/i,
   )?.[1];
@@ -36,7 +38,7 @@ test("alpha13 homepage identifies the new release without relabelling the record
   assert.match(text(record), /recorded/i);
   assert.match(text(record), /alpha\.9 candidate/i);
   assert.match(record, /<time\b[^>]*datetime="2026-11-09"/);
-  assert.match(record, /demo-roots-save\.png/);
+  assert.match(record, /href="\/demo\.html#roots-recording"/);
 });
 
 test("existing users get an explicit tools bootstrap that preserves the original managed installation", async () => {
@@ -66,7 +68,12 @@ test("existing users get an explicit tools bootstrap that preserves the original
 });
 
 test("recovery guidance requires review and independent safety while preserving uncertain evidence", async () => {
-  for (const file of ["templates/install.html", "templates/updates.html"]) {
+  assert.doesNotMatch(
+    await read("templates/install.html"),
+    /managed-recovery-title/,
+    "Recovery for existing installations is kept on the updates page only.",
+  );
+  for (const file of ["templates/updates.html"]) {
     const html = section(await read(file), "managed-recovery-title");
     const copy = text(html);
     assert.match(copy, /abandon-review[\s\S]*abandon/);
@@ -100,10 +107,10 @@ test("model migration guidance requires full review and preserves the same store
   assert.match(html, /blob\/v{{VERSION}}\/docs\/model-migration\.md/);
 });
 
-test("the copied onboarding prompt preserves existing ownership and reads the packaged recovery guides", async () => {
-  const html = await read("templates/install.html");
+test("the managed-update prompt preserves existing ownership and reads the packaged recovery guides", async () => {
+  const html = await read("templates/updates.html");
   const prompt = html.match(
-    /id="onboarding-prompt"[\s\S]*?>\s*([\s\S]*?)<\/pre/,
+    /id="managed-prompt"[\s\S]*?>\s*([\s\S]*?)<\/pre/,
   )?.[1];
   assert.ok(prompt);
   assert.match(prompt, /docs\/native-setup\.md/);

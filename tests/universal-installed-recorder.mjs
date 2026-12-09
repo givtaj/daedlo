@@ -62,7 +62,8 @@ assert.match(
     cwd: consumer,
     encoding: "utf8",
   }),
-  /^daedlo --project/,
+  // Help names the command this package installs, not the basic `daedlo`.
+  /^daedlo-universal-runtime --project/,
 );
 
 const deps = (await json(join(root, "package-lock.json"))).packages;

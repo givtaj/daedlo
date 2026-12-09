@@ -730,7 +730,15 @@ export async function createDriverSession({
     runId = randomUUID();
     effectIndex = 0;
     activeRun = { command, recipe };
-    progress = { step: 0, total: 1, lastAction: null };
+    // A recipe refused before planning still reports its declared length, so
+    // a viewer can show that none of its steps started.
+    progress = {
+      step: 0,
+      total: recipe
+        ? (descriptor.recipes.find((r) => r.id === id)?.steps.length ?? 0)
+        : 1,
+      lastAction: null,
+    };
     const slot = (failureSlot = { runId, record: null, open: true });
     emit("run_started", { command, recipe });
     const firstEvent = events.at(-1).sequence;

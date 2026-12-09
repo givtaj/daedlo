@@ -8,6 +8,7 @@ import {
   chromeEndpointFromAddress,
   matchesChromeOrigin,
 } from "./open-chrome.mjs";
+import { installedCommand } from "./identity.mjs";
 import { viewerAddress } from "./viewer/address.mjs";
 import {
   createDriverSession,
@@ -15,9 +16,14 @@ import {
   createViewer,
 } from "./index.mjs";
 
-const usage = `daedlo --project PATH [--port NUMBER] [--headed] [--use-my-open-chrome] [--report PATH]
-       [--chrome-address 127.0.0.1:PORT]
-       [--host 127.0.0.1|0.0.0.0 --public-origin http://127.0.0.1:PUBLISHED_PORT]
+// This source ships in more than one package. Help names the command that the
+// surrounding package installs, such as the standalone recorder's.
+function usage() {
+  const command = installedCommand();
+  const indent = " ".repeat(command.length + 1);
+  return `${command} --project PATH [--port NUMBER] [--headed] [--use-my-open-chrome] [--report PATH]
+${indent}[--chrome-address 127.0.0.1:PORT]
+${indent}[--host 127.0.0.1|0.0.0.0 --public-origin http://127.0.0.1:PUBLISHED_PORT]
 
 Start a trusted project's local Daedlo integration.
 The project module exports createProject({resources}) and returns:
@@ -38,6 +44,7 @@ Optional environment:
   CHROMIUM           Browser executable path, passed unchanged to Playwright.
 Unset or empty values use Playwright defaults; selected module or launch failures do not fall back.
 `;
+}
 function options(args) {
   const result = { port: 0, headed: false };
   for (let i = 0; i < args.length; i++) {
@@ -119,7 +126,7 @@ async function launchOwnedPage(
 async function main() {
   const opt = options(process.argv.slice(2));
   if (opt.help) {
-    console.log(usage);
+    console.log(usage());
     return;
   }
   const resources = createResourceScope();

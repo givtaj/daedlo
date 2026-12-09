@@ -34,19 +34,28 @@ git clone --branch universal-recorder-v0.1.0-alpha.7 --depth 1 https://github.co
 node source/tests/universal-installed-stop-timing.mjs "$PWD/consumer" "$PWD/timing-evidence"
 ```
 
-Start with [AGENTS.md](../AGENTS.md), shared by Codex and Claude Code. The following paths identify the owners of the behavior at the alpha.7 tag. After alpha.7 the recorder source lives only in `packages/runtime/src`, and `packages/universal-runtime` holds the package metadata.
+Start with [AGENTS.md](../AGENTS.md), shared by Codex and Claude Code. The following paths own the behavior on `main`, where the recorder is packed from the one shared runtime in `packages/runtime/src` and `packages/universal-runtime` holds only the package metadata. At the alpha.7 tag the same files sit under `packages/universal-runtime/src/`.
 
 | Area | Start here |
 | --- | --- |
-| Interface | `packages/universal-runtime/src/viewer/monitor.mjs` expires Stop from poll start. `viewer/server.mjs` passes the expected run ID at dispatch. |
+| Interface | `packages/runtime/src/viewer/monitor.mjs` expires Stop from poll start and keeps a slow status read. `packages/runtime/src/viewer/server.mjs` passes the expected run ID at dispatch. |
 | Model and adapter | `crates/daedlo-engine/` defines model contracts. `examples/notebook/` supplies a disposable adapter. Each real application owns its facts, guards and readback. |
-| Session | `packages/universal-runtime/src/session.mjs` checks the current run ID and preserves the observed effect through finalization. |
+| Session | `packages/runtime/src/session.mjs` checks the current run ID, calls the optional `runJournal` barriers and preserves the observed effect through finalization. |
 | Workspace | `packages/universal/src/` owns history and indexing. End-to-end managed launch with this recorder and authenticated workspace History remain open. |
-| Delivery | `scripts/release/universal.mjs --recorder-only --output NEW_DIRECTORY` packs the committed recorder. Run it with Node and compare the tarball digest above. `tests/universal-installed-stop-timing.mjs` verifies the installed CLI. |
+| Delivery | `scripts/release/universal.mjs --recorder-only --output NEW_DIRECTORY` packs the committed recorder. Run it from the alpha.7 tag to compare the tarball digest above. `tests/universal-installed-stop-timing.mjs` verifies the installed CLI. |
+| Checks | `npm run test:universal` runs the recorder, journal and workspace tests from source after `cargo build --workspace --locked`. |
+
+## The recorder on main
+
+`main` holds recorder `0.1.0-alpha.8`, an unreleased candidate. It has no release tag, download or install guide, and the alpha.7 archive above stays the published recorder. The candidate's help names its own command, `daedlo-universal-runtime`. Each full CI run packs it, installs it in a fresh consumer, repeats the installed viewer, CLI and timing checks, then records one notebook run into the published alpha.7 workspace and reopens that run from history.
+
+Without `--recorder-only`, the release script rebuilds the published alpha.7 kit, which bundles recorder alpha.6. That works only from the `universal-v0.1.0-alpha.7` tag. On `main` the script stops and names the tag.
+
+Publishing alpha.8 is a separate maintainer decision.
 
 ## Continuing work
 
-The standalone recorder was reviewed on Universal base `dddcecc`; Basic develops on `main`. To investigate managed launch, begin at the bundled native installation check under `packages/universal/vendor/tools/lib/`. Establish acceptance for the recorder identity in a disposable registered workspace. Then launch one scoped run, independently read the saved row, and reopen its result in authenticated History. The CLI acceptance above covers the standalone route.
+The standalone recorder alpha.7 was reviewed on Universal base `dddcecc`. The basic runtime and the recorder now both develop on `main`. To investigate managed launch, begin at the bundled native installation check under `packages/universal/vendor/tools/lib/`. Establish acceptance for the recorder identity in a disposable registered workspace. Then launch one scoped run, independently read the saved row, and reopen its result in authenticated History. The CLI acceptance above covers the standalone route.
 
 | Separate checkpoint | Branch | Commit |
 | --- | --- | --- |

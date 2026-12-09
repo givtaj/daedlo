@@ -1,5 +1,515 @@
 # Verification record
 
+## Homepage rebuilt around the sample save · December 9, 2026
+
+**Passed from source on macOS arm64 with Node 24.22.2, and on a site staged
+locally with the twelve pinned release kits through alpha.13 and the signed
+catalog daedlo.com served that day. No outside tester has seen the page: NOT
+RUN.**
+
+Before this change, the homepage hero offered three actions and its sample
+button opened the middle of the docs page. The next block showed three counts
+that needed the docs to decode, then a Swagger capture whose text was about
+9 px, then release notes, the roadmap and the teaching plan. The page never
+showed the sample's commands or asked for a tester.
+
+The homepage now has five blocks. The hero has one button to the sample on
+the same page, one link to the recorded run and a requirements line. The
+November 9 Roots run is shown as a receipt of three answers, each with its
+source, and links to its full evidence. "Run it yourself" has the three
+commands with a Copy button, the viewer's result panel, the two reports the
+sample prints and an invitation to testers. The own-app route follows for any
+coding agent, then a two-line "Born inside Roots". The current release stays
+as one line with its release notes. The saved receipt's last line, "Exactly
+one matching note", and the refused receipt's first line, "Rejected before any
+step ran", follow the `saved.json` and `rejected.json` of a cold run on
+December 9. "Draft kept, still 1 note" is not in `rejected.json`: the receipt
+gives its source as the sample's own check, printed in the terminal. The
+first-run time quotes the same cold run, 32.4 s of command time on an Apple
+silicon Mac with a fast connection.
+
+The first run of the Chromium checks found two faults. At 320 px the homepage
+was 328 px wide, because the longest command line set the width of the
+sample's column. The new homepage copy check failed in 2 of 4 runs, because
+Chromium could drop focus from the Copy button as it finished the jump to
+`#run`; the button itself copied correctly 12 times in 12. The grid columns
+now use `minmax(0, …)`, so the command block scrolls inside itself, and the
+check opens the page and scrolls to the block. The results below are after
+those fixes.
+
+| Check | Result |
+| --- | --- |
+| `npm run check` | Passed |
+| Website tests on the committed files | 130 of 133 passed; the other 3 need a staged release |
+| First-run guidance and pull-request content checks | 8 of 8 passed |
+| Website tests on the staged site | 133 of 133 passed |
+| Acceptance on that site | Passed for 13 pages and 12 archives |
+| Chromium on that site: hero actions by keyboard, the receipt, the sample steps, Copy with and without clipboard access or JavaScript, layout at 1440, 390 and 320 px | `onboarding-browser`, `site-style-browser` and three runs of `public-launch-browser` passed in Chromium 158.0.8127.18 |
+
+The branch was then merged with main at `00ca36b`, after the viewer's refused
+runs (pull request 85), the grouped footer and link preview (pull request 86)
+and the sample ZIP move (pull request 87). Only `docs/verification.md` and the
+website test list conflicted, and both sides are kept. The homepage's ZIP link
+and folder name now follow the docs to `0f75da1`. The new footer and this
+homepage no longer link the teaching plan, so its check now reads the
+integration guide, which does. The table's results are for that merge.
+
+Not run: an outside tester, Safari, Firefox, Windows or Android rendering, a
+screen reader, and the publisher's signing, verify and publish steps. Hosted
+CI results are on the pull request. The tester invitation's wording and its
+address wait for the maintainer's confirmation.
+
+Nothing was deployed from this branch. Merging to `main` publishes the
+homepage at the next run of the daily publishing workflow, 04:23 UTC.
+
+## Refused runs in the viewer · December 9, 2026
+
+**Passed on an M4 Mac mini (macOS 27.2.1, Node 24.22.2, Chromium 158) in
+synthetic and sample checks; no outside tester has rerun it.** In the
+disposable note sample, the expected refusal of a second save showed a grey
+`Unknown` outcome pill, `Step 0 of 1` for a two-step recipe, and both steps as
+`Not observed`. A tester could read that correct refusal as a broken run.
+
+Four new assertions failed first: the
+[session check](../packages/runtime/tests/session.test.mjs) found a progress
+total of 1 instead of 2, and the
+[viewer grid check](../packages/runtime/tests/viewer-grid-browser.mjs), the
+[result attribution check](../packages/runtime/tests/viewer-result-attribution-browser.mjs)
+and the [sample check](../tests/sample-save-browser.mjs) each found `Unknown`
+instead of `Refused`.
+
+A recipe run now reports its declared step count from the start. The viewer
+shows a `Refused` pill when a run is rejected and its effect is
+`not_attempted`; any other result without an outcome stays `Unknown`, and a
+refusal is never shown as success. A finished run reads `0 of 2 steps
+finished` in both the execution bar and the flow panel, and each unstarted
+step reads `Not run`. In the real sample viewer the refused run showed
+`Refused`, `Rejected · 0 of 2 steps finished` and
+`Execution: Rejected · Application effect: Not attempted`, with no page
+errors. `npm test` (362), `npm run test:viewer` (46), the attribution,
+first-failure and finalization browser checks (7), the sample check (3) and
+`npm run check` passed.
+
+## Sample ZIP link moved to the merged source · December 9, 2026
+
+**Passed from source on macOS arm64 with Node 22.20.0, in an export of the
+newly pinned commit with filled caches. The ZIP itself was not downloaded from
+GitHub, and no run used empty caches or Linux: NOT RUN.**
+
+The docs page linked the sample source ZIP of commit
+`6fb9fecea563058298417d3f0c16754b5376e57d`, pinned since December 3. On a
+machine without Rust that source failed with `Error: spawn cargo ENOENT`, and
+its README was written for contributors. The link now names
+`0f75da1943918af0f18d6d9cac6cccd099e34765`, the merge of pull request 79 into
+main. That source checks for `cargo` first and prints the install command
+(pull request 82), and its README starts with the same three commands. Two
+lines of the page changed with the link: the first entry in the error list
+now explains `Rust is not installed`, and the last paragraph of the sample
+section says what the README holds.
+
+Before the page changed, the updated docs page test failed on it: 1 of 7.
+
+The newly pinned commit was exported with `git archive` into a folder named
+the way GitHub's ZIP names it, `daedlo-0f75da1…`. The steps below ran in that
+folder with Node 22.20.0, npm 10.9.3 and Rust 1.96.0, offline, with the npm,
+Cargo and Chromium caches already filled.
+
+- `npm ci --offline` and `npx playwright install chromium` completed. Chromium
+  was already installed.
+- `npm run sample:save` printed both results and the viewer address after 5.6
+  seconds, and after 6.7 seconds in a second run while another check was
+  running. The result lines were
+  `Saved: completed / success / saved (1 matching note)` and
+  `Rejected: rejected / recipe_disabled / not_attempted (1 note, pending draft preserved)`.
+- Under `lastResult`, `saved.json` held execution `completed`, outcome
+  `success` and effect `saved`, and `rejected.json` held execution `rejected`,
+  error code `recipe_disabled` and effect `not_attempted`. Both named runtime
+  `@daedlo/runtime@0.1.4-alpha.13`.
+- In headless Chromium the viewer opened on **Rejected**, with `Pending draft`
+  in the editor. **Discard draft** under Commands and then **Save an example
+  note** under Recipes ran a save that ended in “Exactly one matching note
+  confirmed” with effect Saved.
+- `pgrep -f sample-save/project.mjs` matched the running sample, so the page's
+  `pkill` pattern matches it. An interrupt signal, which is what Ctrl+C sends,
+  ended it with exit code 0. Afterwards nothing listened on its port, the
+  temporary build directory was gone and both JSON files remained.
+- With no `cargo` on PATH the third command exited with code 1 and printed
+  `Rust is not installed: the sample builds its note model with cargo, and no cargo command was found on PATH.`
+  followed by the rustup install command.
+- The README in the export starts with “Start here: run a sample save” and the
+  same three commands. Its “Contribute from source” section names Node
+  24.22.2, npm 11.21.2 and `cargo build --workspace --locked`.
+
+Header-only requests, signed out, showed the new link redirecting to GitHub's
+download host, which answered 200 with type `application/zip`.
+
+| Check | Result |
+| --- | --- |
+| Docs page test, `website/tests/docs-content.test.mjs` | 7 of 7 passed |
+| Website tests on a site staged through alpha.13, the way the next entry describes | 127 of 127 passed |
+| Acceptance and manifest on that site | Acceptance passed for 13 pages and 12 archives; manifest passed |
+| Chromium on that site | `onboarding-browser`, `public-launch-browser` and `site-style-browser` passed in Chromium 158.0.8127.18 |
+| `npm run check` and `npm test` | Passed; 361 of 361 |
+| Public metadata, guardrails, CI policy and Compose CI tests | 141 of 141 passed; the public metadata check passed |
+| First-run guidance and pull-request content checks | 8 of 8 passed |
+| Sample check in the clone, `node tests/sample-save-browser.mjs` | 3 of 3 passed |
+
+Not run:
+
+- The ZIP downloaded from GitHub and extracted. The export came from the same
+  commit in a local clone.
+- The three commands with empty npm, Cargo and Chromium caches, which the
+  December 3 entry records for the earlier commit, and the disk-space
+  measurement.
+- A hang-up signal, as when the terminal window is closed, at this commit.
+- Linux, Intel Macs and Windows at this commit. Hosted CI runs the sample
+  check on Ubuntu 24.04.
+- `tests/release-*.test.mjs` and `tests/alpha4-*.test.mjs`. This change
+  touches one page and its test, and hosted CI runs them on the pull request.
+
+Nothing was deployed from this branch.
+
+## Sample save as the front door and a shorter first-run prompt · December 9, 2026
+
+**Passed from source on macOS arm64 with Node 22.20.0, and on a site staged
+locally with the alpha.13 release files that daedlo.com publishes. No coding
+agent has run either prompt with a person watching, Codex and Gemini CLI have
+not run them at all, and no outside tester has had a session: all NOT RUN.**
+Every rehearsal below was run by Claude Code, standing in for Codex, with the
+alpha.12 kit and before the prompts were opened to other agents. No person
+took part.
+
+Before this change, the **Start with Codex** link in the masthead of every
+current page led to a 924-word prompt that also set up registration, the
+signed update feed and upgrade rehearsal. The docs page opened with the
+Universal prerelease and a recorded result. The sample came after both and
+asked for exact Node 24.22.2 and npm 11.21.2. Against main at `20b7d5c`, on
+December 7 and before the alpha.13 publisher change merged, 29 of the 125
+website tests of that day failed on a site staged by a local script that
+copies the publisher's file list and calls its two staging functions. All 6
+[first-run guidance checks](../tests/release-first-run-guidance.test.mjs)
+failed as well: the README showed no sample commands, the onboarding guide
+started new integrations on the managed contract and no tester guide existed.
+
+The homepage, docs page and Get started page now lead with the sample save.
+The first-run prompt has 627 words and one archive digest. It installs the
+verified kit, then checks one flow, one case the app must refuse and one
+repeat through the plain `daedlo` CLI. It tells the agent to skip native
+setup, managed registration, the update feed and Ninja-Update. Managed setup
+has its own later prompt of 656 words on the updates page, which also keeps the
+upgrade, recovery and licence history. The README, docs index, onboarding
+guide and skill follow the same order. The new
+[tester guide](tester-guide.md) asks for the time each step took and every
+request for help. Beside the first-run prompt, the Get started page says that
+Claude Code rehearsed it with no one watching, before one sentence for other
+agents was added, and that Codex and Gemini CLI have not run it yet. Beside
+the managed prompt, the updates page says that no agent has run it and that
+the kit's managed setup guide was written for Codex.
+
+### Sample
+
+The three sample commands completed in an export of the pinned sample source
+`6fb9fecea563058298417d3f0c16754b5376e57d` with Node 22.20.0, npm 10.9.3 and
+Rust 1.96.0. With the toolchain, crates and Chromium already cached, both
+results and the viewer address were printed after 6.5 seconds on December 7
+and 6.3 seconds on December 9. In a clone of this branch, which holds newer
+sample code, it took 8.3 and 7.0 seconds. The command then keeps running until
+Ctrl+C. Each run showed **Rejected** and `Pending draft` in the viewer and
+wrote the two reports the docs page describes. Further checks of what the page
+says:
+
+- Both checks finish before the viewer address is printed, so the viewer
+  opens on the refused result. In the pinned export on December 9, in headless
+  Chromium, **Discard draft** and then **Save an example note** ran a save in
+  the viewer. It ended in “Exactly one matching note confirmed” with effect
+  Saved, and both report files kept their earlier content. The docs page and
+  step 1 of the tester guide name these two controls.
+- A hang-up signal left the CLI running and the viewer answering, and the
+  page's `pkill` pattern matched that process.
+- Without `cargo` on PATH the third command failed with
+  `Error: spawn cargo ENOENT`, which the docs page explains. Main now checks
+  for `cargo` first and prints the install command (see the next entry). The
+  ZIP the docs page links still pins the earlier commit.
+- Dependencies, toolchain and Chromium measured about 1.17 GiB, 95% of it
+  outside the folder.
+- Playwright 1.65.0 lists no Chromium build for macOS 13, Ubuntu 20.04 or
+  Debian 11.
+
+Hosted CI is configured to run the sample check on Ubuntu 24.04 with Node
+22.23.4 and 24.22.2.
+
+### First-run prompt
+
+Main pins alpha.13, and daedlo.com showed “Available now · 0.1.4-alpha.13” on
+December 9, so the published prompt names the alpha.13 archive. With that
+archive, downloaded from the GitHub release on December 9:
+
+- The archive, `release.json` and `SHA256SUMS` matched the sizes and digests
+  the publisher pins.
+- The digest rendered into the staged prompt is the archive's.
+- The install block from the kit's `START_HERE.md` completed offline and
+  verified the bundle.
+- Every file the two prompts name exists in the kit or the installed tools,
+  and the kit's runtime package provides the `daedlo` command.
+
+The last three also held for the alpha.12 kit on December 7. Every rehearsal
+below used the alpha.12 kit; a rehearsal with alpha.13 is NOT RUN. Between the
+`v0.1.4-alpha.12` and `v0.1.4-alpha.13` tags, `packages/runtime/src`,
+`examples/starter` apart from a version number, `docs/contracts.md`,
+`integrations/swagger/README.md` and the skill's onboarding reference are
+unchanged. `START_HERE.md` and `AGENT_START.md` changed only in their sections
+for existing managed installations, and the skill only in its version line.
+
+The prompt was rehearsed in four rounds on throwaway copies of small local
+apps: a contacts app, a tasks app, a tasks app behind a sign-in and a contacts
+app where Daedlo was already set up. Each agent received the pasted prompt, a
+local mirror of the staged kit and one line as the tester guide asks for it:
+the flow, the expected result, the case to refuse and where test writes are
+safe, with an example start command. Where the prompt has Codex wait for the
+user, the agent was told to write its message and a wait marker and then
+continue. A second agent then audited each run from its files and by running
+it again. Minutes are the agents' own, with warm caches; they are not a
+tester's times.
+
+| Round | Prompt | Reported by the runs | Found by the audits |
+| --- | --- | --- | --- |
+| 1 | 379 words | 2 runs: installation, flow and negative case PASS; 1 and 3 setup attempts; 8.0 and 8.2 minutes | Agreed. The saved report held only the last result, PASS was not tied to outcome and effect, and “setup attempts” had no definition |
+| 2 | 468 words | 2 runs PASS with 5 and 1 attempts in 12 and 9 minutes. A third, given the prompt alone, asked first and installed nothing | Agreed. Every run was over before anyone could have watched, and one run rebuilt its model twice over typed input |
+| 3 | 586 words | 4 runs PASS with 1 attempt each and no model rebuild, in 11.9, 11.9, 14.5 and 5.9 minutes. The already-set-up app was reused without a download. A fifth, given no case to refuse, asked first | Confirmed installation, flow, refused case and repeat in all four. A dropped save would have been caught in all four. The sign-in password was in no file outside the ignored login file. One of four READMEs failed when pasted as written, only the first of three launches had its wait marker before the run, and the prompt's definition of a setup attempt read literally gave 4, 2, 2 and 1 |
+| 4 | 602 words | 4 runs PASS with 1 attempt each and no model rebuild, in 13.0, 11.7, 13.6 and 7.5 minutes. The already-set-up app was reused without a download | Confirmed all four. Counted by the prompt's definition, each run had the 1 attempt it reported; no run had a failed setup step, so the count was not tested by a failure. At every launch the message with the viewer's address and the wait marker came before the first run. A dropped save was caught in all four when tried. The sign-in password was again in no file outside the ignored login file. The launch and flow commands each agent left in its README ran twice as pasted in two of four, and in all four from a new terminal at the repository root with comment lines left out. Three of four lists of what was created left out the agent's own helper files, and all four left out cache entries. Two of the agents' own flow helpers exit 0 when the flow fails |
+
+A 479-word wording between rounds 2 and 3 was reviewed and not rehearsed. No
+run used the managed layer. The prompt grew from 379 to 602 words because
+each audit found something a tester would trip on, and its test then capped
+it at 605 words.
+
+The rehearsed text is frozen at the round 4 wording; the two later changes are
+listed under “Any coding agent” below. The four audits of that round
+made 103 findings, none a blocker and four major. Those four stay open:
+
+- Three of four READMEs had comment lines in their paste blocks. In one the
+  block hung at a quote prompt in a stock macOS zsh; in two it printed shell
+  errors and ran.
+- All four began their blocks with a relative `cd`, and in one a second paste
+  in the same terminal failed.
+- Every rehearsal fixed the viewer's port. With the default random port a
+  leftover flow command may need the printed address filled in: NOT RUN.
+- One run made the reload check a second run. Its saved report ends on that
+  check, so it does not show the save. In the audit's dropped-save trial it
+  ended on success although the flow run itself reported unknown.
+
+For the later repeat, the tester guide tells the host to ask for a new
+terminal in the app's repository and one command at a time, without the
+comment lines. The alpha.12 viewer marks the last step of an expected refusal
+**Needs attention**; the docs page and the tester guide say so.
+
+### Any coding agent, not only Codex
+
+Later on December 9 the pages, both prompts, the tester guide, the README and
+the onboarding guide were reworded for any coding agent that runs commands on
+the tester's own Mac. The pages name Codex, Claude Code and Gemini CLI as
+examples and the button reads **Copy agent prompt**. The agent still has to run
+on the Mac itself, not as a cloud task or a chat in a browser.
+
+The first-run prompt changed in two places. It has 627 words and its test caps
+it at 630:
+
+- “open in this Codex chat” became “open in this session”.
+- Step 3 gained one sentence: “These files name Codex; follow them as whichever
+  agent you are, and install the skill where you load project skills, or skip
+  that and say so.” The published alpha.13 kit cannot change. Its
+  `START_HERE.md` gives the scope as macOS arm64 with Codex, its
+  `AGENT_START.md` installs the skill into the folder Codex reads, and its
+  skill names Codex Browser.
+
+The managed prompt changed in the same two places and has 656 words. Its added
+sentence is “Those docs name Codex: if you are another agent, follow them as
+yourself and, where they say Codex Browser, give me the address to open in my
+own browser.”
+
+Neither changed wording has been rehearsed: NOT RUN. The four rounds above used
+“this Codex chat” and no such sentence, and every agent in them was Claude
+Code. They show nothing about how Codex or Gemini CLI read the prompt, or how
+any agent reads the added sentence. Where an agent other than Codex loads
+project skills from was not checked, and opening a managed viewer address in a
+browser other than Codex Browser was not tried.
+
+The files the next kit is built from are unchanged here and still name Codex:
+`docs/public-downloads/`, the skill, `docs/native-setup.md` and
+`docs/releases.md`.
+
+Before the text was changed, the updated tests failed on the old wording: 3 of
+the 6 first-run guidance checks, and 14 tests in the four page test files that
+pin it.
+
+### Tester guide
+
+A cold read of the guide on December 7 found no blocker. It led to these
+changes: preparation for step 2 now comes before the timed session, a tester
+with cloud-only Codex does step 1 only, the tester reads Codex's check of the
+refused case instead of “seeing” it, a tester who stops early asks Codex to
+stop what it started, and the host runs the Get started prompt once with Codex
+before the first session. The guide then had 1,194 words against a limit of
+1,200.
+
+After the rewording for any agent, a tester without a coding agent that runs
+commands on their own Mac does step 1 only, the form's lines name “the agent”,
+and the host runs the Get started prompt once with the first tester's agent
+and again for each agent a later tester brings. The guide has 1,233 words
+against a limit of 1,240, and the tester's part has 879 against 880. This
+wording has not had a cold read.
+
+### Checks
+
+This branch was merged with main at `69cf76f`, after the alpha.13 publisher
+change (pull request 66), the first-failure record (pull request 76) and the
+missing-Rust message for the sample (pull request 82). One hunk of
+`website/templates/install.html` conflicted, in a section this change had
+moved to the updates page, and this change's side was kept.
+`docs/verification.md` conflicted because both sides add an entry at the top,
+and all entries are kept.
+
+After the rewording for any agent, the branch was merged with main again at
+`eca55b6`, after the Universal recorder review (pull request 83). Only
+`docs/verification.md` conflicted, for the same reason, and both entries are
+kept. That merge moved the workspace lock from serde 1.0.229 to 1.0.230, which
+this Mac's Cargo cache does not hold, and every check here ran offline. So the
+workspace was not rebuilt against the new lock: NOT RUN. The checks that need
+it used the binaries built before the merge.
+
+The results below are for that last merge on December 9 unless a row says
+otherwise.
+
+The site was staged by a local script that follows the publisher's prepare
+step: it copies the publisher's file list, checks every release file of the
+twelve pinned versions against the publisher's size and digest, and calls the
+publisher's two staging functions, ending with alpha.13. The update catalog
+was the signed one daedlo.com served that day, not a newly signed one.
+
+| Check | Result |
+| --- | --- |
+| Website tests on the site staged through alpha.13 | 127 of 127 passed |
+| Acceptance and manifest on that site | Acceptance passed for 13 pages and 12 archives; manifest passed |
+| Chromium on that site: prompt copy, hero actions by keyboard, layout at 1440, 390 and 320 px | `onboarding-browser`, `public-launch-browser` and `site-style-browser` passed in Chromium 158.0.8127.18 |
+| First-run guidance and pull-request content checks, also in a clean clone of the committed files | 8 of 8 passed |
+| `npm run check` and `npm test` | Passed; 361 of 361 |
+| `tests/release-*.test.mjs` and `tests/alpha4-*.test.mjs`, workspace built before the last merge | 894 of 896 passed; 1 skipped, which needs an exact migration bundle; 1 failed. Since pull request 83 the native startup test builds its fixture offline from the repository lock, and the build stopped at `failed to download serde v1.0.230` |
+| The same tests on the commit before the last merge, with the rewording and main at `69cf76f` | 895 of 896 passed; 1 skipped |
+| Public metadata, guardrails, CI policy and Compose CI tests | 141 of 141 passed; the public metadata check passed with the new files included |
+| Sample check, `node tests/sample-save-browser.mjs` | 3 of 3 passed, including the missing-Rust case from main |
+| Local links and anchors in the edited Markdown files | 157 checked in eight files, none broken |
+| Before the rewording for any agent, on December 9, with main at `69cf76f` | Website tests 126 of 126 and release tests 895 of 896 with 1 skipped; the other rows had the same result |
+| Before the merge, on December 7, on a site staged with alpha.12 | Website tests 125 of 125, acceptance, manifest and all three Chromium checks passed |
+
+The three Chromium page checks run locally only; hosted CI does not run them.
+
+The website tests were not part of pull-request CI. The new
+[pull-request content check](../tests/release-website-content.test.mjs) runs
+them on a copy of the committed website files, skips the four that need a
+staged release and requires each named test to pass. After the merge the list
+was regenerated and held 122 names; after the rewording for any agent it holds
+123. On December 7 the check failed when the
+homepage button was reworded, when a skipped test was renamed, when a listed
+test was renamed or removed, when the list lost its order and when
+`website/README.md` lost the command that regenerates the list. The files were
+restored after each, and the check passed again at the end. Regenerating the
+list is refused when `CI` is set.
+
+Not run: any coding agent on the reworded prompts, Codex and Gemini CLI on any
+wording, an outside tester on either prompt, whether an agent ends its turn at
+each wait, the managed prompt, the Swagger route of the first-run prompt, an
+agent's discovery of the installed skill, a cold first run of the sample or
+the kit, an Intel Mac, Windows, Node 26, a real macOS 13 or older
+Linux, a rehearsal with the alpha.13 kit, and the publisher's own signing,
+`wrangler` dry run, verify and publish steps. At the time of writing
+the content check has run only on macOS with Node 22.20.0; hosted CI results
+are on the pull request. Hosted CI has network access and builds against the
+new lock.
+
+Nothing was deployed from this branch. Merging to `main` publishes these pages
+the next time the publishing workflow reaches its deploy step. The workflow is
+scheduled daily for 04:23 UTC, can be run manually and has no approval step of
+its own. Before it deploys, it runs the website tests, acceptance and manifest
+on a site it stages with alpha.13, which are the first two rows above.
+
+## Universal recorder review on main · December 9, 2026
+
+**Passed from source and from an installed candidate in a Linux x64 cloud
+container, Node 22.23.5; not run on macOS and not customer acceptance.** A
+review of the recorder after its move to the shared runtime found two defects,
+one missing check and stale guidance. Published identities are unchanged.
+
+Three new assertions failed first. In
+[the pack test](../tests/universal-recorder-pack.test.mjs), the packed
+recorder's `--help` began `daedlo --project PATH`, a command that package does
+not install. `node scripts/release/universal.mjs --output NEW_DIRECTORY`, the
+build command in the workspace README, packed the workspace and then stopped on
+a bare `'0.1.0-alpha.8' !== '0.1.0-alpha.6'` assertion, because the published
+kit bundles recorder alpha.6. The
+[workflow test](../tests/universal-public.test.mjs) found no step that records
+with the checkout's recorder.
+
+After the change, help names the installed command: `daedlo-universal-runtime`
+for the recorder and `daedlo` for the basic package. The kit build stops before
+packing and names the `universal-v0.1.0-alpha.7` tag and `--recorder-only`. CI
+installs the candidate recorder with the published alpha.7 workspace and
+records one notebook run. `npm run test:universal` runs the Universal tests.
+
+| Check | Result |
+| --- | --- |
+| `tests/universal-*.test.mjs` on `main` before the change | 299/299 |
+| `npm run test:universal` after the change, notebook engine built | 300/300 |
+| `npm test` and `npm run check` | 361/361, pass |
+| `npm run test:cli` | 13/18. The 5 `cli-factory-browser` cases assert Chromium's exact path, which differs in this container, as on PR 77 |
+| Packed `0.1.0-alpha.8` candidate, installed in a fresh consumer | 11/11 installed viewer and CLI cases; installed Stop timing PASS (slow idle read 3,411 ms, Stop expiry 3,000 ms from poll start, 0 stale Stop posts, 1 readback) |
+| Candidate recorder installed with workspace alpha.7 rebuilt from its tag (`7cda746c…`) | 1 write attempt, 1 server write, 1 stored row, readback `Example note`, history complete |
+| `tests/release-*.test.mjs` before the `serde` change below | 739/741, 1 skipped, 1 failed on the yanked version |
+| `tests/release-*.test.mjs` and `tests/alpha4-*.test.mjs` after it | 887/888, 1 skipped |
+| Public metadata, guardrails, CI policy and Compose CI tests | 141/141 |
+| CI steps that build Rust, replayed in CI order on an empty Cargo home after the `serde` change | all passed; listed below |
+
+The release failure was unrelated to the recorder. `Cargo.lock` pinned
+`serde`, `serde_core` and `serde_derive` 1.0.229, which crates.io now lists as
+yanked. A locked build still accepts a yanked version. The starter, managed
+starter, evidence and native startup checks build a generated model offline
+without a lock, from whatever earlier builds cached, and Cargo refuses a fresh
+cache that holds only the yanked version. CI still passes on `main` and on
+other pull requests because it restores an earlier Cargo cache. The cache key
+includes the workflow file, which this change edits, so its first CI run found
+no cache and failed on both Node lanes in `npm run test:starter`:
+`failed to select a version for the requirement serde = "^1"`, then
+`version 1.0.229 is yanked`. An empty Cargo home reproduced it here.
+
+`Cargo.lock` now pins 1.0.230 for the three crates, written by
+`cargo update -p serde --precise 1.0.230`, which also moved the `daedlo-engine`
+entry into alphabetical order. The notices list the new version, and the native
+startup fixture copies the repository lock. On an empty Cargo home in the
+Node 22 lane's order, the locked workspace build cached only 1.0.230. The
+native startup check, starter (8/8 unit cases and the browser acceptance),
+sample save, managed starter (2/2 unit cases and the acceptance), evidence
+acceptance, locked Swagger engine build and Swagger browser check (27/27) then
+passed. On a second empty Cargo home in the Node 24 lane's order, where the
+locked Swagger tests cache 1.0.229 before the starter runs,
+`cargo test --workspace --locked`, the Swagger engine tests (19/19), the native
+startup check and the starter acceptance passed. `cargo clippy` with
+`-D warnings` and `cargo fmt --check` passed. The locks under `integrations/`
+and in the frozen Universal tools snapshot still pin 1.0.229. Those are built
+with `--locked` or not built in CI.
+
+The installed kit lanes ran only in part. From the committed lock change, the
+candidate bundle, tools archive and public kit built. The installed acceptance
+compiled the customer engine against the exact crate and passed its 8 packaged
+browser groups, then stopped at the installed CLI cases that assert Chromium's
+exact path. The installed starter's browser acceptance passed and its managed
+model locked 22 packages offline with `serde 1.0.230`. Its managed installation
+and the installed Swagger setup then stopped on this container's network: npm
+rejected the proxy certificate and a local connection was refused.
+
+Browser checks used Chromium 158.0.8127.88 under Playwright 1.65.0. Not run
+here: the viewer browser suites (unchanged) and the packaged Universal CI
+lanes, which need release downloads. Managed launch from the workspace and
+authenticated History remain open.
+
 ## Sample save without Rust installed · December 9, 2026
 
 **Passed in local Node and Chromium checks; no outside tester has rerun it.**
@@ -3051,7 +3561,7 @@ ID `1391092739`, default branch `main`, visibility **private**:
   feature configuration; the audit tool explicitly does not establish these.
   Inspect and read back supported controls during the separately approved switch.
 
-The [launch checklist](public-launch.md#final-owner-decision-and-public-switch-sequence)
+The [launch checklist](public-launch.md#recorded-owner-decision-and-public-switch-sequence)
 owns the final sequence. Hosted CI and public-only enforcement remain open;
 **no launch-ready or public-access claim is made**. No visibility, ruleset,
 billing, credentials, history, release, website or customer dependency was changed.
