@@ -1,0 +1,121 @@
+a missing first-run report is explained before managed recovery
+a public visitor can find the source and contributor guidance from the homepage
+a symlink cannot substitute the directory containing the reviewed Universal guide
+a visitor can run the disposable save before connecting an application
+alpha home and install state the supported assisted release scope
+alpha install explains concrete changes and remaining onboarding limits
+alpha tools installation stays inside the extracted kit even inside an npm workspace
+alpha.4 Apache terms retain legacy notices and prior permissions
+alpha10 download allowlist permits exactly the three frozen files and retains alpha9
+alpha10 installation explains independent status and safe development restart recovery
+alpha11 homepage retains bounded reusable Swagger support
+alpha12 homepage identifies the new release without relabelling the recorded alpha9 flow
+alpha12 update guide covers safe tools bootstrap, status diagnostics, recovery measurement and setup
+alpha7 migration guidance names the changed QA dependency closure
+both prompts match their reviewed text
+canonical agent prompt appears before manual installation and starts from the visitor's application
+copied onboarding prompt routes Swagger to the shipped standalone integration
+copy feedback is specific to each prompt
+customer models, flows, adapters and data are outside the core licence change
+demo explains persistence, invalid draft and acceptance boundaries without inflated claims
+every current page carries the homepage navigation and local theme
+every daedlo.com fragment link in the repository's Markdown lands on an element with that id
+every mailto link that shows an address sends to that address
+every same-site fragment link lands on an element with that id
+existing users get an explicit tools bootstrap that preserves the original managed installation
+first-flow handoff points from recorded proof to a worked repeat run
+first-run prompt covers install, one flow and one negative case
+first-run prompt stays short and keeps the managed layer out of the first flow
+get started keeps the ownership boundary and links to the licence history
+get started leaves upgrades, recovery and licence history to the updates page
+historical alpha9 to alpha10 remains a normal managed upgrade with unchanged dependencies and tools
+historical demo provenance survives while its install CTA identifies a current release
+home and guide lead visitors to the real recorded demo
+homepage and guide give the preview an explicit installation path
+homepage and integration guide retain discoverable installation entrypoints
+homepage current-release information offers release notes alongside the existing install journey
+homepage roadmap separates unreleased development from planned teaching
+homepage social description matches its meta description
+install has one accessible prompt, explicit copy control and live feedback
+install template binds downloads to one version and visible integrity evidence
+installation copy separates API transport evidence from persistence and full OpenAPI conformance
+integration guide offers reusable Swagger and scoped migration without implying managed support
+managed setup has its own later prompt on the updates page
+manifest recursively includes a curated versioned archive
+manifest refuses unexpected public update material updates/keys/private.pem
+manifest refuses unexpected public update material updates/private.pem
+manifest refuses unexpected public update material updates/secret.json
+manifest rejects download extras, tampering and symlinks
+manifest rejects uncurated public entry .env
+manifest rejects uncurated public entry private.zip
+manifest rejects uncurated public entry private/secret.txt
+manifest rejects uncurated public entry session.log
+model migration guidance requires full review and preserves the same store and rollback
+native supervisor fixes require a separate tools bootstrap and current safety proof
+older migration remains explicitly historical and standalone Swagger remains separate
+preview returns actual curated ZIP, checksum and metadata MIME types and rejects private paths
+preview serves signed metadata and public key with separate cache rules, never private paths
+production header rules keep the mutable feed fresh and immutable releases cached
+public Roots evidence admits only curated metadata without account values or private traces
+public Roots evidence retains the independently reviewed capture and selected-recipe outcome
+public demo evidence retains exact acceptance values and package identity
+public demo metadata contains only curated evidence, never local resource or session details
+public onboarding starts from the visitor's own application
+published alpha.3 keeps its distinct MIT and Apache terms and immutable downloads
+real demo presents two recorded captures with accessible context and installation CTA
+recovery commands address the existing managed owner and preserve the original run
+recovery guidance requires review and independent safety while preserving uncertain evidence
+rendered prompt carries its selected HTTPS archive and exact digest without path placeholders
+rendering refuses missing, mixed or inconsistent package-family metadata
+renewal rejects replay and same-generation changes while accepting only a newer signed catalog
+signed preview feed and public key enter the exact website inventory while older downloads remain
+signed update staging rejects changed-download without replacing existing feed or page
+signed update staging rejects expired without replacing existing feed or page
+signed update staging rejects missing-previous without replacing existing feed or page
+signed update staging rejects other-origin without replacing existing feed or page
+signed update staging rejects private-key without replacing existing feed or page
+signed update staging rejects signature without replacing existing feed or page
+signed update staging rejects unexpected-file without replacing existing feed or page
+signed update staging rejects wrong-key without replacing existing feed or page
+staging refuses symlinked artifacts and does not replace an existing version
+staging rejects checksum before adding any public download
+staging rejects digest before adding any public download
+staging rejects extra before adding any public download
+staging rejects schema before adding any public download
+staging rejects size before adding any public download
+staging rejects traversal before adding any public download
+staging rejects unknown template placeholders and missing exact ZIP allowlist
+staging verifies pinned signatures and all staged release bytes before writing public instructions
+staging writes verified bytes and renders only final release values
+teaching assets and working navigation are deployable without changing the release
+teaching is discoverable and consistently disclosed as planned
+the docs lead into the released Universal recording and history workflow
+the first lesson separates historical Roots behavior from proposed teaching and saving
+the first product screenshot shows the released viewer and keeps the Roots evidence dated
+the get-started introductions do not call the Codex route verified
+the homepage leads with the sample save and says what Roots is
+the hosted asset rules and sitemap admit the exact Universal guide
+the integration guide corrects the frozen alpha.11 Swagger filenames
+the integration guide pairs a write and a read with their actual evidence
+the managed-update prompt preserves existing ownership and reads the packaged recovery guides
+the nested Universal guide and existing docs index have distinct clean routes and manifest entries
+the newer Roots recording preserves its candidate provenance and separate saved-and-reloaded evidence
+the note under the prompt says the prompt is new and where to report problems
+the outcome list and the closing callout say what a tester can rely on
+the public docs give readers on-site paths to an example, setup and troubleshooting
+the recording index links each run to its own evidence before its original capture
+the reviewed homepage artwork and typeface are served from the curated site
+the sample save comes before the Codex route on the get-started page
+the sample save is the first thing a docs reader meets, with requirements CI actually covers
+the setup routes state what is assisted and what is unverified
+the three steps ask for the flow, its result and one refused case
+the website README states the same prompt word cap and entrypoints
+tools commands refuse missing or malformed release digests
+update guidance preserves alpha7 recovery and keeps standalone Swagger outside managed promises
+update instructions bind new tools and preserve the legacy bootstrap boundary
+update instructions explain pinned trust, one-time registration, expiry and preservation boundaries
+verified browser-driver family selects matching tools commands and skill
+verified daedlo family selects matching tools commands and skill
+website acceptance checks real download links and refuses a stale installation digest
+website acceptance requires explicit test trust and retains the production default
+website public key pin matches the reviewed production trust metadata

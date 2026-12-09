@@ -654,7 +654,7 @@ export async function checkPublicLaunchBrowser({
         )
           .replace(/\s+/g, " ")
           .trim(),
-        "Open your application repository in Codex. Choose one existing flow you want to verify.",
+        "Open your application repository in Codex on your own Mac, not in a cloud task. Choose one existing flow you want to verify.",
       );
       assert.equal(await page.locator("#onboarding-prompt").isVisible(), true);
       await layout("installation");
@@ -664,6 +664,95 @@ export async function checkPublicLaunchBrowser({
         version,
       });
       await screenshot("install");
+      await context.close();
+    }
+    // Short, wide screens keep the hero's small print in the first screen;
+    // taller or narrower screens keep today's spacing.
+    for (const [width, height, check] of [
+      [1280, 667, "small"],
+      [1366, 657, "small"],
+      [1440, 700, "small"],
+      [1536, 730, "small"],
+      [1366, 625, "actions"],
+      [1280, 900, "unchanged"],
+      [1440, 900, "unchanged"],
+    ]) {
+      const context = await browser.newContext({
+        viewport: { width, height },
+        colorScheme: "light",
+        reducedMotion: "reduce",
+      });
+      const page = await context.newPage();
+      await page.goto(origin + "/", { waitUntil: "load" });
+      await page.evaluate(() => document.fonts.ready);
+      const hero = await page.evaluate(() => {
+        scrollTo(0, 0);
+        const section = document.querySelector(".hero");
+        const intro = getComputedStyle(section.querySelector(".intro"));
+        return {
+          smallBottom: section.querySelector("p.small").getBoundingClientRect()
+            .bottom,
+          lastActionBottom: [...section.querySelectorAll(".actions a")]
+            .at(-1)
+            .getBoundingClientRect().bottom,
+          paddingTop: getComputedStyle(section).paddingTop,
+          introMargins: [intro.marginTop, intro.marginBottom],
+        };
+      });
+      const id = `${width}x${height} homepage hero`;
+      if (check === "small")
+        assert.ok(
+          hero.smallBottom <= height - 4,
+          `${id}: the small print must end at least 4 px inside the first screen: ${JSON.stringify(hero)}`,
+        );
+      else if (check === "actions")
+        assert.ok(
+          hero.lastActionBottom <= height,
+          `${id}: the last hero action must be inside the first screen: ${JSON.stringify(hero)}`,
+        );
+      else
+        assert.deepEqual(
+          [hero.paddingTop, hero.introMargins],
+          ["48px", ["24px", "26px"]],
+          `${id}: taller screens keep the hero spacing.`,
+        );
+      receipt.checks.push({ name: id, status: "PASS", ...hero });
+      await context.close();
+    }
+    // In "Try it in two steps" each link sits with the paragraph above it.
+    for (const width of [1280, 390]) {
+      const context = await browser.newContext({
+        viewport: { width, height: 900 },
+        colorScheme: "light",
+        reducedMotion: "reduce",
+      });
+      const page = await context.newPage();
+      await page.goto(origin + "/", { waitUntil: "load" });
+      await page.evaluate(() => document.fonts.ready);
+      const gaps = await page.evaluate(() =>
+        [...document.querySelectorAll("#preview a.deep")].map((link) => {
+          const box = link.getBoundingClientRect();
+          return {
+            above:
+              box.top -
+              link.previousElementSibling.getBoundingClientRect().bottom,
+            below:
+              link.nextElementSibling.getBoundingClientRect().top - box.bottom,
+          };
+        }),
+      );
+      assert.equal(gaps.length, 2);
+      for (const gap of gaps) {
+        assert.ok(
+          gap.above <= 12 && gap.below >= 24,
+          `${width}px Try it: a link needs at most 12 px to its paragraph and at least 24 px to the next one: ${JSON.stringify(gaps)}`,
+        );
+      }
+      receipt.checks.push({
+        name: `${width}px homepage Try it links sit with their paragraphs`,
+        status: "PASS",
+        gaps,
+      });
       await context.close();
     }
     await checkDocsCopy(browser, origin);

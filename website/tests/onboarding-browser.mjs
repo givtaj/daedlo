@@ -19,6 +19,8 @@ import { UPDATE_TRUST } from "../scripts/stage-updates.mjs";
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const success =
   "Copied. Paste this into Codex with your application project open.";
+const firstRunSuccess =
+  "Copied. Paste it into Codex with your application project open, then add your flow, the result you expect, one case to refuse and where test writes are safe.";
 const unavailable =
   "Copy unavailable. Select the prompt below and copy it manually.";
 
@@ -100,6 +102,8 @@ export async function checkOnboardingBrowser({
                       "Denied by acceptance fixture",
                       "NotAllowedError",
                     );
+                  if (clipboard === "slow")
+                    await new Promise((done) => setTimeout(done, 300));
                   window.__onboardingCopies.push(value);
                 },
               },
@@ -264,7 +268,7 @@ export async function checkOnboardingBrowser({
     await desktop.page.waitForFunction(
       (expected) =>
         document.querySelector("#copy-status")?.textContent.trim() === expected,
-      success,
+      firstRunSuccess,
     );
     assert.equal(
       await desktop.page.locator("#copy-status").getAttribute("role"),
@@ -311,6 +315,58 @@ export async function checkOnboardingBrowser({
     });
     await screenshot(narrow.page, "narrow-copy-success.png");
 
+    const keyboard = await context({ clipboard: "slow" });
+    await open(keyboard.page);
+    const keyboardCopy = keyboard.page.getByRole("button", {
+      name: "Copy Codex prompt",
+      exact: true,
+    });
+    await keyboardCopy.focus();
+    await keyboard.page.keyboard.press("Enter");
+    await keyboard.page.keyboard.press("Enter");
+    await keyboard.page.waitForFunction(
+      (expected) =>
+        document.querySelector("#copy-status")?.textContent.trim() === expected,
+      firstRunSuccess,
+    );
+    assert.equal(
+      await keyboardCopy.evaluate((button) => document.activeElement === button),
+      true,
+      "Keyboard focus must stay on the copy button while the clipboard write is pending.",
+    );
+    assert.equal(
+      await keyboard.page.evaluate(() => window.__onboardingCopyAttempts),
+      1,
+      "A second activation during a pending write must be ignored.",
+    );
+    await keyboard.owned.close();
+    receipt.checks.push({
+      name: "keyboard copy keeps focus on the button and ignores a second activation while pending",
+      status: "PASS",
+    });
+
+    const managedGuide = await context();
+    await open(managedGuide.page, "/updates.html#setup-title");
+    const managedGuidance = await managedGuide.page.evaluate(() => {
+      const card = document.querySelector("#managed-setup");
+      const above = card.previousElementSibling;
+      const button = card.querySelector("#copy-managed-prompt");
+      const range = document.createRange();
+      range.setStartBefore(card);
+      range.setEndBefore(button);
+      return `${above.innerText}\n${range.toString()}`;
+    });
+    assert.match(
+      managedGuidance,
+      /Python 3/,
+      "Show the Python 3 requirement before the managed copy button.",
+    );
+    await managedGuide.owned.close();
+    receipt.checks.push({
+      name: "updates names Python 3 before the managed copy button",
+      status: "PASS",
+    });
+
     const native = await context({ clipboard: "native" });
     await open(native.page);
     assert.equal(
@@ -326,7 +382,7 @@ export async function checkOnboardingBrowser({
     await native.page.waitForFunction(
       (expected) =>
         document.querySelector("#copy-status")?.textContent.trim() === expected,
-      success,
+      firstRunSuccess,
     );
     assert.equal(
       await native.page.evaluate(() => navigator.clipboard.readText()),

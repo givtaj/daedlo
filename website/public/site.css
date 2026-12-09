@@ -233,7 +233,7 @@ summary:focus-visible {
     font-size: 10px;
   }
 }
-@media (max-width: 370px) {
+@media (max-width: 384px) {
   .masthead {
     gap: 8px;
   }
@@ -247,4 +247,12 @@ summary:focus-visible {
     font-size: 27px;
     gap: 5px;
   }
+}
+@media (max-width: 340px) {
+  .masthead .install-link span[aria-hidden="true"] {
+    display: none;
+  }
+}
+code.nowrap {
+  white-space: nowrap;
 }

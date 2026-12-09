@@ -2,58 +2,141 @@
 
 ## Sample save as the front door and a shorter first-run prompt · December 7, 2026
 
+**Passed from source and on a locally staged site on macOS arm64 with Node
+22.20.0. Codex has not run either prompt and no outside tester has had a
+session: both are NOT RUN.** Every rehearsal below was run by a different
+coding agent (Claude Code) standing in for Codex.
+
 Before this change, the **Start with Codex** link in every masthead led to a
 924-word prompt that also set up registration, the signed update feed and
 upgrade rehearsal. The docs page opened with the Universal prerelease and a
 recorded result. The sample came after both and asked for exact Node 24.22.2
-and npm 11.21.2. Against that source, 16 of the 112 revised website checks
-failed, including “A first-run prompt should stay under 400 words; this one has
-924.” The three new [first-run guidance checks](../tests/release-first-run-guidance.test.mjs)
-failed against `c37fec2`: the README showed no sample commands, the onboarding
-guide started new integrations on the managed contract and no tester guide
-existed.
+and npm 11.21.2. Against `origin/main` at `20b7d5c`, staged the way the
+publisher stages it, 29 of the 125 final website tests failed. All 6
+[first-run guidance checks](../tests/release-first-run-guidance.test.mjs)
+failed as well: the README showed no sample commands, the onboarding guide
+started new integrations on the managed contract and no tester guide existed.
 
 The staged homepage, docs page and Get started page now lead with the sample
-save. The first-run prompt has 379 words and one archive digest. It installs
-the verified kit and checks one flow and one negative case through the plain
-`daedlo` CLI. It tells Codex to skip native setup, managed registration and the
-update feed. Managed setup has its own later prompt on the updates page, which
-also keeps the upgrade, recovery and licence history. The README, docs index
-and onboarding guide follow the same order. The new [tester guide](tester-guide.md)
-asks for the time each step took and every request for help.
+save. The first-run prompt has 602 words and one archive digest. It installs
+the verified kit, then checks one flow, one case the app must refuse and one
+repeat through the plain `daedlo` CLI. It tells Codex to skip native setup,
+managed registration, the update feed and Ninja-Update. Managed setup has its
+own later prompt of 628 words on the updates page, which also keeps the
+upgrade, recovery and licence history. The README, docs index, onboarding
+guide and skill follow the same order. The new
+[tester guide](tester-guide.md) asks for the time each step took and every
+request for help. Beside the prompt, the Get started page says that a stand-in
+agent rehearsed it and that Codex itself has not run it yet.
 
-On macOS arm64 with Node 22.20.0, npm 10.9.3 and Rust 1.96.0, the three sample
-commands completed in an export of the pinned sample source
-`6fb9fecea563058298417d3f0c16754b5376e57d`. That source's own sample check
-passed 2 of 2. Toolchains and download caches already existed. Hosted CI runs
-the sample on Linux with Node 22.23.4 and 24.22.2. These results support the
-relaxed “Node.js 22 or 24” requirement. An Intel Mac and Windows remain
-untested.
+### Sample
 
-The digest rendered into the first-run prompt matched the staged alpha.12
-archive, and the install block from that kit's `START_HERE.md` completed. Every
-file named by either prompt exists in the installed tools, and the alpha.12 CLI
-accepts `--project` and `--report`.
+The three sample commands completed in an export of the pinned sample source
+`6fb9fecea563058298417d3f0c16754b5376e57d` with Node 22.20.0, npm 10.9.3 and
+Rust 1.96.0. With the toolchain, crates and Chromium already cached, three
+later runs took 8.3, 7.0 and 6.5 seconds. Each showed **Rejected** and
+`Pending draft` in the viewer and wrote the two reports the docs page
+describes. Further checks of what the page says:
 
-The staged site passed 112 website tests and the 13-page link and archive
-check. Chromium copied both prompts with their rendered values and selected the
-text when clipboard access was denied. The sample stayed above the Codex prompt
-on the first screen of Get started. The three hero actions were followed by
-keyboard at 1365 × 900 and 390 × 844, and layout fit 1440, 390 and 320 px.
-Desktop and phone screenshots of the homepage, Get started, docs, guide and
-updates pages were inspected.
+- A hang-up signal left the CLI running and the viewer answering, and the
+  page's `pkill` pattern matched that process.
+- Without `cargo` on PATH the third command failed with
+  `Error: spawn cargo ENOENT`.
+- Dependencies, toolchain and Chromium measured about 1.17 GiB, 95% of it
+  outside the folder.
+- Playwright 1.65.0 lists no Chromium build for macOS 13, Ubuntu 20.04 or
+  Debian 11.
 
-`npm run check` and all 343 runtime tests passed. Of 882 release tests, 881
-passed and one was skipped. An earlier run without the workspace build failed
-three native browser tests on a missing `target/debug/notebook-engine`; they
-passed after `cargo build --workspace --locked`, which CI also runs first. A
-one-off check resolved all 66 local links and anchors in the five edited
-Markdown files.
+Hosted CI is configured to run the sample check on Ubuntu 24.04 with Node
+22.23.4 and 24.22.2.
 
-Neither prompt has been run by Codex against an application, and no outside
-tester session has taken place. Both remain NOT RUN. The site still installs
-alpha.12. These are local source and staged-site results. Production rollout
-requires separate approval.
+### First-run prompt
+
+The digest rendered into the prompt matched the staged alpha.12 archive, the
+install block from that kit's `START_HERE.md` completed and every file the two
+prompts name exists in the installed tools.
+
+The prompt was rehearsed in four rounds on throwaway copies of small local
+apps: a contacts app, a tasks app, a tasks app behind a sign-in and a contacts
+app where Daedlo was already set up. Each agent received the pasted prompt,
+one line naming the flow and the case to refuse, and a local mirror of the
+staged kit. A second agent then audited each run from its files and by
+running it again. Minutes are the agents' own, with warm caches; they are not
+a tester's times.
+
+| Round | Prompt | Reported by the runs | Found by the audits |
+| --- | --- | --- | --- |
+| 1 | 379 words | 2 runs: installation, flow and negative case PASS; 1 and 3 setup attempts; 8.0 and 8.2 minutes | Agreed. The saved report held only the last result, PASS was not tied to outcome and effect, and “setup attempts” had no definition |
+| 2 | 468 words | 2 runs PASS with 5 and 1 attempts in 12 and 9 minutes. A third, given no case to refuse, asked first and installed nothing | Agreed. Every run was over before anyone could have watched, and one run rebuilt its model twice over typed input |
+| 3 | 586 words | 4 runs PASS with 1 attempt each and no model rebuild, in 11.9, 11.9, 14.5 and 5.9 minutes. The already-set-up app was reused without a download. A fifth, given no case to refuse, asked first | Confirmed installation, flow, refused case and repeat in all four. A dropped save would have been caught in all four. The sign-in password was in no file outside the ignored login file. One of four READMEs failed when pasted as written, only the first of three launches waited for the user, and the attempt formula read literally gave 4, 2, 2 and 1 |
+| 4 | 602 words | 4 runs PASS with 1 attempt each and no model rebuild, in 13.0, 11.7, 13.6 and 7.5 minutes. The already-set-up app was reused without a download | Confirmed all four, and the attempt formula gave the reported 1 in each. Every launch waited for the user before running anything. A dropped save was caught in all four when tried. The sign-in password was again in no file outside the ignored login file. The leftover commands ran twice as pasted in two of four READMEs, and in all four from a new terminal at the repository root with comment lines left out. Every list of what was created left out the agent's own helper files and cache entries |
+
+A 479-word wording between rounds 2 and 3 was reviewed and not rehearsed. No
+run used the managed layer. The prompt grew from 379 to 602 words because
+each audit found something a tester would trip on, and its test now caps it
+at 605 words.
+
+The prompt is frozen at the round 4 wording. The four audits of that round
+made 103 findings, none a blocker and four major. Those four stay open:
+
+- One README's flow block had comment lines, and pasted whole into a stock
+  macOS zsh it hung at a quote prompt.
+- One README's launch command began with a relative `cd`, so a second paste in
+  the same terminal failed.
+- Every rehearsal fixed the viewer's port. With the default random port a
+  leftover flow command may need the printed address filled in: NOT RUN.
+- One run made the reload check a second run, so the report saved for its
+  flow launch does not show the save.
+
+For the later repeat, the tester guide now tells the host to ask for a new
+terminal in the app's repository and one command at a time, without the
+comment lines. The alpha.12 viewer marks the last step of an expected refusal
+**Needs attention**; the docs page and the tester guide say so.
+
+### Checks
+
+| Check | Result |
+| --- | --- |
+| Website tests on the locally staged site | 125 of 125 passed; acceptance passed for 13 pages |
+| The same tests on a site staged the way the publisher stages it | 125 of 125 passed; acceptance and manifest passed |
+| First-run guidance and pull-request content checks in a clean clone of the committed files | 8 of 8 passed |
+| Chromium: prompt copy, hero actions by keyboard, layout at 1440, 390 and 320 px | Passed in Chromium 158.0.8127.18 |
+| `npm run check` and `npm test` | Passed; 353 of 353 |
+| `tests/release-*.test.mjs` and `tests/alpha4-*.test.mjs`, workspace built first | 886 of 887 passed; 1 skipped, which needs an exact migration bundle |
+| Public metadata, guardrails, CI policy and Compose CI tests | 141 of 141 passed; the public metadata check passed with the new files included |
+| Local links and anchors in the edited Markdown files | 152 checked in eight files, none broken |
+
+The three Chromium page checks ran locally only; hosted CI does not run them.
+
+The website tests were not part of pull-request CI. The new
+[pull-request content check](../tests/release-website-content.test.mjs) runs
+them on a copy of the committed website files, skips the four that need a
+staged release and requires each of 121 named tests to pass. It failed when
+the homepage button was reworded, when a skipped test was renamed, when a
+listed test was renamed or removed, when the list lost its order and when
+`website/README.md` lost the command that regenerates the list. It passed
+again after each was restored. Regenerating the list is refused when `CI` is
+set.
+
+Two open pull requests touch the same files. Merged on trial with the
+alpha.13 publisher change (pull request 66 at `76509a8`), one hunk of
+`website/templates/install.html` conflicted. With this change's side kept,
+the guidance checks passed and the content check named the one test that
+pull request renames; with its list regenerated (122 names) it passed. The
+website tests on a site staged with alpha.13 are NOT RUN. Merged on trial with
+pull request 76 at `9266e55`, alone and after pull request 66, only this
+record conflicted, because both add an entry at the top. With both entries
+kept, the guidance, content and safeguard checks passed.
+
+Not run: Codex and an outside tester on either prompt, the managed prompt, the
+Swagger route of the first-run prompt, Codex's discovery of the installed
+skill, a cold first run of the sample or the kit, an Intel Mac, Windows, Node
+26, a real macOS 13 or older Linux, and the publisher's `wrangler` dry run.
+
+The site still installs alpha.12. Nothing was deployed from this branch.
+Merging to `main` publishes these pages at the next successful run of the
+publishing workflow, which runs daily at 04:23 UTC and on a manual run and
+has no approval step of its own.
 
 ## One shared runtime for the Universal recorder · December 7, 2026
 
@@ -3063,7 +3146,7 @@ ID `1391092739`, default branch `main`, visibility **private**:
   feature configuration; the audit tool explicitly does not establish these.
   Inspect and read back supported controls during the separately approved switch.
 
-The [launch checklist](public-launch.md#final-owner-decision-and-public-switch-sequence)
+The [launch checklist](public-launch.md#recorded-owner-decision-and-public-switch-sequence)
 owns the final sequence. Hosted CI and public-only enforcement remain open;
 **no launch-ready or public-access claim is made**. No visibility, ruleset,
 billing, credentials, history, release, website or customer dependency was changed.

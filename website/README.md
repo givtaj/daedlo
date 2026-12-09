@@ -36,7 +36,8 @@ as illustrations. Private traces and customer source must never enter this tree.
 The masthead opens `/docs` on desktop and mobile. The recorded Roots run links
 to its worked example there. Readers can continue to browser, Swagger UI or
 Compose setup and troubleshoot a missing report or uncertain save on the site.
-The native setup links to the versioned prompt on the installation page.
+The browser-app setup links to the first-run prompt on the get-started page.
+Managed setup has its own prompt on the updates page.
 
 ## Sample first, then one first-run prompt
 
@@ -45,12 +46,23 @@ with the sample save at `/docs#sample-save`. `/install` is the get-started page:
 its first card sends visitors to the sample, and the Codex route follows.
 
 The first-run prompt on `/install` covers install, one existing flow and one
-negative case through the plain `daedlo` CLI. It stays under 400 words, carries
+negative case through the plain `daedlo` CLI. It has at most 605 words, carries
 one archive digest and tells the agent to skip native setup, managed
 registration, the update feed and Ninja-Update. Managed registration, feed
 pinning and upgrade/rollback rehearsal have their own later prompt at
-`/updates.html#setup-title`. Upgrade, recovery and licence history live on the
-updates page, not on get started. Website tests enforce each of these.
+`/updates.html#setup-title`. Upgrade and recovery procedures and the licence
+history live on the updates page. Get started keeps only a collapsed section of
+release checks and alpha history. The website tests check these on a staged
+site; `tests/release-website-content.test.mjs` runs the ones that need no staged
+release in the full pull-request CI job, which runs for every change outside
+`docs/plan.md` and `docs/verification.md`. That test keeps the names of the
+website tests it expects to pass in `tests/fixtures/website-content-tests.txt`.
+After adding, renaming or removing a website test, regenerate the list from a
+green run:
+
+```sh
+DAEDLO_UPDATE_WEBSITE_TEST_LIST=1 node --test tests/release-website-content.test.mjs
+```
 
 Swagger UI requests use the shipped standalone integration and explicit operation
 policy. Native managed Swagger onboarding and updates are unsupported; managed

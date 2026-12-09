@@ -55,7 +55,7 @@
         <ul class="guide-routes">
           <li>
             <a href="/docs#sample-save">Run a sample save</a>
-            <p>Start here. Three commands run a disposable note editor on macOS or Linux, with no Codex or account. You see one save succeed and one get refused.</p>
+            <p>Start here. Three commands run a disposable note editor on macOS or Linux, with no Codex or account. One save succeeds and a second is refused, and you read both reports.</p>
           </li>
           <li>
             <a href="#read-a-result">Inspect a recorded save</a>
@@ -63,7 +63,7 @@
           </li>
           <li>
             <a href="/install.html#agent">Connect your browser flow</a>
-            <p>On macOS arm64, open your project in Codex. Use the first-run prompt to run one existing flow in the local viewer and check its outcome.</p>
+            <p>On an Apple silicon Mac, open your project in Codex. Use the first-run prompt to run one existing flow in the local viewer and check its outcome.</p>
           </li>
           <li>
             <a href="#swagger">Check a Swagger response</a>
@@ -191,8 +191,14 @@
           <a href="https://github.com/givtaj/daedlo/blob/main/docs/evidence-reporting.md">How to record persistence evidence.</a>
         </p>
         <p>
-          The managed integration keeps one session for execution, the viewer
-          and run reports. Its native launcher archives each finalized report
+          On a first run through the plain <code>daedlo</code> CLI, the
+          <code>--report</code> file is written when you press Ctrl+C once and
+          holds only the last run’s result. Give each launch a new report file
+          name.
+        </p>
+        <p>
+          After you add managed updates, the managed integration keeps one
+          session for execution, the viewer and run reports. Its native launcher archives each finalized report
           immediately. Reports remain bounded: memory keeps 16 completed runs,
           and each report retains at most 200 events. Check the truncation
           indicator; archiving cannot recover events already omitted from a long
@@ -222,11 +228,11 @@
         </p>
         <p>
           Application-specific integration or a configured Swagger profile is
-          required. Linux, Windows and Claude Code onboarding remain unverified.
-          Fresh OS/toolchain installation and independent self-service
-          onboarding are outside this alpha. Complete the handoff by preserving
-          evidence, closing owned resources, then relaunching and repeating the
-          flow.
+          required. Linux, Intel Macs, Windows and Claude Code onboarding remain
+          unverified. Fresh OS/toolchain installation is outside this alpha, and
+          onboarding without help from the Daedlo team has not been observed
+          yet. Complete the handoff by preserving evidence, closing owned
+          resources, then relaunching and repeating the flow.
         </p>
         <div class="guide-callout">
           <p>To explore a draft or an uncertain save step by step, try the
