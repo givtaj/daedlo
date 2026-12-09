@@ -309,7 +309,7 @@ code.nowrap {
 }
 .receipt.wide ol {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .receipt.wide li + li {
   border-left: 1px dashed var(--dash);
@@ -499,7 +499,7 @@ code.nowrap {
 /* Tester invitation */
 .invite {
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   gap: 6%;
   align-items: center;
   border: 1px solid var(--ink);
@@ -530,7 +530,7 @@ code.nowrap {
 }
 @media (max-width: 760px) {
   .receipt.wide ol {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .receipt.wide li + li {
     border-left: 0;
@@ -560,8 +560,14 @@ code.nowrap {
     font-size: 13.5px;
     padding: 16px 14px;
   }
+  /* Keep the button above the second, longest command line. */
+  .command-copy {
+    top: 8px;
+    right: 8px;
+    padding: 7px 10px;
+  }
   .invite {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
     padding: 20px 18px;
   }

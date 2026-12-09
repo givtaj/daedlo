@@ -28,8 +28,11 @@ export async function checkHomepageCopy(browser, base) {
   });
   try {
     const page = await context.newPage();
-    await page.goto(url);
+    // Opening /#run can clear focus as Chromium finishes the jump to the
+    // fragment, so open the page and scroll to the block instead.
+    await page.goto(new URL("/", base).href);
     const block = page.locator("#run .command");
+    await block.scrollIntoViewIfNeeded();
     const button = block.getByRole("button", { name: "Copy", exact: true });
     assert.equal(
       await page.getByRole("button", { name: "Copy", exact: true }).count(),
