@@ -16,17 +16,12 @@ Start on the repository's **Code** page and run **Create a test issue**. It take
 
 The Rust model refuses each step unless you are signed in as `DAEDLO_GITHUB_LOGIN`, the page belongs to `DAEDLO_GITHUB_TEST_REPOSITORY` by both its URL and GitHub's repository metadata, and GitHub marks that repository private. A blank title is refused with `title_required` before anything is typed or clicked. The run shows as rejected and the effect as `not_attempted`.
 
-After the click, Daedlo reads your issues back from GitHub's REST API. It reports **Exactly one matching issue confirmed** and the effect `saved` only when the API lists exactly one issue with that title, created by your account since the run started, and its number matches the issue page. Otherwise the outcome is `unknown` and the effect `uncertain`, including when no token is set or the API call fails. The token is read from the environment for each readback. Daedlo does not print it, store it or put it in reports.
+Daedlo checks the save through GitHub's pages only, in the same signed-in Chrome. It calls no GitHub API and needs no token. Before typing the title, it opens a new tab, loads the repository's issues list (all states, newest first), notes the highest issue number and closes the tab. If that list cannot be read, it creates nothing. After the click it opens another tab and:
 
-### Make a read-only token for the readback
+1. loads the new issue's page (the number from the page the click landed on) and checks the repository, the exact title and that the author is `DAEDLO_GITHUB_LOGIN`;
+2. loads the issues list again and counts issues with that exact title, opened by your account, numbered above the one noted before the click. GitHub's list can show a new issue a few seconds late, so Daedlo reads it up to 6 times, 1.5 seconds apart, and stops as soon as the new issue is listed.
 
-In GitHub, open **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens** and choose **Generate new token**. Use a short expiration and select:
-
-- **Resource owner:** the account that owns the test repository.
-- **Repository access:** **Only select repositories**, then only the test repository.
-- **Repository permissions:** **Issues: Read-only**. GitHub adds **Metadata: Read-only** itself.
-
-Do not grant write access: Daedlo creates the issue through the page in your signed-in Chrome, not through the API.
+The tab is then closed and the GitHub tab you started from is brought back to the front. Daedlo reports **Exactly one matching issue confirmed** and the effect `saved` only when both pages agree: one such issue in the list, with the number of the page the click landed on. Otherwise the outcome is `unknown` and the effect `uncertain`, for example when the list shows two matching issues, the issue page shows another author, or the list still lacks the issue after the last read. Running the recipe twice within a few seconds can also give `unknown`, because the earlier issue may not be listed yet when the second run notes the highest number.
 
 ## Run from the repository root
 
@@ -40,10 +35,9 @@ DAEDLO_GITHUB_LOGIN=your-github-login node packages/runtime/src/cli.mjs \
 
 Approve Chrome’s connection request. If Daedlo offers several GitHub tabs, choose the homepage or the **All repositories** tab you intend to use. Open the monitor URL printed by the CLI and click **Open all repositories**. To run it again, use Back in the GitHub tab. See [Use my open Chrome](../../packages/runtime/README.md#use-my-open-chrome) for connection setup and the optional local server address.
 
-For test issues, open your private test repository's **Code** page in that Chrome profile and set the two extra variables. `read -rs` keeps the token out of your shell history: paste it and press Enter.
+For test issues, open your private test repository's **Code** page in that Chrome profile and also set `DAEDLO_GITHUB_TEST_REPOSITORY`:
 
 ```sh
-read -rs DAEDLO_GITHUB_TOKEN && export DAEDLO_GITHUB_TOKEN
 DAEDLO_GITHUB_LOGIN=your-github-login \
 DAEDLO_GITHUB_TEST_REPOSITORY=your-github-login/your-private-test-repository \
   node packages/runtime/src/cli.mjs \
@@ -54,7 +48,7 @@ Choose the repository tab when Daedlo asks, then run **Create a test issue** in 
 
 ## Run the regression checks
 
-After building the model, run both commands from the repository root. The browser check serves synthetic GitHub pages in a disposable Chromium context and a fake issues API on `127.0.0.1`. Its browser uses a proxy that refuses every connection, so a request the fixtures do not serve fails instead of reaching github.com. It does not read your `DAEDLO_GITHUB_TEST_REPOSITORY` or `DAEDLO_GITHUB_TOKEN`.
+After building the model, run both commands from the repository root. The browser check serves synthetic GitHub pages, including the issue page and issues list the readback loads, in a disposable Chromium context. Its browser uses a proxy that refuses every connection, so a request the fixtures do not serve fails instead of reaching github.com. It also checks that no request goes to `api.github.com`. It does not read your `DAEDLO_GITHUB_TEST_REPOSITORY`.
 
 ```sh
 node integrations/github/model-test.mjs

@@ -586,8 +586,9 @@ impl ApplicationModel for GitHub {
     }
 }
 
-/// A created issue needs the issue page and an independent API readback that
-/// agree. Missing or malformed readback is never success.
+/// A created issue needs the flow's issue page and an independent browser
+/// readback that agree: the adapter loads the issue page and the issues list
+/// fresh in another tab. Missing or malformed readback is never success.
 fn verify_issue(facts: &Facts, title: &str, evidence: &Value) -> (OutcomeKind, &'static str) {
     let Some(number) = facts
         .test_repository()

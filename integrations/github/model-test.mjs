@@ -254,7 +254,7 @@ console.log(
 );
 
 // Test issues: a configured private repository, three guarded steps and an
-// independent API readback. Rust enforces every guard, including the title.
+// independent browser readback. Rust enforces every guard, including the title.
 const testRepository = "Example-Team/Private.Tests";
 const otherRepository = "example-team/other-tests";
 const repository = {

@@ -7,13 +7,13 @@ const origin = new URL(home).origin;
 const loginPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
 const indicatorTimeout = 1_500;
 const navigationTimeout = 10_000;
-const defaultApi = "https://api.github.com";
-const readbackTimeout = 10_000;
-// GitHub may list a new issue a moment after its page opens.
-const readbackAttempts = 3;
-const readbackInterval = 1_000;
-// GitHub reports whole seconds; allow for clock skew against this computer.
-const clockTolerance = 30_000;
+// GitHub's issues list can show a new issue a few seconds after its page opens.
+const listAttempts = 6;
+const listInterval = 1_500;
+// How long a loaded list may take to render its rows or its empty state.
+const listRenderTimeout = 3_000;
+// All states, newest first.
+const listQuery = "is:issue sort:created-desc";
 
 function isGitHub(url) {
   return url?.origin === origin && !url.username && !url.password;
@@ -123,6 +123,17 @@ async function readVisibilityLabel(page) {
 }
 
 const issueTitles = '[data-testid="issue-title"], .js-issue-title';
+// The author link in the issue header (current and classic GitHub).
+const issueAuthors =
+  '[data-testid="issue-body-header-author"], .gh-header-meta a.author';
+// Issues list rows: the title link, its row and the author in that row.
+const listTitleLinks =
+  'a[data-testid="issue-pr-title-link"], .js-issue-row a.js-navigation-open';
+const listRow =
+  'xpath=ancestor::*[self::li or contains(concat(" ", normalize-space(@class), " "), " js-issue-row ")][1]';
+const listAuthors = '[data-testid="created-by-login"], .opened-by a';
+const emptyList = ".blankslate, .Blankslate";
+const nextListPage = 'a[rel="next"]';
 
 async function readIssueTitle(page) {
   const titles = new Set();
@@ -143,6 +154,18 @@ function identity(value, expectedAccount) {
   const name = value.trim().replace(/^@/, "");
   if (!validLogin(name)) return "ambiguous";
   return name.toLowerCase() === expectedAccount ? "expected" : "different";
+}
+
+async function textIdentity(locator, expectedAccount) {
+  const result = [];
+  for (const match of await locator.filter({ visible: true }).all())
+    result.push(
+      identity(
+        await match.textContent({ timeout: indicatorTimeout }),
+        expectedAccount,
+      ),
+    );
+  return summarize(result);
 }
 
 function summarize(identities) {
@@ -427,55 +450,98 @@ async function waitForIssuePage(page, route, repository, markers) {
   }
 }
 
-function apiOrigin(value) {
-  const url = URL.parse(value);
-  const local = ["127.0.0.1", "localhost", "[::1]"].includes(url?.hostname);
-  if (
-    !url ||
-    !(url.protocol === "https:" || (url.protocol === "http:" && local)) ||
-    url.username ||
-    url.password ||
-    url.pathname !== "/" ||
-    url.search ||
-    url.hash
-  )
-    throw Error("The GitHub API address must be an https origin.");
-  return url.origin;
+async function waitVisible(locator, timeout) {
+  try {
+    await locator.first().waitFor({ state: "visible", timeout });
+  } catch (error) {
+    // The caller checks what was rendered.
+    if (error?.name !== "TimeoutError") throw error;
+  }
 }
 
-// Lists this account's issues in the test repository without following redirects,
-// so the token is only ever sent to the configured API origin.
-async function listIssues(api, repository, login, since, token) {
-  const url = new URL(`/repos/${repository}/issues`, api);
-  url.search = new URLSearchParams({
-    state: "all",
-    creator: login,
-    since: new Date(since).toISOString(),
-    sort: "created",
-    direction: "desc",
-    per_page: "100",
-  }).toString();
-  const response = await fetch(url, {
-    headers: {
-      accept: "application/vnd.github+json",
-      authorization: `Bearer ${token}`,
-      "user-agent": "daedlo-github-readback",
-      "x-github-api-version": "2022-11-28",
-    },
-    redirect: "error",
-    signal: AbortSignal.timeout(readbackTimeout),
+// Loads an issue page fresh and reads its repository, title and author.
+async function readIssuePage(tab, repository, number, expectedAccount) {
+  const address = new URL(`/${repository}/issues/${number}`, origin).href;
+  await tab.goto(address, {
+    waitUntil: "domcontentloaded",
+    timeout: navigationTimeout,
   });
-  if (!response.ok) return null;
-  const issues = await response.json();
-  return Array.isArray(issues) ? issues : null;
+  const deadline = Date.now() + navigationTimeout;
+  for (const marker of [issueTitles, issueAuthors])
+    await waitVisible(
+      tab.locator(marker).filter({ visible: true }),
+      Math.max(1, deadline - Date.now()),
+    );
+  const expected = { route: "issue", repository, number };
+  if (!isDeepStrictEqual(issuePageAt(tab.url()), expected)) return null;
+  const page = {
+    marker: await readRepositoryMarker(tab),
+    title: await readIssueTitle(tab),
+    author: await textIdentity(tab.locator(issueAuthors), expectedAccount),
+  };
+  // The tab must not have moved while it was read.
+  return isDeepStrictEqual(issuePageAt(tab.url()), expected) ? page : null;
 }
 
-export function createProject({ githubApi = defaultApi } = {}) {
+// The repository's issues list with this adapter's query, however GitHub
+// encodes it in the address.
+function listShown(address, repository) {
+  const query = URL.parse(address)?.searchParams.get("q");
+  return (
+    issuePageIs(address, "issues", repository) &&
+    query?.trim().split(/\s+/).join(" ") === listQuery
+  );
+}
+
+// Loads the repository's issues list, all states and newest first, and reads
+// each row's number, title and author. Null when the list cannot be trusted.
+async function readIssueList(tab, repository, expectedAccount) {
+  const address = new URL(`/${repository}/issues`, origin);
+  address.search = new URLSearchParams({ q: listQuery }).toString();
+  await tab.goto(address.href, {
+    waitUntil: "domcontentloaded",
+    timeout: navigationTimeout,
+  });
+  await waitVisible(
+    tab.locator(listTitleLinks + ", " + emptyList).filter({ visible: true }),
+    listRenderTimeout,
+  );
+  if (
+    !listShown(tab.url(), repository) ||
+    (await readRepositoryMarker(tab)) !== repository
+  )
+    return null;
+  const rows = new Map();
+  for (const link of await tab
+    .locator(listTitleLinks)
+    .filter({ visible: true })
+    .all()) {
+    const href = await link.getAttribute("href", { timeout: indicatorTimeout });
+    const shown = issuePageAt(URL.parse(href ?? "", origin)?.href);
+    if (shown?.route !== "issue" || shown.repository !== repository)
+      return null;
+    const row = {
+      title:
+        (await link.textContent({ timeout: indicatorTimeout }))?.trim() ?? "",
+      author: await textIdentity(
+        link.locator(listRow).locator(listAuthors),
+        expectedAccount,
+      ),
+    };
+    const known = rows.get(shown.number);
+    if (known && !isDeepStrictEqual(known, row)) return null;
+    rows.set(shown.number, row);
+  }
+  const more =
+    (await tab.locator(nextListPage).filter({ visible: true }).count()) > 0;
+  return listShown(tab.url(), repository) ? { rows, more } : null;
+}
+
+export function createProject() {
   const login = process.env.DAEDLO_GITHUB_LOGIN?.trim();
   if (!validLogin(login))
     throw Error("Set DAEDLO_GITHUB_LOGIN to the expected GitHub username.");
   const expectedAccount = login.toLowerCase();
-  const api = apiOrigin(githubApi);
   // Rust reports a missing or invalid value; issue actions stay unavailable.
   const testRepository =
     process.env.DAEDLO_GITHUB_TEST_REPOSITORY?.trim() || null;
@@ -510,55 +576,94 @@ export function createProject({ githubApi = defaultApi } = {}) {
           );
         return testSlug;
       };
-      // Per-run issue evidence. The token is read when needed and never stored.
-      let run = { startedAt: 0, title: null, dispatched: false };
+      // Readback reads GitHub's own pages in separate tabs of this browser
+      // context. Tabs that fail to close are kept and closed later.
+      const readbackTabs = new Set();
+      async function closeReadbackTabs() {
+        for (const tab of readbackTabs) {
+          try {
+            await tab.close();
+            readbackTabs.delete(tab);
+          } catch {}
+        }
+        if (readbackTabs.size)
+          throw Error("A GitHub readback tab could not be closed.");
+      }
+      async function inReadbackTab(read) {
+        const tab = await context.newPage();
+        readbackTabs.add(tab);
+        try {
+          return await read(tab);
+        } finally {
+          try {
+            await tab.close();
+            readbackTabs.delete(tab);
+          } catch {}
+          // Show the flow's tab again; this only changes focus.
+          await page.bringToFront().catch(() => {});
+        }
+      }
+      // Per-run issue evidence.
+      let run = { title: null, baseline: null, dispatched: false };
       let confirmed = false;
       async function readback(after) {
-        const token = process.env.DAEDLO_GITHUB_TOKEN?.trim();
-        if (!token || !testSlug) return {};
         const shown = after.facts;
-        let count = 0;
-        let number = null;
-        for (let attempt = 1; attempt <= readbackAttempts; attempt++) {
-          const issues = await listIssues(
-            api,
+        const number =
+          shown.issue_route === testSlug && shown.repository_marker === testSlug
+            ? shown.issue_number
+            : null;
+        if (!testSlug || run.baseline === null || !Number.isSafeInteger(number))
+          return {};
+        return inReadbackTab(async (tab) => {
+          const issue = await readIssuePage(
+            tab,
             testSlug,
+            number,
             expectedAccount,
-            run.startedAt - clockTolerance,
-            token,
           );
-          if (!issues) return {};
-          const matches = issues.filter(
-            (issue) =>
-              issue &&
-              !issue.pull_request &&
-              issue.title === run.title &&
-              typeof issue.user?.login === "string" &&
-              issue.user.login.toLowerCase() === expectedAccount &&
-              Date.parse(issue.created_at) >= run.startedAt - clockTolerance,
+          const pageAgrees =
+            issue?.marker === testSlug &&
+            issue.title === run.title &&
+            issue.author === "expected";
+          let list;
+          for (let attempt = 1; ; attempt++) {
+            list = await readIssueList(tab, testSlug, expectedAccount);
+            if (!list) return {};
+            if (list.rows.has(number) || attempt === listAttempts) break;
+            await delay(listInterval);
+          }
+          // Every listed issue newer than the baseline must be on this page.
+          if (
+            list.more &&
+            ![...list.rows.keys()].some((listed) => listed <= run.baseline)
+          )
+            return {};
+          const newer = [...list.rows].filter(
+            ([listed, row]) => listed > run.baseline && row.title === run.title,
           );
-          count = matches.length;
-          number =
-            count === 1 && Number.isSafeInteger(matches[0].number)
-              ? matches[0].number
-              : null;
-          if (count > 0 || attempt === readbackAttempts) break;
-          await delay(readbackInterval);
-        }
-        confirmed =
-          number !== null &&
-          number === shown.issue_number &&
-          shown.issue_route === testSlug &&
-          shown.repository_marker === testSlug &&
-          shown.issue_title === run.title;
-        return { count, matching: confirmed, number };
+          // A same-title row whose author cannot be read could be a duplicate.
+          if (
+            newer.some(
+              ([, row]) => !["expected", "different"].includes(row.author),
+            )
+          )
+            return {};
+          const matches = newer.filter(([, row]) => row.author === "expected");
+          const listed = matches.length === 1 ? matches[0][0] : null;
+          confirmed = pageAgrees && listed === number;
+          return { count: matches.length, matching: confirmed, number: listed };
+        });
       }
       return {
         model: { id: "github_session_check", version: "4" },
-        beginRun() {
-          run = { startedAt: Date.now(), title: null, dispatched: false };
+        async beginRun() {
+          // Retry a retained readback tab before a new run.
+          await closeReadbackTabs();
+          run = { title: null, baseline: null, dispatched: false };
           confirmed = false;
         },
+        endRun: closeReadbackTabs,
+        close: closeReadbackTabs,
         observe: async () => ({
           connected: true,
           session: "github-home",
@@ -569,7 +674,7 @@ export function createProject({ githubApi = defaultApi } = {}) {
           try {
             return await readback(after);
           } catch {
-            // Network and API failures leave the readback unavailable.
+            // A page that fails to load or read leaves the readback unavailable.
             return {};
           }
         },
@@ -618,6 +723,20 @@ export function createProject({ githubApi = defaultApi } = {}) {
             // Rust has already refused a blank title; GitHub stores it trimmed.
             const value = typeof title === "string" ? title.trim() : "";
             if (!value) throw Error("Enter an issue title.");
+            // The newest listed issue before anything is typed. Without it a
+            // new issue cannot be told apart from older ones, so do not create one.
+            const list = await inReadbackTab((tab) =>
+              readIssueList(tab, repository, expectedAccount),
+            ).catch(() => null);
+            if (!list) {
+              x.recordFailure({
+                check: "issues_list_before_create",
+                label: "GitHub's issues list could not be read before creating",
+                write: "not_dispatched",
+              });
+              throw Error("GitHub's issues list could not be read.");
+            }
+            run.baseline = Math.max(0, ...list.rows.keys());
             const controls = issueControls(page, repository);
             await page.bringToFront();
             await x.fill(controls.title, value);
