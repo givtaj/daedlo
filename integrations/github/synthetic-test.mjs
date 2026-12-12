@@ -1,10 +1,17 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { createServer } from "node:http";
+import { createServer as createSocketServer } from "node:net";
 import { chromium } from "playwright";
 import { createDriverSession } from "../../packages/runtime/src/index.mjs";
 import { createProject } from "./project.mjs";
 
 const fixtureLogin = "daedlo-fixture-account";
 delete process.env.DAEDLO_GITHUB_LOGIN;
+// Never let a developer's own repository or token reach these fixtures.
+delete process.env.DAEDLO_GITHUB_TEST_REPOSITORY;
+delete process.env.DAEDLO_GITHUB_TOKEN;
 assert.throws(
   createProject,
   /DAEDLO_GITHUB_LOGIN/,
@@ -37,7 +44,15 @@ function html(head, body) {
     "</body></html>"
   );
 }
-const browser = await chromium.launch();
+// Keep every browser request offline. Playwright does not route the target of a
+// fulfilled redirect, so anything that escapes routing must fail here instead
+// of reaching the real GitHub.
+const offline = createSocketServer((socket) => socket.destroy());
+offline.listen(0, "127.0.0.1");
+await once(offline, "listening");
+const browser = await chromium.launch({
+  proxy: { server: "http://127.0.0.1:" + offline.address().port },
+});
 async function fixture(homeDocument, destination, exercise, options = {}) {
   const context = await browser.newContext({ serviceWorkers: "block" });
   let session;
@@ -275,7 +290,12 @@ async function checkRepositoryFailures() {
       "correct metadata on wrong route",
       listWith(repoLink(requestedRepo)),
       {
-        response: { status: 302, headers: { location: "/" + otherRepo } },
+        // A fulfilled redirect would bypass routing. Move after the click is read.
+        response: landing(
+          '<script>setTimeout(() => location.replace("/' +
+            otherRepo +
+            '"), 1000)</script>',
+        ),
         otherResponse: repoPage(requestedRepo),
       },
       "unknown",
@@ -305,7 +325,494 @@ async function checkRepositoryFailures() {
   }
 }
 
+// Test issues: synthetic GitHub pages that create issues in memory, and a
+// local fake REST API that reads them back with a bearer token.
+const testRepo = "fixture-org/private-tests";
+const otherTestRepo = "fixture-org/other-tests";
+const fakeToken = "fixture-token-" + randomUUID();
+const escapeHtml = (value) =>
+  value.replace(
+    /[&<>"']/g,
+    (c) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[c],
+  );
+
+async function startIssueApi() {
+  const api = { issues: new Map(), requests: [], mode: "normal" };
+  const server = createServer((request, response) => {
+    const url = new URL(request.url, "http://127.0.0.1");
+    const match = /^\/repos\/([^/]+\/[^/]+)\/issues$/.exec(url.pathname);
+    const authorized = request.headers.authorization === "Bearer " + fakeToken;
+    api.requests.push({
+      method: request.method,
+      repository: match?.[1].toLowerCase(),
+      authorized,
+      creator: url.searchParams.get("creator"),
+      state: url.searchParams.get("state"),
+    });
+    if (api.mode === "error") {
+      response.writeHead(500).end();
+      return;
+    }
+    if (!authorized) {
+      response.writeHead(401, { "content-type": "application/json" });
+      response.end('{"message":"Bad credentials"}');
+      return;
+    }
+    if (request.method !== "GET" || !match) {
+      response.writeHead(404).end();
+      return;
+    }
+    let items = [...(api.issues.get(match[1].toLowerCase()) ?? [])];
+    if (api.mode === "duplicate" && items.length)
+      items.push({ ...items[0], number: items[0].number + 1 });
+    if (api.mode === "other_number")
+      items = items.map((issue) => ({ ...issue, number: issue.number + 100 }));
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(JSON.stringify(items));
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  api.origin = "http://127.0.0.1:" + server.address().port;
+  api.close = async () => {
+    server.close();
+    await once(server, "close");
+  };
+  return api;
+}
+
+// The configured value is matched case-insensitively; pass undefined to unset it.
+function issueProject(api, ...configured) {
+  const repository = configured.length ? configured[0] : testRepo.toUpperCase();
+  if (repository === undefined)
+    delete process.env.DAEDLO_GITHUB_TEST_REPOSITORY;
+  else process.env.DAEDLO_GITHUB_TEST_REPOSITORY = repository;
+  return createProject({ githubApi: api.origin });
+}
+
+const repositoryPages = (
+  repository,
+  { account, label, metadata, next = 1 },
+) => {
+  const head =
+    meta(account) +
+    '<meta name="octolytics-dimension-repository_nwo" content="' +
+    repository +
+    '">' +
+    (metadata === null
+      ? ""
+      : '<meta name="octolytics-dimension-repository_public" content="' +
+        metadata +
+        '">');
+  const nav =
+    '<nav aria-label="Repository"><a href="/' +
+    repository +
+    '">Code</a><a href="/' +
+    repository +
+    '/issues">Issues <span class="Counter">0</span></a></nav>';
+  const page = (body) => ({
+    contentType: "text/html",
+    body: html(head, nav + body),
+  });
+  return {
+    home: page(
+      '<div id="repo-title-component"><strong itemprop="name"><a href="/' +
+        repository +
+        '">' +
+        repository.split("/")[1] +
+        "</a></strong>" +
+        (label ? '<span class="Label">' + label + "</span>" : "") +
+        "</div><main>README</main>",
+    ),
+    issues: page(
+      '<main><a href="/' +
+        repository +
+        '/issues/new">New issue</a><p>No issues yet</p></main>',
+    ),
+    form: page(
+      '<main><h1>Create new issue</h1><form method="post" action="/' +
+        repository +
+        "/issues/" +
+        next +
+        '"><label for="title">Add a title</label>' +
+        '<input id="title" name="title">' +
+        '<textarea aria-label="Add a description" name="body"></textarea>' +
+        '<button type="submit">Create</button></form></main>',
+    ),
+    issue: (issue) =>
+      page(
+        '<main><h1><bdi data-testid="issue-title">' +
+          escapeHtml(issue.title) +
+          "</bdi> <span>#" +
+          issue.number +
+          "</span></h1></main>",
+      ),
+  };
+};
+
+async function issueFixture(api, project, exercise, options = {}) {
+  const {
+    start = "home",
+    repository = testRepo,
+    account = fixtureLogin,
+    label = "Private",
+    metadata = "false",
+  } = options;
+  const context = await browser.newContext({ serviceWorkers: "block" });
+  const posts = [];
+  let session;
+  try {
+    await context.route("**/*", async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const [, owner, name, section, item, ...extra] = url.pathname.split("/");
+      const slug = owner + "/" + name;
+      if (
+        url.origin !== new URL(project.url).origin ||
+        ![testRepo, otherTestRepo].includes(slug) ||
+        extra.length
+      )
+        return route.abort();
+      const issues = api.issues.get(slug) ?? [];
+      const pages = repositoryPages(slug, {
+        account,
+        label,
+        metadata,
+        next: issues.length + 1,
+      });
+      // The form posts to the next issue's URL: a fulfilled redirect would
+      // bypass routing.
+      if (request.method() === "POST") {
+        if (section !== "issues" || item !== String(issues.length + 1))
+          return route.abort();
+        const title = new URLSearchParams(request.postData() ?? "").get(
+          "title",
+        );
+        const issue = {
+          number: issues.length + 1,
+          title: title.trim(),
+          user: { login: account },
+          created_at: new Date().toISOString(),
+        };
+        api.issues.set(slug, [...issues, issue]);
+        posts.push(slug);
+        return route.fulfill(pages.issue(issue));
+      }
+      if (request.method() !== "GET") return route.abort();
+      if (section === undefined) return route.fulfill(pages.home);
+      if (section === "issues" && item === undefined)
+        return route.fulfill(pages.issues);
+      if (section === "issues" && item === "new")
+        return route.fulfill(pages.form);
+      const issue = issues.find((i) => String(i.number) === item);
+      if (section === "issues" && issue)
+        return route.fulfill(pages.issue(issue));
+      return route.abort();
+    });
+    const page = await context.newPage();
+    const paths = { home: "", issues: "/issues", form: "/issues/new" };
+    await page.goto(new URL("/" + repository + paths[start], project.url).href);
+    session = await createDriverSession({
+      page,
+      context,
+      enginePath: project.enginePath,
+      adapter: project.createAdapter({ page, context }),
+    });
+    session.setSpeed("fast");
+    await exercise(session, page, posts);
+  } finally {
+    try {
+      await session?.close();
+    } finally {
+      await context.close();
+    }
+  }
+}
+
+const enabled = (snapshot, id) =>
+  snapshot.commands.find((c) => c.id === id) ??
+  snapshot.recipes.find((r) => r.id === id);
+
+function assertNoPrivateValues(value, name) {
+  const text = JSON.stringify(value).toLowerCase();
+  assert.equal(text.includes(fakeToken.toLowerCase()), false, name + ": token");
+  assert.equal(text.includes(testRepo), false, name + ": repository");
+  assert.equal(text.includes(fixtureLogin), false, name + ": login");
+}
+
+async function checkTestIssues() {
+  const api = await startIssueApi();
+  try {
+    const project = issueProject(api);
+
+    // Saved: the recipe clicks Issues, New issue and Create, then reads back.
+    process.env.DAEDLO_GITHUB_TOKEN = fakeToken;
+    await issueFixture(api, project, async (session, page, posts) => {
+      const before = await session.snapshot();
+      assert.equal(before.state.id, "github.signed_in_as_expected");
+      assert.equal(enabled(before, "open_issues").enabled, true);
+      assert.equal(enabled(before, "create_test_issue").enabled, true);
+      const result = await session.runRecipe(
+        "create_test_issue",
+        before.revision,
+      );
+      assert.equal(result.ok, true, result.error);
+      assert.equal(result.execution, "completed");
+      assert.equal(result.outcome.kind, "success");
+      assert.equal(
+        result.outcome.label,
+        "Exactly one matching issue confirmed",
+      );
+      assert.equal(result.effect.status, "saved");
+      assert.deepEqual(posts, [testRepo]);
+      assert.deepEqual(
+        api.issues.get(testRepo).map((issue) => issue.title),
+        ["Daedlo check"],
+      );
+      assert.equal(new URL(page.url()).pathname, "/" + testRepo + "/issues/1");
+      assert.ok(api.requests.length >= 1);
+      for (const request of api.requests) {
+        assert.equal(request.authorized, true);
+        assert.equal(request.repository, testRepo);
+        assert.equal(request.creator, fixtureLogin);
+        assert.equal(request.state, "all");
+      }
+      assertNoPrivateValues(
+        [
+          result,
+          await session.snapshot(),
+          session.report({ runId: result.runId }),
+          session.report(),
+        ],
+        "saved recipe",
+      );
+    });
+
+    // Saved from separate commands; GitHub stores the trimmed title.
+    api.requests.length = 0;
+    await issueFixture(api, project, async (session, page, posts) => {
+      for (const [command, params] of [
+        ["open_issues", {}],
+        ["open_new_issue", {}],
+        ["create_issue", { title: "  Second check  " }],
+      ]) {
+        const { revision } = await session.snapshot();
+        const result = await session.execute(command, params, revision);
+        assert.equal(result.outcome?.kind, "success", command);
+        assert.equal(
+          result.effect.status,
+          command === "create_issue" ? "saved" : "not_attempted",
+          command,
+        );
+      }
+      assert.equal(posts.length, 1);
+      assert.equal(api.issues.get(testRepo).at(-1).title, "Second check");
+    });
+    console.log(
+      "PASS test issue saved through Issues, New issue and Create with one matching readback",
+    );
+
+    // An empty title is refused by the model: nothing is typed or clicked.
+    for (const title of ["", "   "]) {
+      api.requests.length = 0;
+      const stored = api.issues.get(testRepo).length;
+      await issueFixture(
+        api,
+        project,
+        async (session, page, posts) => {
+          const before = await session.snapshot();
+          assert.equal(enabled(before, "create_issue").enabled, true);
+          const result = await session.execute(
+            "create_issue",
+            { title },
+            before.revision,
+          );
+          assert.equal(result.ok, false);
+          assert.equal(result.execution, "rejected");
+          assert.equal(result.error_code, "title_required");
+          assert.equal(result.effect.status, "not_attempted");
+          assert.deepEqual(posts, []);
+          assert.equal(api.issues.get(testRepo).length, stored);
+          assert.equal(api.requests.length, 0);
+          assert.equal(await page.locator("#title").inputValue(), "");
+          assert.equal(
+            new URL(page.url()).pathname,
+            "/" + testRepo + "/issues/new",
+          );
+        },
+        { start: "form" },
+      );
+    }
+    console.log("PASS empty issue title rejected before any input or write");
+
+    // Guards: wrong repository, public repository and wrong account.
+    for (const [name, options, code] of [
+      ["wrong repository", { repository: otherTestRepo }, "wrong_repository"],
+      [
+        "public repository",
+        { label: "Public", metadata: "true" },
+        "not_private",
+      ],
+      ["no visibility metadata", { metadata: null }, "not_private"],
+      ["wrong account", { account: "other-account" }, "wrong_account"],
+    ]) {
+      for (const [start, command, params] of [
+        ["home", "open_issues", {}],
+        ["issues", "open_new_issue", {}],
+        ["form", "create_issue", { title: "Daedlo check" }],
+      ]) {
+        const stored = (api.issues.get(options.repository ?? testRepo) ?? [])
+          .length;
+        await issueFixture(
+          api,
+          project,
+          async (session, page, posts) => {
+            const before = await session.snapshot();
+            const address = page.url();
+            assert.equal(enabled(before, command).enabled, false, name);
+            if (start === "home")
+              assert.equal(
+                enabled(before, "create_test_issue").enabled,
+                false,
+                name,
+              );
+            const result = await session.execute(
+              command,
+              params,
+              before.revision,
+            );
+            assert.equal(result.execution, "rejected", name);
+            assert.equal(result.error_code, code, name + " " + command);
+            assert.equal(result.effect.status, "not_attempted", name);
+            assert.deepEqual(posts, [], name);
+            assert.equal(page.url(), address, name);
+            assert.equal(
+              (api.issues.get(options.repository ?? testRepo) ?? []).length,
+              stored,
+              name,
+            );
+          },
+          { ...options, start },
+        );
+      }
+    }
+    // On its own page the test repository must show the Private label.
+    await issueFixture(
+      api,
+      project,
+      async (session) => {
+        const before = await session.snapshot();
+        assert.equal(enabled(before, "open_issues").enabled, false);
+        const result = await session.execute(
+          "open_issues",
+          {},
+          before.revision,
+        );
+        assert.equal(result.error_code, "not_private");
+        assert.equal(result.effect.status, "not_attempted");
+      },
+      { label: null },
+    );
+    console.log(
+      "PASS wrong repository, public repository and wrong account refused before any click",
+    );
+
+    // Readback that disagrees, fails or is impossible is never success.
+    for (const [name, mode, token] of [
+      ["two matching issues", "duplicate", fakeToken],
+      ["other issue number", "other_number", fakeToken],
+      ["API failure", "error", fakeToken],
+      ["token rejected", "normal", "wrong-" + fakeToken],
+      ["missing token", "normal", undefined],
+    ]) {
+      api.mode = mode;
+      api.requests.length = 0;
+      if (token === undefined) delete process.env.DAEDLO_GITHUB_TOKEN;
+      else process.env.DAEDLO_GITHUB_TOKEN = token;
+      const stored = api.issues.get(testRepo).length;
+      await issueFixture(
+        api,
+        project,
+        async (session, page, posts) => {
+          const before = await session.snapshot();
+          const result = await session.execute(
+            "create_issue",
+            { title: "Daedlo check" },
+            before.revision,
+          );
+          assert.equal(result.execution, "completed", name);
+          assert.equal(result.outcome.kind, "unknown", name);
+          assert.equal(result.effect.status, "uncertain", name);
+          assert.deepEqual(posts, [testRepo], name);
+          assert.equal(api.issues.get(testRepo).length, stored + 1, name);
+          assert.equal(
+            new URL(page.url()).pathname,
+            "/" + testRepo + "/issues/" + (stored + 1),
+            name,
+          );
+          if (token === undefined) assert.equal(api.requests.length, 0, name);
+          else assert.ok(api.requests.length >= 1, name);
+          assertNoPrivateValues(
+            [result, session.report({ runId: result.runId })],
+            name,
+          );
+        },
+        { start: "form" },
+      );
+    }
+    api.mode = "normal";
+    console.log(
+      "PASS readback disagreement, API failure and missing token give unknown",
+    );
+
+    // Configuration: issue actions need owner/name; account actions do not.
+    process.env.DAEDLO_GITHUB_TOKEN = fakeToken;
+    for (const value of [undefined, "not-a-repository", "a/b/c"]) {
+      const configured = issueProject(api, value);
+      await issueFixture(api, configured, async (session, page, posts) => {
+        const before = await session.snapshot();
+        assert.equal(before.state.id, "github.signed_in_as_expected");
+        for (const id of ["open_issues", "create_test_issue"]) {
+          assert.equal(enabled(before, id).enabled, false, String(value));
+          assert.match(
+            enabled(before, id).reason,
+            /DAEDLO_GITHUB_TEST_REPOSITORY/,
+          );
+        }
+        const verified = await session.execute(
+          "verify_account",
+          {},
+          before.revision,
+        );
+        assert.equal(verified.outcome.kind, "success");
+        const refused = await session.execute(
+          "open_issues",
+          {},
+          before.revision,
+        );
+        assert.equal(refused.execution, "rejected");
+        assert.match(refused.error_code, /^test_repository_(unset|invalid)$/);
+        assert.deepEqual(posts, []);
+      });
+    }
+    console.log(
+      "PASS issue actions unavailable without a valid DAEDLO_GITHUB_TEST_REPOSITORY",
+    );
+  } finally {
+    delete process.env.DAEDLO_GITHUB_TOKEN;
+    delete process.env.DAEDLO_GITHUB_TEST_REPOSITORY;
+    await api.close();
+  }
+}
+
 try {
+  await checkTestIssues();
   await checkExactRepository();
   await checkRepositoryFilter(true);
   await checkRepositoryFilter(false);
@@ -534,5 +1041,9 @@ try {
     "PASS missing destination witnesses, changed account and unexpected route",
   );
 } finally {
-  await browser.close();
+  try {
+    await browser.close();
+  } finally {
+    offline.close();
+  }
 }

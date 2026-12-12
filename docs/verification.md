@@ -1,5 +1,46 @@
 # Verification record
 
+## Test issues in a private GitHub repository · December 12, 2026
+
+**Offline checks passed. The live run on github.com has not happened yet.**
+The [GitHub integration](../integrations/github/README.md) model is now
+version 4. A **Create a test issue** recipe opens the Issues tab, then the
+**New issue** form, then creates the issue, in the one private repository named
+by `DAEDLO_GITHUB_TEST_REPOSITORY`. The Rust model refuses each step unless the
+configured account is signed in, the URL and GitHub's repository metadata both
+name that repository, and GitHub marks it private. A blank title is refused as
+`title_required` before anything is typed. After the click, the adapter reads
+the account's issues back through GitHub's REST API with a token from
+`DAEDLO_GITHUB_TOKEN`. Success requires exactly one issue with that title,
+created by the account since the run started, whose number matches the page.
+
+Opening the issue form takes two commands because the runtime re-authorizes
+every click against a fresh observation. GitHub's tab links navigate inside the
+page, so a second click in the same command would race the first navigation.
+
+The [protocol checks](../integrations/github/model-test.mjs) failed first
+against the version 3 model, which lacked the commands, then passed. In 25 new
+[isolated Chromium cases](../integrations/github/synthetic-test.mjs), synthetic
+GitHub pages and a fake API on `127.0.0.1` covered a saved issue with one
+matching readback, blank titles rejected with nothing typed or posted, and
+wrong-repository, public-repository, missing-metadata and wrong-account
+refusals before any click. Two matching issues, another issue number, an API
+failure, a rejected token and a missing token each gave `unknown` with the
+effect `uncertain`. With the readback hook removed, the saved case failed with
+`unknown`. Reports and snapshots contained neither the token, the repository
+nor the login.
+
+**Found while testing: the existing browser check reached github.com.**
+Playwright 1.65.0 does not route the target of a redirect returned by
+`route.fulfill`. The "correct metadata on wrong route" case therefore fetched
+a real GitHub page, signed out, and failed in 3 of 5 runs on `main`. That case
+now moves to the other repository in the page, and the test browser uses a
+proxy that refuses every connection, so any unserved request fails offline.
+
+The GitHub selectors for the **Private** label, the Issues tab, the issue form
+and the issue title come from GitHub's known markup and still need the live
+run to confirm them.
+
 ## Daily publish waits out the previous Worker version · December 9, 2026
 
 **Observed: most red daily publishes had already deployed.** From 11 November
