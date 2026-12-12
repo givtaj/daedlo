@@ -18,7 +18,7 @@
   margin: 0;
   max-width: 15ch;
   font: 700 clamp(52px, 5.75vw, 89px) / 0.98 var(--sans);
-  letter-spacing: -0.07em;
+  letter-spacing: -0.06em;
 }
 .reference-hero h1 i,
 .teaching-intro h1 i,
@@ -130,8 +130,8 @@
 }
 .install-code {
   background: var(--navy);
-  color: #f6f3eb;
-  border-radius: 0;
+  color: var(--mint);
+  border-radius: 12px;
 }
 .install-code code {
   font: 14px/1.65 var(--mono);
