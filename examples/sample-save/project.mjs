@@ -80,6 +80,26 @@ async function buildEngine(directory, resources, signal) {
     },
   });
   console.log("Building the disposable note model…");
+  // Cargo's output is captured, so a first build that downloads the pinned
+  // Rust toolchain would otherwise leave the terminal silent for half a minute.
+  const started = performance.now();
+  const progress = setInterval(() => {
+    const seconds = Math.round((performance.now() - started) / 1000);
+    console.log(
+      seconds < 15
+        ? `Still building (${seconds} s). A first build also downloads the pinned Rust version and the model’s dependencies; later runs take seconds.`
+        : `Still building (${seconds} s)…`,
+    );
+  }, 10000);
+  progress.unref();
+  try {
+    return await compileEngine(build, resources, signal);
+  } finally {
+    clearInterval(progress);
+  }
+}
+
+async function compileEngine(build, resources, signal) {
   signal.throwIfAborted();
   if (process.platform === "win32") return buildStarterModel({ output: build });
   // Give this POSIX sample its own process group. Cargo can exit on TERM

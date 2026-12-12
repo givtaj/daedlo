@@ -138,7 +138,7 @@ socket.once("close", () => process.exit(1));
     {
       cwd: root,
       env: { ...process.env, PATH: bin + ":" + process.env.PATH },
-      stdio: ["ignore", "ignore", "inherit"],
+      stdio: ["ignore", "pipe", "inherit"],
     },
   );
   const exited = once(owner, "close");
@@ -147,6 +147,10 @@ socket.once("close", () => process.exit(1));
     if (owner.exitCode === null && owner.signalCode === null)
       owner.kill("SIGTERM");
     await within(exited, 12000, "Sample CLI failed to close");
+  });
+  const progress = Promise.withResolvers();
+  createInterface({ input: owner.stdout }).on("line", (line) => {
+    if (line.startsWith("Still building (10 s).")) progress.resolve(line);
   });
   const socket = await within(
     connected,
@@ -162,6 +166,12 @@ socket.once("close", () => process.exit(1));
   const build = dirname(target);
   const evidence = dirname(build);
   assert.equal(dirname(evidence), join(artifacts, "sample-save"));
+  // A first build can take half a minute with Cargo's output captured, so the
+  // sample says it is still working instead of leaving the terminal silent.
+  assert.match(
+    await within(progress.promise, 15000, "A slow build printed no progress"),
+    /downloads the pinned Rust version/,
+  );
   owner.kill("SIGTERM");
   assert.equal(
     (

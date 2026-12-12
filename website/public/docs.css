@@ -137,8 +137,20 @@
     gap: 24px;
   }
   .docs-contents a {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     margin-right: 1em;
+  }
+  .docs-body pre {
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .doc-breadcrumb a,
+  .copy-command {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }
 

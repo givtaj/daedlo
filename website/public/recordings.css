@@ -20,7 +20,7 @@
   display: inline;
   color: var(--blue);
   font-size: 1.13em;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
 }
 
 .recordings-lead {
@@ -110,7 +110,7 @@
   margin: 0;
   font-size: clamp(44px, 4.7vw, 73px);
   line-height: 1.03;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.045em;
 }
 
 .recording-heading > a,

@@ -62,7 +62,7 @@
   color: var(--ink);
   font-size: clamp(26px, 2.5vw, 40px);
   line-height: 1.1;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.045em;
 }
 .guide-block p,
 .guide-block li,
@@ -91,7 +91,7 @@
 }
 .guide-index h2 {
   font-size: clamp(26px, 2.5vw, 40px);
-  letter-spacing: -0.05em;
+  letter-spacing: -0.045em;
 }
 .guide-routes {
   list-style: none;
@@ -254,7 +254,7 @@
   color: var(--ink);
   font-size: clamp(26px, 2.5vw, 40px);
   line-height: 1.1;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.045em;
 }
 .sample-start .prompt-intro {
   margin: 0 0 24px;
@@ -290,6 +290,14 @@
   ) {
   color: var(--ink);
   font-size: 17px;
+  line-height: 1.6;
+}
+/* The note under the prompt says which agents have run it and what Codex
+   needs, so it reads as text, not as fine print. */
+.install-main .onboarding-card .install-note {
+  max-width: 76ch;
+  color: var(--ink);
+  font-size: 15px;
   line-height: 1.6;
 }
 
@@ -426,7 +434,7 @@
 .teaching-cta h2 {
   font-size: clamp(32px, 3.6vw, 54px);
   line-height: 1.06;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.045em;
 }
 .workbench {
   border: 1px solid var(--ink);
@@ -557,5 +565,15 @@
   }
   .workbench-label {
     font-size: 9px;
+  }
+}
+
+/* Phones: give the standalone navigation links in page bodies a 44 px tap height. */
+@media (max-width: 760px) {
+  .back-link,
+  .download-support a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }

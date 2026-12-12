@@ -82,8 +82,14 @@ test("a new reader meets the sample save before the agent route", async () => {
   );
   assert.ok(verify.includes("Run the agent on that Mac, not as a cloud task."));
   assert.ok(
-    verify.includes("Codex and Gemini CLI have not yet run it"),
-    "Update this sentence together with docs/verification.md once Codex or Gemini CLI has run the prompt.",
+    verify.includes("Gemini CLI has not yet run it"),
+    "Update this sentence together with docs/verification.md once Gemini CLI has run the prompt.",
+  );
+  assert.ok(
+    verify.includes(
+      "approve Codex's request to run the launch outside its sandbox",
+    ),
+    "Codex's sandbox kept Chromium from starting on 12 December 2026.",
   );
   assert.ok(verify.includes("have Node 22 or 24, npm"));
   for (const link of [

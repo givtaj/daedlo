@@ -100,7 +100,7 @@ npm run sample:save</code></pre>
             </div>
             <p>
               On an Apple silicon Mac with a fast connection, the first run
-              took about half a minute, mostly downloading Chromium and Rust
+              took under a minute, mostly downloading Chromium and Rust
               (about 435 MB). The last command goes quiet while Rust builds.
               Later runs take about 7 seconds.
             </p>
@@ -287,7 +287,10 @@ Set up Daedlo for the application repository open in this session and verify one
           This first run uses the plain <code>daedlo</code> CLI and skips
           managed setup. The prompt is new. Claude Code rehearsed it end to
           end on small test apps with no one watching, before one sentence
-          for other agents was added. Codex and Gemini CLI have not run it
+          for other agents was added. Codex ran it once on a small test app,
+          also with no one watching: it built a working integration, but its
+          sandbox kept Chromium from starting. When Codex asks to run the
+          launch outside its sandbox, approve it. Gemini CLI has not run it
           yet. If your agent stalls or goes wrong, write to
           <a href="mailto:support@daedlo.com?subject=Daedlo%20first-run%20prompt"
             >support@daedlo.com</a

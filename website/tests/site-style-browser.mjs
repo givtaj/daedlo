@@ -378,6 +378,92 @@ try {
     }
     await context.close();
   }
+  // Section headings tighter than about -0.045em, and serif italics tighter
+  // than about -0.02em, ran their words together (design review item 7).
+  receipt.tracking = [];
+  {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      colorScheme: "light",
+    });
+    const page = await context.newPage();
+    for (const file of currentPages) {
+      await page.goto(origin + (file === "index.html" ? "/" : "/" + file), {
+        waitUntil: "load",
+      });
+      await page.evaluate(() => document.fonts.ready);
+      const tight = await page.evaluate(() => {
+        const em = (element) => {
+          const style = getComputedStyle(element);
+          const spacing =
+            style.letterSpacing === "normal"
+              ? 0
+              : parseFloat(style.letterSpacing);
+          return spacing / parseFloat(style.fontSize);
+        };
+        const found = [];
+        for (const heading of document.querySelectorAll("main :is(h2, h3)")) {
+          if (!heading.getClientRects().length) continue;
+          const label = heading.textContent.trim().replace(/\s+/g, " ");
+          if (em(heading) < -0.0455)
+            found.push(label + ": " + em(heading).toFixed(3));
+          for (const italic of heading.querySelectorAll("i, em, .editorial"))
+            if (em(italic) < -0.0205)
+              found.push(label + " italic: " + em(italic).toFixed(3));
+        }
+        return found;
+      });
+      assert.deepEqual(tight, [], file + " heading tracking is too tight");
+      receipt.tracking.push({ file, tight });
+    }
+    await context.close();
+  }
+  // On phones, docs commands scroll sideways instead of wrapping mid-token,
+  // and navigation links in page bodies keep a 44 px tap height.
+  receipt.phone = [];
+  {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      colorScheme: "light",
+    });
+    const page = await context.newPage();
+    for (const target of [
+      "/docs",
+      "/docs/universal",
+      "/install.html",
+      "/compose.html",
+      "/guide.html",
+      "/privacy.html",
+    ]) {
+      await page.goto(origin + target, { waitUntil: "load" });
+      await page.evaluate(() => document.fonts.ready);
+      const result = await page.evaluate(() => ({
+        commands: [
+          ...document.querySelectorAll(":is(.docs-body, .universal-body) pre"),
+        ].map((pre) => {
+          const style = getComputedStyle(pre);
+          return `${style.whiteSpace} ${style.overflowX}`;
+        }),
+        taps: [
+          ...document.querySelectorAll(
+            ".docs-contents a, .doc-breadcrumb a, .copy-command, .back-link, .download-support a",
+          ),
+        ]
+          .filter((link) => link.getClientRects().length)
+          .map((link) => ({
+            label: link.textContent.trim(),
+            height: Math.round(link.getBoundingClientRect().height),
+          })),
+      }));
+      for (const command of result.commands)
+        assert.equal(command, "pre auto", target + " command must scroll");
+      assert.ok(result.taps.length > 0, target + " needs its navigation links");
+      for (const { label, height } of result.taps)
+        assert.ok(height >= 44, `${target} ${label} is ${height}px tall`);
+      receipt.phone.push({ target, ...result });
+    }
+    await context.close();
+  }
   receipt.status = "PASS";
 } catch (error) {
   receipt.status = "FAIL";
