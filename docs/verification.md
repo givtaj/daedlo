@@ -1,5 +1,27 @@
 # Verification record
 
+## Website type and spacing pass (package E) · December 12, 2026
+
+**PASS — local checks on the Mac mini with the full staged site (rc.1 to
+alpha.13 and the live signed feed).** Section headings that were tracked at
+-0.05em to -0.055em on Get started, Docker Compose, updates, privacy, the
+teaching page and Recorded runs now use -0.045em, and the Recorded runs serif
+italics use -0.02em, matching the homepage. On phones, the docs page's command
+blocks scroll sideways instead of wrapping mid-token, and the docs and
+Universal contents links, the breadcrumb, Copy buttons, back links and the kit's
+checksum links are at least 44 px tall. The docs page's four command blocks,
+the sample's three commands among them, have Copy buttons from the existing
+`docs-copy.js`. The note under the first-run prompt is set at 15 px in ink,
+up from 12 px in grey, because it now carries the Codex advice.
+
+`site-style-browser.mjs` gained two checks: no visible h2 or h3 on a current
+page is tracked tighter than about -0.045em or has a serif italic tighter than
+about -0.02em, and on a 390 px screen the docs commands scroll and those links
+are at least 44 px tall. Before the CSS changed it failed with "compose.html
+heading tracking is too tight"; afterwards it passed. `public-launch-browser.mjs`
+now also runs the docs copy check on the docs page; it passed, as did
+`onboarding-browser.mjs`, `acceptance.mjs` and all 135 website tests.
+
 ## First-tester run of the live site, and Codex on the agent prompt · December 12, 2026
 
 **PASS — the sample, followed from daedlo.com exactly as written, on an M4 Mac

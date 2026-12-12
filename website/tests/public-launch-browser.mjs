@@ -734,6 +734,15 @@ export async function checkPublicLaunchBrowser({
       name: "Universal guide commands copy exactly and remain available with clipboard access or JavaScript disabled",
       status: "PASS",
     });
+    await checkDocsCopy(browser, origin, {
+      path: "/docs",
+      body: ".docs-body",
+      expected: "npm ci\nnpx playwright install chromium\nnpm run sample:save",
+    });
+    receipt.checks.push({
+      name: "docs page commands, the sample's three included, copy exactly and remain available with clipboard access or JavaScript disabled",
+      status: "PASS",
+    });
     assert.deepEqual(
       errors,
       [],
