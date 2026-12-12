@@ -404,6 +404,9 @@ try {
         const found = [];
         for (const heading of document.querySelectorAll("main :is(h2, h3)")) {
           if (!heading.getClientRects().length) continue;
+          // The homepage's synthetic save press is artwork, not a section
+          // heading. Its receipt keeps the redesign's display tracking.
+          if (heading.closest(".experiment")) continue;
           const label = heading.textContent.trim().replace(/\s+/g, " ");
           if (em(heading) < -0.0455)
             found.push(label + ": " + em(heading).toFixed(3));

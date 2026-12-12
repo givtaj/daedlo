@@ -10,6 +10,7 @@ import { chromium } from "playwright";
 import { createPreviewServer } from "../scripts/serve.mjs";
 import { parseOptions } from "../scripts/stage-release.mjs";
 import { checkDocsCopy } from "./docs-copy-browser.mjs";
+import { checkSavePress } from "./save-press-browser.mjs";
 import { checkHomepageCopy } from "./homepage-copy-browser.mjs";
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -311,7 +312,9 @@ export async function checkPublicLaunchBrowser({
       await follow("#first-flow", "/install.html#agent");
       // The full prompt sits under its summary in a closed disclosure.
       await page
-        .locator("#agent details > summary", { hasText: "Read the full prompt" })
+        .locator("#agent details > summary", {
+          hasText: "Read the full prompt",
+        })
         .click();
       assert.equal(await page.locator("#onboarding-prompt").isVisible(), true);
       await open(guide);
@@ -360,7 +363,9 @@ export async function checkPublicLaunchBrowser({
       await follow("#setup", "/install.html#agent");
       // The full prompt sits under its summary in a closed disclosure.
       await page
-        .locator("#agent details > summary", { hasText: "Read the full prompt" })
+        .locator("#agent details > summary", {
+          hasText: "Read the full prompt",
+        })
         .click();
       assert.equal(await page.locator("#onboarding-prompt").isVisible(), true);
       await follow("main", "/docs#first-example");
@@ -425,6 +430,19 @@ export async function checkPublicLaunchBrowser({
       assert.equal(new URL(page.url()).hash, "#record");
       const record = page.locator("#record");
       assert.equal(await record.isVisible(), true);
+      const viewer = record.locator(
+        'a[href="/demo-roots-save.png"] img[src="/demo-roots-save.png"]',
+      );
+      assert.ok(
+        await viewer.isVisible(),
+        "The recorded receipt must show the actual Roots viewer",
+      );
+      await viewer.scrollIntoViewIfNeeded();
+      await viewer.evaluate((img) => img.decode());
+      assert.deepEqual(
+        await viewer.evaluate((img) => [img.naturalWidth, img.naturalHeight]),
+        [1440, 900],
+      );
       const summary = await record.innerText();
       for (const fact of [
         /10 of 10 steps completed/i,
@@ -587,6 +605,14 @@ export async function checkPublicLaunchBrowser({
         { complete: true, width: 875, height: 192 },
         "The cropped Roots result panel must load at its declared dimensions.",
       );
+      const disclosure = roots.locator("details");
+      await disclosure.locator("summary").press("Enter");
+      const journal = disclosure.locator('img[src="/demo-roots-save.png"]');
+      await journal.scrollIntoViewIfNeeded();
+      await journal.evaluate((img) => img.decode());
+      assert.equal(await journal.isVisible(), true);
+      await disclosure.locator("summary").press("Enter");
+      assert.equal(await journal.isVisible(), false);
       const wholeCapture = roots
         .locator('a[href="/demo-roots-save.png"]')
         .first();
@@ -659,7 +685,9 @@ export async function checkPublicLaunchBrowser({
       );
       // The full prompt sits under its summary in a closed disclosure.
       await page
-        .locator("#agent details > summary", { hasText: "Read the full prompt" })
+        .locator("#agent details > summary", {
+          hasText: "Read the full prompt",
+        })
         .click();
       assert.equal(await page.locator("#onboarding-prompt").isVisible(), true);
       await layout("installation");
@@ -724,6 +752,11 @@ export async function checkPublicLaunchBrowser({
       receipt.checks.push({ name: id, status: "PASS", ...hero });
       await context.close();
     }
+    await checkSavePress(browser, origin, site);
+    receipt.checks.push({
+      name: "Synthetic save demo distinguishes a lost change from a kept change by independent read, including keyboard, replay and reduced-motion touch",
+      status: "PASS",
+    });
     await checkHomepageCopy(browser, origin);
     receipt.checks.push({
       name: "homepage sample commands copy exactly and remain available with clipboard access or JavaScript disabled",

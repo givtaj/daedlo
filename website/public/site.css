@@ -6,13 +6,16 @@
   font-display: swap;
 }
 :root {
-  --paper: #f6f3eb;
-  --ink: #182224;
-  --blue: #243fc7;
-  --orange: #c2471d;
-  --line: #babbb1;
-  --muted: #43504e;
-  --navy: #1a294c;
+  --paper: #f4f6f2;
+  --night: #071210;
+  --mint: #78f3c1;
+  --blue-pale: #d3f5e5;
+  --ink: #101e1c;
+  --blue: #00684f;
+  --orange: #984327;
+  --line: #becac3;
+  --muted: #475854;
+  --navy: #0c2622;
   --sans: "Helvetica Neue", Arial, sans-serif;
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
@@ -27,7 +30,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 .wrap {
-  width: min(1280px, 90%);
+  width: min(1280px, 87%);
   max-width: 1280px;
   padding-inline: 0;
   margin-inline: auto;
@@ -41,7 +44,7 @@ a {
 a:focus-visible,
 button:focus-visible,
 summary:focus-visible {
-  outline: 3px solid #ba4a00;
+  outline: 3px solid #cd6112;
   outline-offset: 4px;
 }
 .skip-link {
@@ -62,36 +65,47 @@ summary:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 78px;
-  border-bottom: 1px solid var(--ink);
+  min-height: 88px;
+  position: relative;
+  color: #f4fcfa;
+  background: var(--night);
+  box-shadow: 0 0 0 100vmax var(--night);
+  clip-path: inset(0 -100vmax);
+  border-bottom: 1px solid #d5fff024;
   gap: 1rem;
 }
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font: bold 36px/0.95 var(--sans);
-  letter-spacing: -2.8px;
+  font: bold 34px/0.95 var(--sans);
+  letter-spacing: -2px;
   text-decoration: none;
-  color: var(--ink);
+  color: inherit;
 }
 .brand img {
   width: 32px;
   height: 32px;
 }
 .brand b {
-  color: var(--orange);
+  color: var(--mint);
 }
 .masthead nav,
 .actions {
   display: flex;
   align-items: center;
-  gap: 26px;
+  gap: 32px;
 }
 .masthead nav a,
 .actions a,
 .deep {
   font: 650 15px/1.5 var(--sans);
+}
+.masthead nav a {
+  font-weight: 500;
+  transition:
+    color 0.18s,
+    background-color 0.18s;
 }
 .masthead nav a,
 .deep {
@@ -102,17 +116,24 @@ summary:focus-visible {
   text-decoration: underline;
 }
 .masthead nav a[aria-current="page"],
+.masthead nav a:hover {
+  color: var(--mint);
+}
+
 .site-footer-links a[aria-current="page"] {
   color: var(--blue);
   text-decoration: underline;
 }
 .masthead .install-link {
-  border: 1px solid var(--ink);
-  padding: 9px 15px;
+  border: 1px solid #bed4ce77;
+  border-radius: 30px;
+  font-weight: 600;
+  padding: 10px 19px;
+  white-space: nowrap;
 }
 .masthead .install-link:hover {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--mint);
+  color: var(--night);
   text-decoration: none;
 }
 .editorial {
@@ -147,7 +168,10 @@ summary:focus-visible {
   color: white;
   padding: 13px 20px;
   font: 650 15px/1.5 var(--sans);
-  border-radius: 0;
+  border-radius: 40px;
+  transition:
+    background-color 0.18s,
+    color 0.18s;
 }
 .button:hover {
   background: var(--blue);
@@ -215,7 +239,7 @@ summary:focus-visible {
     font-size: 13px;
   }
   .masthead .install-link {
-    padding: 6px 9px;
+    padding: 7px 10px;
   }
   .kicker {
     font-size: 11px;
@@ -279,14 +303,26 @@ code.nowrap {
    a recorded run; a tall one shows one report file. Shared by the homepage
    and Get started, with the sample steps, command block and invitation. */
 :root {
-  --slip: #fffdf6;
+  --slip: #fffefa;
   --dash: #8d9089;
 }
 .receipt {
   position: relative;
   background: var(--slip);
-  border: 1px solid var(--ink);
-  box-shadow: 7px 7px 0 rgba(24, 34, 36, 0.09);
+  border-top: 3px solid var(--ink);
+  filter: drop-shadow(0 10px 13px #122e2414);
+}
+.receipt::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 7px;
+  background: conic-gradient(
+      from 315deg at 50% 100%,
+      var(--slip) 90deg,
+      transparent 90deg
+    )
+    0 0 / 14px 7px;
 }
 .receipt p {
   margin: 0;
@@ -376,8 +412,7 @@ code.nowrap {
 .tick.hold {
   background: var(--ink);
 }
-/* The seal marks checked evidence. Orange appears only here, in the wordmark
-   dot and on the tester invitation. */
+/* Keep the stamp distinct from the application screenshot. */
 .receipt .seal {
   position: absolute;
   right: 20px;
@@ -385,7 +420,7 @@ code.nowrap {
   width: 96px;
   height: 96px;
   border-radius: 50%;
-  background: var(--orange);
+  background: var(--blue);
   color: var(--slip);
   display: grid;
   place-items: center;
@@ -395,7 +430,7 @@ code.nowrap {
   letter-spacing: 0.09em;
   text-transform: uppercase;
   box-shadow:
-    inset 0 0 0 4px var(--orange),
+    inset 0 0 0 4px var(--blue),
     inset 0 0 0 5px rgba(255, 253, 246, 0.7);
 }
 .seal b {
@@ -463,7 +498,8 @@ code.nowrap {
   position: relative;
   margin: 14px 0 12px;
   background: var(--navy);
-  color: #f1f3f8;
+  color: var(--mint);
+  border-radius: 12px;
 }
 .command pre {
   margin: 0;
@@ -479,7 +515,8 @@ code.nowrap {
   cursor: pointer;
   background: var(--navy);
   color: #f1f3f8;
-  border: 1px solid #8d9ac0;
+  border: 1px solid #91b6a8;
+  border-radius: 22px;
   font: 600 12px/1 var(--mono);
   padding: 9px 13px;
 }
@@ -521,7 +558,7 @@ code.nowrap {
   gap: 6%;
   align-items: center;
   border: 1px solid var(--ink);
-  border-left: 8px solid var(--orange);
+  border-left: 6px solid var(--blue);
   padding: 26px 30px;
 }
 .invite h3 {
@@ -593,4 +630,17 @@ code.nowrap {
     width: 100%;
     justify-content: space-between;
   }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  .button:active {
+    transform: translateY(2px);
+  }
+}
+.masthead :focus-visible,
+.studio :focus-visible,
+.next :focus-visible {
+  outline-color: var(--mint);
 }

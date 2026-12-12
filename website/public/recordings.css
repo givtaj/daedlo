@@ -325,3 +325,85 @@
     gap: 16px;
   }
 }
+
+/* The portfolio lands directly on the recorded Journal entry. */
+#roots-recording {
+  --ink: #f5faf8;
+  --muted: #c1d3cb;
+  --line: #ffffff40;
+  --blue: var(--mint);
+  color: var(--ink);
+  background: var(--night);
+  box-shadow: 0 0 0 100vmax var(--night);
+  clip-path: inset(0 -100vmax);
+  border-top: 0;
+  padding-block: clamp(32px, 4vw, 58px);
+  scroll-margin-top: 0;
+  margin-bottom: 48px;
+}
+#roots-recording .recording-heading {
+  margin: 24px 0 36px;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 16px 28px;
+}
+#roots-recording h2 {
+  margin-right: auto;
+}
+#roots-recording .recording-heading a:last-child {
+  padding: 12px 19px;
+  border-radius: 24px;
+  background: var(--mint);
+  color: var(--night);
+  text-decoration: none;
+}
+#roots-recording .recording-heading a:last-child:hover {
+  background: white;
+}
+#roots-recording a:focus-visible {
+  outline-color: var(--mint);
+}
+#roots-recording .recording-capture img {
+  border-radius: 8px;
+  cursor: zoom-in;
+}
+#roots-recording .run-outcomes h3 {
+  color: var(--mint);
+}
+#roots-recording .recording-notes p {
+  color: var(--muted);
+}
+#roots-recording .recording-notes a {
+  color: var(--mint);
+}
+#roots-recording details {
+  margin-top: 24px;
+}
+#roots-recording summary {
+  cursor: pointer;
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
+  font-size: 16px;
+  font-weight: 600;
+}
+#roots-recording summary:focus-visible {
+  outline-color: var(--mint);
+}
+#roots-recording details img {
+  margin-top: 16px;
+}
+@media (max-width: 760px) {
+  #roots-recording .recording-heading {
+    margin: 14px 0 24px;
+    gap: 14px;
+  }
+  #roots-recording h2 {
+    flex-basis: 100%;
+  }
+  #roots-recording .recording-heading a {
+    font-size: 13px;
+  }
+  #roots-recording .recording-heading a:last-child {
+    padding: 11px 14px;
+  }
+}
