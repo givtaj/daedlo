@@ -8,7 +8,7 @@
       name="description"
       content="Watch a browser flow and check what the application kept. Run a sample save in three commands, or inspect a recorded keyboard save in Roots, our own app."
     />
-    <meta name="theme-color" content="#f6f3eb" />
+    <meta name="theme-color" content="#071210" />
     <meta property="og:title" content="Did it save? — Daedlo" />
     <meta
       property="og:description"
@@ -22,7 +22,7 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Did it save? A blue Enter key on a small press prints a receipt with three lines and an orange seal."
+      content="Did it save? A mint Save key on a mechanical press prints a receipt with three check marks."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://daedlo.com/" />
@@ -36,6 +36,8 @@
     />
     <link rel="stylesheet" href="/site.css" />
     <link rel="stylesheet" href="/homepage.css" />
+    <link rel="preload" as="image" href="/press-lost.webp" />
+    <script defer src="/save-press.js"></script>
     <script defer src="/copy.js"></script>
   </head>
   <body class="homepage">
@@ -56,35 +58,74 @@
       </nav>
     </header>
     <main id="main">
-      <section class="hero wrap" aria-labelledby="hero-title">
-        <div>
-          <p class="kicker">Browser QA for teams shipping with coding agents</p>
-          <h1 id="hero-title"><span>Did it</span> <i>save?</i></h1>
-          <p class="intro">
-            A click is not a save. Daedlo runs your flow in a real browser, then
-            checks what the app actually kept.
-          </p>
-          <div class="actions">
-            <a class="button big" href="#run"
-              >Run a sample save <span aria-hidden="true">→</span></a
-            >
-            <a href="#record">See a recorded run</a>
+      <div class="studio">
+        <section class="hero wrap" aria-labelledby="hero-title">
+          <div>
+            <p class="kicker">Browser QA with coding agents</p>
+            <h1 id="hero-title"><span>Did it</span> <i>save?</i></h1>
+            <p class="intro">
+              The app says “Saved.” Does the change survive a reload?
+              Daedlo runs your flow in a real browser and checks what the app actually kept.
+            </p>
+            <div class="actions">
+              <a class="button big" href="#run"
+                ><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m3 5 5 5-5 5m7 0h7" /></svg>Run a sample save</a
+              >
+              <a href="#record">See a recorded run <span aria-hidden="true">↓</span></a>
+            </div>
+            <p class="needs">
+              <b>3 commands</b> · macOS or Linux · Node 22 or 24 · no account
+            </p>
           </div>
-          <p class="needs">
-            <b>3 commands</b> · macOS or Linux · Node 22 or 24 · no account
-          </p>
-        </div>
-        <figure>
-          <img
-            class="hero-art"
-            src="/save-press.webp"
-            width="1344"
-            height="896"
-            fetchpriority="high"
-            alt="Illustration of a cobalt keyboard key feeding a paper receipt through a small press."
-          />
-        </figure>
-      </section>
+          <div class="experiment" role="region" aria-label="Synthetic save demo" aria-describedby="experiment-note">
+            <p id="experiment-note" class="sr-only">
+              This simulation runs entirely in this tab. Choose a storage outcome or press Save
+              to change the name from Lake to River, then compare it with a fresh read after reload.
+            </p>
+            <div class="stage" data-phase="ready">
+              <button type="button" class="machine" aria-label="Press Save" disabled>
+                <img src="/press-base.webp" width="1440" height="1200"
+                  alt="A mechanical Save key with a paper receipt" fetchpriority="high" />
+                <span class="keycap"></span>
+                <span class="roll"></span>
+                <span class="hint" aria-hidden="true">
+                  Press to try
+                  <svg viewBox="0 0 78 44"><path d="M3 3Q13 37 74 31m-12-9 12 9-11 10"/></svg>
+                </span>
+                <span class="replay" aria-hidden="true">↻ Replay</span>
+              </button>
+              <div class="editor" aria-hidden="true">
+                <div><i></i> Name</div>
+                <span data-field>Lake</span>
+                <small data-message></small>
+              </div>
+              <div class="printout">
+                <button type="button" class="close-slip" aria-label="Close receipt">×</button>
+                <div role="status" aria-atomic="true">
+                  <p>Simulated receipt</p>
+                  <h2 data-verdict></h2>
+                  <div class="line">Click <b data-click></b></div>
+                  <div class="line">App <b data-app></b></div>
+                  <div class="line">Expected <b>River</b></div>
+                  <div class="line">Independent read <b data-read></b></div>
+                  <p data-explanation></p>
+                </div>
+              </div>
+            </div>
+            <div class="demo-tools" hidden>
+              <span>Synthetic demo</span>
+              <div role="group" aria-label="Simulated storage behavior">
+                <button type="button" aria-pressed="true" data-mode="keep">Keep change</button>
+                <button type="button" aria-pressed="false" data-mode="lose">Lose change</button>
+              </div>
+            </div>
+            <noscript>
+              <p>In this synthetic example, change Lake to River. The app can show “Saved” and
+                still return Lake on reload. An independent read checks which value it kept.</p>
+            </noscript>
+          </div>
+        </section>
+      </div>
       <section
         id="record"
         class="sec wrap"
@@ -92,7 +133,7 @@
         tabindex="-1"
       >
         <div class="band">
-          <p class="meta">What Daedlo checks</p>
+          <p class="meta">Recorded run</p>
           <p class="small">
             Roots · recorded <time datetime="2026-11-09">9 Nov 2026</time> ·
             alpha.9 candidate · synthetic data
@@ -100,47 +141,55 @@
         </div>
         <h2 id="record-title">One save, <i class="editorial">three answers.</i></h2>
         <p class="lead">
-          A passing click proves a button was pressed. Daedlo keeps three
-          answers apart, and a missing one never counts as a pass.
+          We saved a Journal entry with the keyboard. Reloading the browser
+          returned the same row with zero new writes.
         </p>
-        <div class="receipt wide">
-          <p class="seal"><span>Evidence <b>checked</b> 9 Nov</span></p>
-          <p class="receipt-head">Receipt · keyboard save</p>
-          <ol>
-            <li>
-              <p class="q">
-                <span class="tick" aria-hidden="true"
-                  ><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6" /></svg></span
-                >Did the flow run?
-              </p>
-              <p class="a">10 of 10 steps completed</p>
-              <p class="src">source: the controlled browser</p>
-            </li>
-            <li>
-              <p class="q">
-                <span class="tick" aria-hidden="true"
-                  ><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6" /></svg></span
-                >Did the app say it saved?
-              </p>
-              <p class="a">The Journal showed the entry</p>
-              <p class="src">source: the application’s own state</p>
-            </li>
-            <li>
-              <p class="q">
-                <span class="tick" aria-hidden="true"
-                  ><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6" /></svg></span
-                >Is the record really there?
-              </p>
-              <p class="a">1 new row, still there after reload</p>
-              <p class="src">source: an independent API read</p>
-            </li>
-          </ol>
-          <div class="receipt-foot">
-            <p>One keyboard save in Roots, our own app.</p>
-            <a href="/demo.html#roots-recording"
-              >Read the full evidence <span aria-hidden="true">↗</span></a
-            >
+        <div class="proof">
+          <div class="receipt wide">
+            <p class="seal"><span>Evidence <b>checked</b> 9 Nov</span></p>
+            <p class="receipt-head">Receipt · keyboard save</p>
+            <ol>
+              <li>
+                <p class="q">
+                  <span class="tick" aria-hidden="true"
+                    ><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6" /></svg></span
+                  >Did the flow run?
+                </p>
+                <p class="a">10 of 10 steps completed</p>
+                <p class="src">source: the controlled browser</p>
+              </li>
+              <li>
+                <p class="q">
+                  <span class="tick" aria-hidden="true"
+                    ><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6" /></svg></span
+                  >Did the app say it saved?
+                </p>
+                <p class="a">The Journal showed the entry</p>
+                <p class="src">source: the application’s own state</p>
+              </li>
+              <li>
+                <p class="q">
+                  <span class="tick" aria-hidden="true"
+                    ><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6" /></svg></span
+                  >Is the record really there?
+                </p>
+                <p class="a">1 new row, still there after reload</p>
+                <p class="src">source: an independent API read</p>
+              </li>
+            </ol>
+            <div class="receipt-foot">
+              <p>One keyboard save in Roots, our own app.</p>
+              <a href="/demo.html#roots-recording"
+                >Inspect the Roots recording <span aria-hidden="true">↗</span></a
+              >
+            </div>
           </div>
+          <figure class="viewer">
+            <a href="/demo-roots-save.png">
+              <img src="/demo-roots-save.png" alt="The recorded Roots viewer with one entry in Journal and ten completed steps. Open the full-size capture." width="1440" height="900" loading="lazy" />
+            </a>
+            <figcaption>Recorded viewer · alpha.9 candidate <a href="/demo-roots-evidence.json">Evidence JSON ↗</a></figcaption>
+          </figure>
         </div>
       </section>
       <section id="run" class="sec wrap" aria-labelledby="run-title">
@@ -150,10 +199,8 @@
         </div>
         <h2 id="run-title">Run it <i class="editorial">yourself.</i></h2>
         <p class="lead">
-          The sample starts a disposable note editor on your computer. Its last
-          command saves a note, then tries to save again over an unsaved draft.
-          Open the viewer to see the refusal, then run the save yourself with
-          Discard draft and Save an example note.
+          The local sample saves one note in a disposable editor. Then it
+          protects an unsaved draft by refusing the next save before any write.
         </p>
         <div class="try">
           <ol class="run-steps">
@@ -190,9 +237,9 @@ npm run sample:save</code></pre>
             <li>
               <h3>Open the viewer it prints</h3>
               <p>
-                Open the <code>Daedlo monitor:</code> URL. The run ends on
-                <strong>Rejected</strong>. That is the second receipt, and it is
-                the result you want.
+                Open the <code>Daedlo monitor:</code> URL. Both checks are
+                complete. <strong>Rejected</strong> means the second attempt
+                left your draft intact.
               </p>
               <figure class="shot">
                 <img
@@ -203,10 +250,14 @@ npm run sample:save</code></pre>
                   alt="The viewer’s result panel: Execution Rejected, the reason “Save or discard the existing draft first”, and Application effect: Not attempted."
                 />
                 <figcaption>
-                  The viewer’s result panel, cropped and shown at full size. No
-                  step ran, because the app refused the save first.
+                  Result panel from the second check. The draft stopped the flow before its first step.
                 </figcaption>
               </figure>
+              <p>
+                To run a new save, choose <strong>Discard draft</strong>, then
+                <strong>Save an example note</strong>. Press <kbd>Ctrl+C</kbd>
+                in the terminal when you finish. Both reports stay on disk.
+              </p>
             </li>
           </ol>
           <div class="prints">
@@ -334,6 +385,7 @@ npm run sample:save</code></pre>
       </section>
       <section id="story" class="story wrap" aria-labelledby="story-title">
         <div>
+          <img class="origin-press" src="/save-press.webp" alt="" width="1344" height="896" loading="lazy" />
           <p class="meta">Our story</p>
           <h2 id="story-title">Born inside Roots.</h2>
         </div>

@@ -20,7 +20,7 @@ current page names `/social-card.jpg`, a 1200 by 630 link preview, in its Open
 Graph tags. `scripts/render-social-card.mjs` renders it from
 `scripts/social-card.html`; run it on a Mac so the headline is set in Helvetica
 Neue, like the site. The homepage serves the
-keypress illustration locally. The shared Instrument Serif Italic font is also
+save press and its illustration locally. The shared Instrument Serif Italic font is also
 served locally, with its license at
 `/instrument-serif-license.txt`. There is no framework, analytics,
 account, data submission or live browser connection. The recorded runs page
@@ -35,6 +35,28 @@ and evidence summary preserve the Architecture Studio recording from 11 October
 `public/demo-2026-10-11.html`; the current demo page presents both recordings with
 their own identities. The separate sketches on `/workflow.html` are labelled
 as illustrations. Private traces and customer source must never enter this tree.
+
+## Interactive save press
+
+The homepage simulates editing Lake to River in memory in the current tab.
+Pressing Save repeats the selected case. Each choice starts a new example.
+In both cases the simulated app acknowledges the click. Its stored value
+determines what comes back on reload. No application, driver, browser storage
+or network API participates. The receipt is illustrative. The recorded Roots
+run below it and the local sample’s preflight refusal are separate evidence.
+
+The press uses four transparent WebP layers, including a different printed
+mark for the lost change. The CSS animation requires no WebGL. Reduced motion
+shows the result immediately. Without JavaScript the illustration, explanation,
+recorded evidence and local commands are available. To regenerate the original
+geometry and lighting with Blender 5.2 from the repository root, run
+`blender -b --factory-startup --python website/scripts/render-press.py`.
+Then regenerate the social card on macOS with
+`node website/scripts/render-social-card.mjs`.
+
+The public launch browser check runs both cases using keyboard and emulated
+touch and applies the deployed content security policy to the simulation.
+The preview binds to loopback. Keep the staged releases and signed feed out of Git.
 
 ## Technical docs
 

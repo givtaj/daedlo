@@ -114,7 +114,8 @@
 .docs-body pre {
   padding: 14px 18px;
   background: var(--navy);
-  color: var(--paper);
+  color: var(--mint);
+  border-radius: 12px;
   white-space: pre-wrap;
 }
 .docs-body .docs-next {
