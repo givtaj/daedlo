@@ -456,7 +456,7 @@ test("the homepage leads with the sample save and says what Roots is", async () 
   );
   assert.equal(
     text(hero.match(/<p class="needs">([\s\S]*?)<\/p>/)?.[1] ?? ""),
-    "3 commands · macOS or Linux · Node 22 or 24 · no account",
+    "3 commands · macOS or Linux · Node 22 or 24 · Rust · no account",
     "Say what the sample needs under the hero button.",
   );
   const record = section(home, "record");
@@ -524,6 +524,13 @@ test("the homepage sample matches the docs and its reports", async () => {
   assert.match(home, /<script defer src="\/copy\.js"><\/script>/);
   assert.match(text(run), /a C linker/, "The Rust build needs a C linker.");
   assert.match(text(run), /goes quiet while Rust builds/);
+  // A cold first run on 12 December 2026 took 46 s for the three commands.
+  assert.match(text(run), /the first run took under a minute/);
+  assert.match(
+    text(run),
+    /Press Ctrl\+C in the terminal before you close it\./,
+    "Closing the terminal alone leaves the sample running.",
+  );
 
   const receipts = [
     ...run.matchAll(/<div class="receipt tall">([\s\S]*?)<\/ol>/g),
