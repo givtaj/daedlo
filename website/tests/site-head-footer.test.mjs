@@ -157,6 +157,22 @@ test("every current page carries the grouped footer", async () => {
       return [label, links(list).map(({ href }) => href)];
     });
     assert.deepEqual(found, groups, name + " footer groups");
+    if (name === "index.html" || name === "demo.html") {
+      const byline = links(footer).filter(({ href }) =>
+        href.startsWith("https://givtaj.github.io/"),
+      );
+      assert.deepEqual(
+        byline,
+        [
+          { href: "https://givtaj.github.io/", label: "Aidin Givtaj" },
+          {
+            href: "https://givtaj.github.io/projects/daedlo/",
+            label: "Case study",
+          },
+        ],
+        name + " author and case study",
+      );
+    }
   }
 });
 
