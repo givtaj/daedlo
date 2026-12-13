@@ -1,5 +1,78 @@
 # Verification record
 
+## Website type and spacing pass (package E) · December 12, 2026
+
+**PASS — local checks on the Mac mini with the full staged site (rc.1 to
+alpha.13 and the live signed feed).** Section headings that were tracked at
+-0.05em to -0.055em on Get started, Docker Compose, updates, privacy, the
+teaching page and Recorded runs now use -0.045em, and the Recorded runs serif
+italics use -0.02em, matching the homepage. On phones, the docs page's command
+blocks scroll sideways instead of wrapping mid-token, and the docs and
+Universal contents links, the breadcrumb, Copy buttons, back links and the kit's
+checksum links are at least 44 px tall. The docs page's four command blocks,
+the sample's three commands among them, have Copy buttons from the existing
+`docs-copy.js`. The note under the first-run prompt is set at 15 px in ink,
+up from 12 px in grey, because it now carries the Codex advice.
+
+`site-style-browser.mjs` gained two checks: no visible h2 or h3 on a current
+page is tracked tighter than about -0.045em or has a serif italic tighter than
+about -0.02em, and on a 390 px screen the docs commands scroll and those links
+are at least 44 px tall. Before the CSS changed it failed with "compose.html
+heading tracking is too tight"; afterwards it passed. `public-launch-browser.mjs`
+now also runs the docs copy check on the docs page; it passed, as did
+`onboarding-browser.mjs`, `acceptance.mjs` and all 135 website tests.
+
+## First-tester run of the live site, and Codex on the agent prompt · December 12, 2026
+
+**PASS — the sample, followed from daedlo.com exactly as written, on an M4 Mac
+mini (macOS 27.2.1, Node 22.20.0, npm 10.9.3, Xcode Command Line Tools
+installed).** Every run used empty npm, Playwright, Cargo and rustup folders, a
+freshly downloaded sample ZIP of `00ca36b`, and a shell with no Rust on its
+path. Timings: ZIP 1.3 s (5 MB), `npm ci` 1.5 s (16 MB),
+`npx playwright install chromium` 14.5 s (308 MB), first `npm run sample:save`
+29.9 s to the viewer URL (113 MB, of which 27 s printed nothing after
+`Building the disposable note model…`), second run 7.0 s, Ctrl+C 0.2 s. The
+three commands took about 46 s and 437 MB. Without Rust the sample stopped in
+0.3 s with the rustup command; installing rustup that way took 11.7 s and
+132 MB. The viewer opened on **Rejected** with the **Refused** badge and
+`Pending draft`; **Discard draft** then **Save an example note** ended
+Completed, Saved, "Exactly one matching note confirmed". `saved.json` and
+`rejected.json` matched the docs (`completed / success / saved`;
+`rejected / recipe_disabled / not_attempted`). Not covered: a Mac without Xcode
+Command Line Tools or Node, Intel Macs, Linux and Windows, and Finder
+extraction (curl and unzip give the same folder).
+
+**Changes from that run.** The sample now prints a progress line every 10 s
+while it builds; before the change the cancellation test, extended to wait
+for that line, failed with "A slow build printed no progress", and afterwards
+the three sample browser tests passed. The live ZIP link still names
+`00ca36b`, so the site keeps saying the last command goes quiet until a later
+change moves the pin to a commit that has the progress line. The homepage and
+Get started say the first run took under a minute, the homepage's requirements
+line names Rust, its step 3 says to press Ctrl+C before closing the terminal,
+and the docs give the cached run as about seven seconds. Website tests passed
+132 of 135; the 3 failures need a staged release, as before.
+
+**Codex ran the first-run prompt once, unattended: installation PASS, browser
+launch BLOCKED inside its sandbox, flow and refusal PASS once launched outside
+it.** Codex CLI 0.177.1, its configured model at medium reasoning, default
+`workspace-write` sandbox with network access, on a 60-line Node notes app
+(`POST /api/notes` refuses an empty title with 422). The prompt was the live
+page's text plus one line naming the flow, the refused case, the kit folder and
+that no one would reply. In 4 minutes and 3 setup attempts it verified the kit,
+built `qa/daedlo` (Rust model, adapter, launcher, README) and left the app's
+manifest unchanged. Its launch failed with `MachPortRendezvousServer:
+Permission denied`, and its two requests to run outside the sandbox could not
+be approved in `codex exec`. Running its own `sh qa/daedlo/launch.sh` outside
+the sandbox, the flow ended `completed / success / saved` with one
+`First note` read back and still listed after reload, and on a new launch the
+empty title ended `completed / validation / rejected` with nothing written.
+Caveats: this Codex profile already held Daedlo notes and skills from earlier
+work, so it was not a newcomer's agent; Cargo and Chromium caches were warm;
+nobody watched the viewer while Codex worked. The Get started note, the docs and
+the README now say Codex ran it this way and to approve its request to run the
+launch outside the sandbox. Gemini CLI has not run the prompt.
+
 ## Daily publish waits out the previous Worker version · December 9, 2026
 
 **Observed: most red daily publishes had already deployed.** From 11 November

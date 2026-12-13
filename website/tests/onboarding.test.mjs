@@ -98,9 +98,9 @@ test("the note under the prompt says the prompt is new and where to report probl
   );
   assert.ok(
     copy.includes(
-      "The prompt is new. Claude Code rehearsed it end to end on small test apps with no one watching, before one sentence for other agents was added. Codex and Gemini CLI have not run it yet.",
+      "The prompt is new. Claude Code rehearsed it end to end on small test apps with no one watching, before one sentence for other agents was added. Codex ran it once on a small test app, also with no one watching: it built a working integration, but its sandbox kept Chromium from starting. When Codex asks to run the launch outside its sandbox, approve it. Gemini CLI has not run it yet.",
     ),
-    "Update this sentence together with docs/verification.md once Codex or Gemini CLI has run the prompt end to end.",
+    "Update this sentence together with docs/verification.md once Gemini CLI has run the prompt, or an agent has run it with a person watching.",
   );
   assert.ok(
     copy.includes(
@@ -592,6 +592,7 @@ test("get started shows the sample's commands, its result and the tester invitat
   );
   const copy = plain(sample);
   assert.match(copy, /goes quiet while Rust builds/);
+  assert.match(copy, /the first run took under a minute/);
   assert.match(copy, /Press Ctrl\+C in the terminal before you close it\./);
   assert.match(
     sample,

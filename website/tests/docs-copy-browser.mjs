@@ -1,16 +1,22 @@
 import assert from "node:assert/strict";
 
-export async function checkDocsCopy(browser, base) {
-  const url = new URL("/docs/universal", base).href;
+export async function checkDocsCopy(
+  browser,
+  base,
+  {
+    path = "/docs/universal",
+    body = ".universal-body",
+    expected = "daedlo-universal serve ",
+  } = {},
+) {
+  const url = new URL(path, base).href;
   const plain = await browser.newContext({ javaScriptEnabled: false });
   let commands;
   try {
     const page = await plain.newPage();
     assert.equal((await page.goto(url)).status(), 200);
-    commands = await page.locator(".universal-body pre code").allTextContents();
-    assert.ok(
-      commands.some((text) => text.includes("daedlo-universal serve ")),
-    );
+    commands = await page.locator(body + " pre code").allTextContents();
+    assert.ok(commands.some((text) => text.includes(expected)));
     assert.ok(commands.some((text) => text.includes("\n")));
     assert.equal(await page.getByRole("button", { name: "Copy" }).count(), 0);
   } finally {
