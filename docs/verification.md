@@ -1,5 +1,25 @@
 # Verification record
 
+## Sample ZIP moved to the source that prints build progress · December 13, 2026
+
+**PASS — a fresh download of the new sample ZIP and local checks on the Mac
+mini with the full staged site (rc.1 to alpha.13 and the live signed feed).**
+The homepage, Get started and docs now link the sample ZIP of `585d09a`, the
+merge of pull request 93, and name its folder `daedlo-585d09a…`. They say the
+last command prints a progress line every 10 seconds while Rust builds,
+instead of saying it goes quiet.
+
+The ZIP was downloaded with curl and extracted as
+`daedlo-585d09a4beef70dd1eea571d6b82d7680a1b46f6`. With empty Cargo and rustup
+folders, the third command downloaded Rust 1.96.0, printed `Still building`
+lines at 10, 20 and 30 s, and printed the monitor URL after 35.4 s. The viewer
+ended on Rejected with the Refused label, Ctrl+C stopped the sample in 0.15 s,
+and both reports were written. A warm run took 6.2 s and printed no progress
+line because it finished in under 10 s. Website tests passed 135 of 135 on the
+staged site, and `acceptance.mjs`, `site-style-browser.mjs`,
+`public-launch-browser.mjs` and `onboarding-browser.mjs` passed (Node 24.22.2,
+Playwright 1.65.0, Chromium 158).
+
 ## Website type and spacing pass (package E) · December 12, 2026
 
 **PASS — local checks on the Mac mini with the full staged site (rc.1 to
@@ -45,9 +65,9 @@ extraction (curl and unzip give the same folder).
 **Changes from that run.** The sample now prints a progress line every 10 s
 while it builds; before the change the cancellation test, extended to wait
 for that line, failed with "A slow build printed no progress", and afterwards
-the three sample browser tests passed. The live ZIP link still names
-`00ca36b`, so the site keeps saying the last command goes quiet until a later
-change moves the pin to a commit that has the progress line. The homepage and
+the three sample browser tests passed. The ZIP link then still named
+`00ca36b`, so the site kept saying the last command goes quiet until the pin
+moved to `585d09a` on December 13. The homepage and
 Get started say the first run took under a minute, the homepage's requirements
 line names Rust, its step 3 says to press Ctrl+C before closing the terminal,
 and the docs give the cached run as about seven seconds. Website tests passed
