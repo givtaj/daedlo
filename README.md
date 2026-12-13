@@ -1,5 +1,7 @@
 # Daedlo
 
+[Website](https://daedlo.com/) · [Case study](https://givtaj.github.io/projects/daedlo/)
+
 **Make “it works” something you can show.**
 
 Daedlo is a local browser QA workbench for teams building with coding agents.

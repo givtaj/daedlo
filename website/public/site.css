@@ -188,6 +188,15 @@ summary:focus-visible {
 .site-footer-links p {
   margin: 0;
 }
+.site-footer-links .byline {
+  margin-top: 8px;
+  color: var(--muted);
+}
+.byline a {
+  display: inline-block;
+  padding-block: 4px;
+  color: var(--blue);
+}
 .site-footer-links nav {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
