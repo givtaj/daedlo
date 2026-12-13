@@ -1,5 +1,34 @@
 # Verification record
 
+## daedlo.com/get-started sends visitors to Get started · December 13, 2026
+
+**PASS locally — Cloudflare's local runtime and the full staged site on the Mac
+mini. Live readback is pending until the next daily publish.** The tester
+invitation links to `/get-started`, which returned 404 because the page is
+`install.html`, served at `/install`. `website/public/_redirects` now sends
+`/get-started` and `/get-started/` to `/install` with a temporary 302. Wrangler
+reads the file from the asset folder like `_headers` and never uploads it as an
+asset. The manifest accepts only 302 redirects from an unused one-segment path
+to an existing page, the local preview follows the same rules, and the live
+check expects `/_redirects` to return 404.
+
+Under `wrangler dev` 4.158.0, the version the daily publish pins, on the staged
+site: `/get-started` and `/get-started/` returned 302 to `/install` and kept
+`?from=invite`, following the redirect reached the Get started page, `/install`
+returned 200 with the CSP and `nosniff` headers, `/install.html` returned 307 to
+`/install`, and `/_redirects`, `/_headers` and an unknown path returned 404 with
+the 404 page. Wrangler parsed 2 valid redirect rules. The match is
+case-sensitive, so `/GET-STARTED` stays a 404. `wrangler deploy --dry-run`
+passed without credentials and logged that it ignores `_redirects` as an asset;
+it does not check the rules, which Cloudflare reads at deployment.
+
+`npm run check` passed. Release tests passed 419 of 419 (the publisher suites
+and the website test inventory). Website tests passed 138 of 138 on the staged
+site (rc.1 to alpha.13 and a signed feed), and 135 of 138 unstaged, with the
+usual three staged-only failures. `acceptance.mjs` counted 91 public entries,
+including `_redirects`. `site-style-browser.mjs`, `public-launch-browser.mjs`
+(45 of 45) and `onboarding-browser.mjs` (23 of 23) passed (Node 24.22.2).
+
 ## Sample ZIP moved to the source that prints build progress · December 13, 2026
 
 **PASS — a fresh download of the new sample ZIP and local checks on the Mac
