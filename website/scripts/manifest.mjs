@@ -66,13 +66,51 @@ export const PUBLIC_FILES = new Set([
   "robots.txt",
   "sitemap.xml",
   "_headers",
+  "_redirects",
   ".assetsignore",
 ]);
-export const CONTROL_FILES = new Set(["_headers", ".assetsignore"]);
+export const CONTROL_FILES = new Set([
+  "_headers",
+  "_redirects",
+  ".assetsignore",
+]);
+const PUBLIC_DIRECTORIES = new Set(["docs", "downloads", "updates"]);
 
 export function publicAssetPath(pathname) {
   const name = pathname.slice(1) || "index.html";
   return PUBLIC_FILES.has(name + ".html") ? name + ".html" : name;
+}
+
+/** Parse public/_redirects, which sends old or shared addresses to a page.
+ * Cloudflare reads it at deployment, ignores lines it cannot parse and follows
+ * a redirect even where a page exists. So only exact, temporary (302) aliases
+ * from an unused one-segment path to an existing page are accepted. */
+export function parseRedirects(text) {
+  const rules = new Map();
+  for (const line of text.split("\n")) {
+    const rule = line.trim();
+    if (!rule || rule.startsWith("#")) continue;
+    const [from, to, status, ...rest] = rule.split(/\s+/);
+    const source = /^\/([a-z0-9-]+)\/?$/.exec(from)?.[1];
+    const page = /^\/([a-z0-9-]+)$/.exec(to ?? "")?.[1];
+    if (rest.length || status !== "302")
+      throw new Error(`Only temporary (302) redirects are supported: ${rule}`);
+    if (
+      !source ||
+      PUBLIC_FILES.has(publicAssetPath("/" + source)) ||
+      PUBLIC_DIRECTORIES.has(source)
+    )
+      throw new Error(`Redirect source must be an unused page path: ${rule}`);
+    if (
+      !page ||
+      ["index", "404"].includes(page) ||
+      !PUBLIC_FILES.has(page + ".html")
+    )
+      throw new Error(`Redirect destination must be a public page: ${rule}`);
+    if (rules.has(from)) throw new Error(`Duplicate redirect source: ${rule}`);
+    rules.set(from, to);
+  }
+  return rules;
 }
 
 async function staticAsset(publicRoot, name) {
@@ -136,6 +174,10 @@ export async function createWebsiteManifest({
       }
       continue;
     }
+    if (name === "_redirects")
+      parseRedirects(
+        (await readRegularFile(join(publicRoot, name))).toString("utf8"),
+      );
     if (name === "docs") {
       const directory = join(publicRoot, name);
       await requireDirectory(directory);

@@ -12,6 +12,10 @@ The [website README](../website/README.md) describes source reconstruction from
 the immutable public releases. Downloaded ZIPs and the generated installation
 page stay outside Git. The exact allowlist is enforced by the manifest and
 `public/.assetsignore`; `_headers` supplies the static security headers.
+`_redirects` sends `/get-started`, the address in the tester invitation, to the
+Get started page (`/install`) with a temporary 302 redirect. Wrangler reads
+`_headers` and `_redirects` from the asset folder and never uploads them as
+assets; the live check expects both to return 404.
 
 ## Initial alpha.3 and production feed publication — 23 October 2026
 

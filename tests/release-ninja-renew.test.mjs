@@ -498,7 +498,7 @@ test("renewal CLI live remains strict unless availability waiting is selected", 
   );
   assert.equal(result.status, "PASS");
   assert.equal(result.servedAssets, f.live.served.size);
-  assert.equal(result.privateBoundaries, 9);
+  assert.equal(result.privateBoundaries, 10);
   assert.equal(Object.hasOwn(result, "availability"), false);
   let misses = 0;
   f.live.intercept = (url) => {
@@ -1042,7 +1042,11 @@ test("network live verification identifies canonical assets and private boundary
   for (const file of receipt.manifest.files) {
     if (
       file.path.startsWith("public/") &&
-      !["public/_headers", "public/.assetsignore"].includes(file.path)
+      ![
+        "public/_headers",
+        "public/_redirects",
+        "public/.assetsignore",
+      ].includes(file.path)
     )
       served.set(
         origin + "/" + file.path.slice(7),
@@ -1130,7 +1134,9 @@ test("live verifier checks exact deployed assets, canonical HTML redirects, cach
   for (const file of receipt.manifest.files) {
     if (
       !file.path.startsWith("public/") ||
-      ["public/_headers", "public/.assetsignore"].includes(file.path)
+      ["public/_headers", "public/_redirects", "public/.assetsignore"].includes(
+        file.path,
+      )
     )
       continue;
     served.set(
@@ -1224,7 +1230,7 @@ test("live verifier checks exact deployed assets, canonical HTML redirects, cach
       status: "PASS",
       generation: 2,
       servedAssets: served.size,
-      privateBoundaries: 9,
+      privateBoundaries: 10,
     },
   );
   assert.deepEqual(
@@ -1285,7 +1291,11 @@ async function liveAvailabilityFixture(t) {
   for (const file of receipt.manifest.files) {
     if (
       file.path.startsWith("public/") &&
-      !["public/_headers", "public/.assetsignore"].includes(file.path)
+      ![
+        "public/_headers",
+        "public/_redirects",
+        "public/.assetsignore",
+      ].includes(file.path)
     ) {
       served.set(
         origin + "/" + file.path.slice(7),
@@ -2707,7 +2717,9 @@ test("only explicit alpha9 promotion extends complete alpha7 history and verific
   for (const file of preparedReceipt.manifest.files) {
     if (
       !file.path.startsWith("public/") ||
-      ["public/_headers", "public/.assetsignore"].includes(file.path)
+      ["public/_headers", "public/_redirects", "public/.assetsignore"].includes(
+        file.path,
+      )
     )
       continue;
     served.set(
