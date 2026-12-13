@@ -281,9 +281,16 @@ ephemeral port unless `DAEDLO_PREVIEW_PORT` is set. Stop only that owned process
 
 Edit `templates/install.html` and rerun staging to render the page; never edit the
 generated page directly. Keep every new public asset explicitly listed in both
-`scripts/manifest.mjs` and `public/.assetsignore`. `_headers` and `.assetsignore`
-are deployment control files, not downloadable content. The strict manifest also
-includes `wrangler.jsonc`; freeze its bytes together with the public assets.
+`scripts/manifest.mjs` and `public/.assetsignore`. `_headers`, `_redirects` and
+`.assetsignore` are deployment control files, not downloadable content. The strict
+manifest also includes `wrangler.jsonc`; freeze its bytes together with the public
+assets.
+
+`public/_redirects` sends `/get-started`, the address in the tester invitation, to
+the Get started page at `/install`. Cloudflare reads it at deployment, skips lines
+it cannot parse and follows a redirect even where a page exists, so the manifest
+accepts only temporary (302) redirects from an unused one-segment path to an
+existing page. The local preview follows the same rules.
 
 `wrangler.jsonc` is the retained Cloudflare configuration for `daedlo.com`.
 Provider preflight, deployment, rollback identity and live download readback are

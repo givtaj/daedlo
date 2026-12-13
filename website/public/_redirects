@@ -1,0 +1,5 @@
+# Cloudflare reads this file when the site is deployed; it is never served.
+# The manifest accepts only temporary (302) aliases to existing pages.
+# The tester invitation links to /get-started; the page is install.html.
+/get-started /install 302
+/get-started/ /install 302
