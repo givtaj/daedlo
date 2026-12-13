@@ -523,7 +523,7 @@ test("the homepage sample matches the docs and its reports", async () => {
   assert.ok(docs.includes(commands), "The docs show the same commands.");
   assert.match(home, /<script defer src="\/copy\.js"><\/script>/);
   assert.match(text(run), /a C linker/, "The Rust build needs a C linker.");
-  assert.match(text(run), /goes quiet while Rust builds/);
+  assert.match(text(run), /prints a progress line every 10 seconds/);
   // A cold first run on 12 December 2026 took 46 s for the three commands.
   assert.match(text(run), /the first run took under a minute/);
   assert.match(

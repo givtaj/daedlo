@@ -591,7 +591,7 @@ test("get started shows the sample's commands, its result and the tester invitat
     "The invitation follows the commands.",
   );
   const copy = plain(sample);
-  assert.match(copy, /goes quiet while Rust builds/);
+  assert.match(copy, /prints a progress line every 10 seconds/);
   assert.match(copy, /the first run took under a minute/);
   assert.match(copy, /Press Ctrl\+C in the terminal before you close it\./);
   assert.match(
