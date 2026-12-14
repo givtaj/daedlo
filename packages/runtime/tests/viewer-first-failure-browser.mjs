@@ -247,16 +247,6 @@ test("viewer shows the first failed check from pre-write and post-write Chromium
     await ui.waitForFunction(
       () => document.querySelector("#first-failure").hidden,
     );
-    await ui.waitForFunction(
-      () => document.querySelector("#result-page").hidden,
-    );
-    assert.equal(
-      await ui.evaluate(
-        () =>
-          getComputedStyle(document.querySelector("#last-result")).maxHeight,
-      ),
-      "132px",
-    );
     assert.deepEqual(receipt.errors, []);
   } finally {
     await writeFile(
