@@ -205,6 +205,16 @@ test("viewer shows the first failed check from pre-write and post-write Chromium
       await ui.locator("#result-page-text").innerText(),
       "“Synthetic notes Draft Save”",
     );
+    // The card grows past its compact cap so the page shows without an inner scroll.
+    const card = await ui.evaluate(() => {
+      const element = document.querySelector("#last-result");
+      return {
+        height: element.getBoundingClientRect().height,
+        cap: getComputedStyle(element).maxHeight,
+      };
+    });
+    assert.notEqual(card.cap, "132px");
+    assert.ok(card.height > 132, `Result card height ${card.height}`);
     const report = JSON.stringify(driver.report({ runId: post.runId }));
     assert.doesNotMatch(report, new RegExp(secret));
     assert.doesNotMatch(report, /api\/notes/);
@@ -236,6 +246,16 @@ test("viewer shows the first failed check from pre-write and post-write Chromium
     assert.equal(plain.firstFailure, undefined);
     await ui.waitForFunction(
       () => document.querySelector("#first-failure").hidden,
+    );
+    await ui.waitForFunction(
+      () => document.querySelector("#result-page").hidden,
+    );
+    assert.equal(
+      await ui.evaluate(
+        () =>
+          getComputedStyle(document.querySelector("#last-result")).maxHeight,
+      ),
+      "132px",
     );
     assert.deepEqual(receipt.errors, []);
   } finally {

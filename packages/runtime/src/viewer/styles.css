@@ -1159,6 +1159,9 @@ main {
   font-size: 11px;
   line-height: 1.6;
 }
+.last-result:has(.result-page:not([hidden])) {
+  max-height: min(460px, 70vh);
+}
 .result-page {
   margin: 10px 0 0;
   padding: 8px 10px;
