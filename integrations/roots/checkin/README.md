@@ -59,8 +59,8 @@ row. The result is a check of these specific executions. It cannot establish
 a general delivery guarantee.
 
 The runner prints the path under `artifacts/checkin/`. Keep that directory
-private. Only the four explicitly reviewed files below belong in the site.
-Review the panel captures for visible identifiers and the JSON for public
+private. Only the five explicitly reviewed files below belong in the site.
+Review the full Today screen and panel captures for visible identifiers and the JSON for public
 metadata before copying. The JSON contains source revisions, build digests and
 a short projection of the checks. The binary digest identifies the local build.
 The source digests hash UTF-8 lines of sorted relative file names, a NUL and
@@ -68,6 +68,7 @@ the hex SHA-256 of each file.
 
 - `checkin-draft.png`
 - `checkin-uncertain.png`
+- `checkin-today.png` (the same unconfirmed save, with the three-week history)
 - `checkin-saved.png`
 - `checkin-evidence.json`
 

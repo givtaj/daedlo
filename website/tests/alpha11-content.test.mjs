@@ -36,9 +36,16 @@ test("alpha13 homepage identifies the new release without relabelling the record
   assert.ok(record, "The recorded evidence needs its own homepage section.");
   assert.match(text(record), /Roots/i);
   assert.match(text(record), /recorded/i);
-  assert.match(text(record), /alpha\.9 candidate/i);
-  assert.match(record, /<time\b[^>]*datetime="2026-11-09"/);
-  assert.match(record, /href="\/demo\.html#roots-recording"/);
+  const evidence = JSON.parse(await read("public/checkin-evidence.json"));
+  assert.equal(evidence.runtime.version, "0.1.4-alpha.13");
+  assert.match(text(record), /alpha\.13 source/i);
+  assert.ok(record.includes('datetime="' + evidence.recordedOn + '"'));
+  assert.match(record, /href="\/checkin\.html"/);
+  assert.match(record, /href="\/checkin-evidence\.json"/);
+  assert.doesNotMatch(record, /alpha\.9|demo-roots-|keyboard save|10 of 10/i);
+  const archive = section(await read("public/demo.html"), "roots-recording-title");
+  assert.match(text(archive), /alpha\.9 candidate/i);
+  assert.match(archive, /datetime="2026-11-09"/);
 });
 
 test("existing users get an explicit tools bootstrap that preserves the original managed installation", async () => {

@@ -213,6 +213,37 @@ async function record(key) {
         .filter((c) => c.enabled)
         .map((c) => c.id);
       assert.deepEqual(other, ["retry"]);
+      if (key === "lostReply") {
+        await page.locator(".recent-days button[data-date]").nth(20).waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        // Keep the masthead and both Today columns. Stop before the account footer.
+        const clip = await page.evaluate(() => {
+          const bottom = (selector) =>
+            document.querySelector(selector).getBoundingClientRect().bottom +
+            scrollY;
+          const height = Math.floor(bottom(".daily-spread"));
+          const footer =
+            document.querySelector(".account-controls").getBoundingClientRect()
+              .top + scrollY;
+          if (height > footer || height <= 0) return null;
+          return { x: 0, y: 0, width: innerWidth, height };
+        });
+        assert.ok(clip, "The account footer must be outside the recording");
+        for (const selector of [".mast", ".daily-spread"]) {
+          assert.ok(
+            !(await page.locator(selector).innerText()).includes("@"),
+            "Account details must stay private",
+          );
+        }
+        const dest = join(out, "checkin-today.png");
+        await page.screenshot({
+          path: dest,
+          animations: "disabled",
+          fullPage: true,
+          clip,
+        });
+        captures.today = await digest(dest);
+      }
       await shot("uncertain");
       retry = await perform("retry", "success");
       assert.equal(retry.effect.status, "saved");
