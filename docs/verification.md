@@ -2,6 +2,17 @@
 
 ## Roots Today on the Daedlo homepage · December 14, 2026
 
+[Generation 78](https://github.com/givtaj/daedlo/actions/runs/49360879541)
+on `d7dc4c0` activated at 100% but **failed** live verification. The
+new homepage image returned 404 throughout the two-minute window. The
+other 95 files matched. The signed catalog matched its checkpoint.
+The preview read the file from disk, while Wrangler excluded it. The
+extended website check reproduced the missing rule for `checkin-today.png`
+and now checks each public file in the manifest against `.assetsignore`.
+With the exact image rule added, 139 staged tests passed. Local Wrangler
+served the expected image bytes. The homepage, replay and archive passed
+in Chromium at 1366, 390 and 320 pixels including a no-script fallback.
+
 The [first deployment](https://github.com/givtaj/daedlo/actions/runs/49353706421)
 of [#108](https://github.com/givtaj/daedlo/pull/108) on `333008c` activated
 generation 77 at 100%. The live step saw a missing draft capture and then a

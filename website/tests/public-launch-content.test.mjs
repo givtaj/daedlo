@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { PUBLIC_FILES } from "../scripts/manifest.mjs";
+import { CONTROL_FILES, PUBLIC_FILES } from "../scripts/manifest.mjs";
 
 const website = resolve(
   process.env.DAEDLO_WEBSITE_ROOT ??
@@ -137,6 +137,7 @@ test("the reviewed homepage artwork and typeface are served from the curated sit
   assert.match(css, /url\(\s*["']?\/?instrument-serif-italic\.woff2["']?\s*\)/);
   for (const name of [
     "homepage.css",
+    "checkin-today.png",
     "site.css",
     "recordings.css",
     "guidebook.css",
@@ -149,6 +150,11 @@ test("the reviewed homepage artwork and typeface are served from the curated sit
       PUBLIC_FILES.has(name),
       `${name} must be included in the staged site.`,
     );
+  }
+  // The preview serves every file on disk. Wrangler excludes everything by
+  // default, so each downloadable manifest entry also needs its own rule.
+  for (const name of PUBLIC_FILES) {
+    if (CONTROL_FILES.has(name)) continue;
     assert.ok(
       exceptions.includes(`!/${name}`),
       `${name} needs an explicit public asset rule.`,
