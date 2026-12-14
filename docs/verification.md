@@ -1,5 +1,31 @@
 # Verification record
 
+## Roots demo Journal compatibility · December 14, 2026
+
+**PASS locally** for the [Journal adapter](../integrations/roots-demo/README.md)
+after integrating main `8efd980`. A local copy of the adapter from `98f20a0`
+created a demo on the redesigned Roots build, then failed the start check
+with “Page not recognised”. Its observation expected the old email and banner
+sentence. The adapter now verifies the demo address through the read-only
+Profile field in a separate tab when it sees the new banner. Fresh Journal
+evidence must come from the same demo account.
+
+On Roots `b26e1539`, a full local Worker and disposable D1, the three browser
+checks passed. The valid entry appeared once in a fresh tab, the empty note
+produced validation with no change, and the 4,001-character input was refused
+before save. A mismatched owner could not confirm a write. An invited account
+stayed outside demo mode. The test used the merged engine binary and a copy
+of the adapter with its target changed to the fixture's loopback origin.
+The browser allowed only that origin. The test fixture completed cleanup.
+
+The offline suite also passed with the previous screen, the new countdown,
+a changed identity, an ordinary account, duplicates, delayed reads, a busy
+demo and a bot check. All five Journal and two check-in Rust tests passed,
+as did `npm run check`, adapter formatting, public metadata, 139 staged site
+tests and the check-in replay browser test. The replay's previously recorded
+source and assets are unchanged. No check in this run sent a write to the
+hosted demo. Deployment and hosted CI remain unverified for this candidate.
+
 ## Roots daily check-in replay · December 14, 2026
 
 **PASS locally** for the [check-in recording](../integrations/roots/checkin/README.md)

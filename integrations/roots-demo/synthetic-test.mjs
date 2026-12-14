@@ -6,7 +6,12 @@ import { createServer } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 import { createDriverSession } from "../../packages/runtime/src/index.mjs";
-import { createAdapter, origin } from "./adapter.mjs";
+import {
+  createAdapter,
+  origin,
+  readFacts,
+  readJournalDay,
+} from "./adapter.mjs";
 import { enginePath, runCheck, runChecks } from "./project.mjs";
 
 const appPage = `<!doctype html><html><head><title>Roots</title></head><body><main>
@@ -233,6 +238,44 @@ try {
     );
   });
   console.log("PASS saved, Roots validation and Daedlo refusal, one demo each");
+
+  await withFixture({}, async ({ page, context }) => {
+    const shell =
+      '<nav aria-label="Main navigation"><button onclick="document.querySelector(\'label\').hidden=false">Profile</button></nav>' +
+      '<aside aria-label="Demo account" data-roots-demo="true">Demo · 1h 57m left</aside>' +
+      "<p>Temporary account · sample data</p>";
+    let address = "demo-1234567890abcdef@demo.roots.invalid";
+    await context.route(origin + "/", (route) =>
+      route.fulfill({
+        contentType: "text/html; charset=utf-8",
+        body:
+          shell +
+          '<label hidden>Email<input type="email" readonly value="' +
+          address +
+          '"></label>',
+      }),
+    );
+    await page.setContent(shell);
+    const first = await readFacts(page);
+    assert.equal(first.demo_banner, true);
+    assert.equal(first.account, address);
+    address = "demo-abcdef1234567890@demo.roots.invalid";
+    await page.setContent(shell);
+    assert.equal((await readFacts(page)).account, address);
+    assert.equal(
+      await readJournalDay(context, "2026-12-14", "sample", first.account),
+      null,
+    );
+    address = "person@example.test";
+    await page.setContent(shell);
+    const ordinary = await readFacts(page);
+    assert.equal(ordinary.account, null);
+    assert.equal(ordinary.demo_banner, false);
+    assert.equal(context.pages().length, 1);
+  });
+  console.log(
+    "PASS countdown banner, demo identity, changed account and ordinary account refusal",
+  );
 
   await withFixture({ staleReads: 2 }, async (run) => {
     const check = await runCheck(run, note());
