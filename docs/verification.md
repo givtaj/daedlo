@@ -1,5 +1,55 @@
 # Verification record
 
+## First users: ready check, page evidence, `passed`, full reports · December 14, 2026
+
+**PASS on the Mac mini (Node 22.20.0, Rust 1.96.0) and against the hosted Roots
+demo.** Issues 100 to 107 came from building the Roots demo integration. The CLI
+now waits for an optional `ready(page)` check before its first step, a step that
+did not pass keeps the page text (500 characters, form fields left out) and a
+JPEG screenshot with form fields masked, every result carries `passed`,
+`--report` keeps every completed run, `x.fill(..., { instant: true })` enters a
+long value in one guarded step, models can declare `writes` per command, and
+`--exit-after-startup` closes the CLI once scripted checks finish.
+
+Before the fix, 18 of the 19 new unit and CLI tests failed on main with real
+assertions, for example "No session before the app has drawn 1 !== 0", "Unknown
+option: --exit-after-startup", "f.driver.onRunCompleted is not a function", an
+effect reported `saved` instead of `not_attempted` for read-only commands, and a
+4,001-character fill typed one key at a time. The 19th checks that undeclared
+commands keep calling the effect hook, which main already does.
+
+The full CI test list ran on the Mac at 13c3fea. `npm run check`, Rust fmt,
+clippy, test and build passed, `npm test` passed 382 of 382, the Roots example
+11 of 11, and e2e, motion, controls, CLI (21 of 21), viewer (49 of 49),
+authorization and cleanup, Ninja UI, both starter suites, sample save, both
+managed-starter suites and evidence passed. Universal passed 300 of 300 twice.
+The Swagger, GitHub and Roots-demo engines built and their tests passed,
+including the 7 synthetic Roots cases (the GitHub engine has no tests, so it
+only shows that it compiles).
+
+That run found one failure the branch caused: the packaged consumer copy of
+`cli-stalled-finalization.test.mjs` kept the new `../src/project-ready.mjs`
+import, which `tests/release-installed-controls.test.mjs` caught.
+`tests/installed-controls-acceptance.mjs` now rewrites it like the other two
+imports. It also showed that the new page panel sat inside the result card's
+132 px cap, so the card now drops the cap while the panel shows. At 7bf3193, `npm
+run check`, release and alpha4 tests (911 passed, 1 skipped for missing
+migration bundle settings), the viewer grid (29 of 29) and the three packaged
+consumer steps from `ci.yml` (bundle, installation kit, installed acceptance
+with the starter and Swagger) passed from a clean checkout. At 3c36a85, which
+only removes a wrong wait from `viewer-first-failure-browser.mjs`, that test and
+`npm run check` passed, and its screenshot shows the whole panel without
+scrolling inside the card.
+
+Against the hosted Roots demo, 3 rounds of `cli.mjs --project
+integrations/roots-demo/project.mjs --exit-after-startup --report` each exited
+by itself with code 0 in 16 to 17 s and printed PASS for every check. Each
+report held 17 runs with `runsOmitted` 0 while the session itself evicted one.
+Two runs a round have `passed: false`, both expected: Roots' empty-note
+validation and the 4,001-character note that Daedlo refuses. Both kept the page
+text and a screenshot. In a round with the viewer, Ctrl+C closed the CLI with
+code 0.
+
 ## daedlo.com/get-started sends visitors to Get started · December 13, 2026
 
 **PASS locally — Cloudflare's local runtime and the full staged site on the Mac
