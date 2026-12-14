@@ -1,5 +1,42 @@
 # Verification record
 
+## Roots daily check-in replay · December 14, 2026
+
+**PASS locally** for the [check-in recording](../integrations/roots/checkin/README.md)
+and [public replay](../website/public/checkin.html). Daedlo source base
+`a619a4d` with the local check-in integration ran against Roots
+`b26e1539bc89`. The [sanitized receipt](../website/public/checkin-evidence.json)
+records both source revisions, build digests, browser version, three outcomes
+and the SHA-256 of each reviewed panel. The separate Journal evidence is unchanged.
+
+Before implementation, the browser could not find a link from the homepage to
+the new recording. The content check also failed on the missing archive link.
+The new interactive page leaves the existing archive script-free.
+
+Node 24.22.2 and Chromium 151 ran the Daedlo alpha.13 source driver and Rust
+model against full-mode Roots, a local Worker and disposable D1. Each case used
+a fresh browser context and a synthetic owner on 14 December in Europe/Madrid
+with seed 42. A normal save sent one request. A dropped reply after a 201 left
+the original draft locked and the save uncertain. Retrying sent a byte-identical
+body and returned the same record. Both cases reloaded without writes and
+matched an independent API read. In a third case, removing the note from a
+copy of the read made the comparison fail and Daedlo report `unknown`.
+All three ended with one active row per owner for that day. Fixture cleanup
+completed. This checks the recorded executions only.
+
+The integration passed two Rust model tests, formatting and Clippy. The
+committed-tree website inventory, `npm run check` and public metadata check
+passed. Without staged releases, 136 of 139 website tests passed. The three
+that require release files passed after staging the 12 cached public archives
+and signed feed. All 139 staged tests passed. The website acceptance script
+checked 98 public entries. Style, public launch (45 checks), onboarding (23)
+and the new replay passed in local Chromium 158. The replay exercised keyboard
+and touch controls at 1366, 390 and 320 px, the injected comparison, the
+JavaScript-disabled fallback and a guard against unexpected network access.
+
+Hosted CI, deployment, actual phones, Safari and installed-package acceptance
+were outside this local check.
+
 ## daedlo.com/get-started sends visitors to Get started · December 13, 2026
 
 **PASS locally — Cloudflare's local runtime and the full staged site on the Mac

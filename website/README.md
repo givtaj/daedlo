@@ -36,6 +36,17 @@ and evidence summary preserve the Architecture Studio recording from 11 October
 their own identities. The separate sketches on `/workflow.html` are labelled
 as illustrations. Private traces and customer source must never enter this tree.
 
+## Roots check-in replay
+
+The homepage and recorded runs index link to `/checkin.html`. The replay
+presents a normal result and an injected missing-note comparison after a
+lost reply. The controls only change the page in memory. The separate link to
+the hosted Roots demo leaves the replay. The evidence section includes three
+panels from the real browser and the [sanitized results](public/checkin-evidence.json).
+The [recording instructions](../integrations/roots/checkin/README.md) describe
+the source runtime, local Worker, synthetic fixture and publishing boundary.
+The earlier Journal recording keeps its existing URL and evidence.
+
 ## Interactive save press
 
 The homepage simulates editing Lake to River in memory in the current tab.
@@ -261,6 +272,7 @@ node website/tests/acceptance.mjs
 node website/tests/onboarding-browser.mjs --website-root website
 node website/tests/public-launch-browser.mjs --website-root website
 node website/tests/site-style-browser.mjs --website-root website
+node website/tests/checkin-browser.mjs --website-root website
 node --check website/public/onboarding.js
 node --check website/public/workflow.js
 node --check website/scripts/serve.mjs
