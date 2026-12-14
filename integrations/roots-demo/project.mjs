@@ -81,7 +81,12 @@ export async function runCheck({ session, adapter, page, context }, note) {
   if (result.execution !== "rejected" || !before.target_date)
     return { result, demoTries, readback: adapter.lastReadback() };
   // Daedlo refused before clicking: check that Roots shows nothing new.
-  const reload = await readJournalDay(context, before.target_date, note);
+  const reload = await readJournalDay(
+    context,
+    before.target_date,
+    note,
+    before.account,
+  );
   return {
     result,
     demoTries,

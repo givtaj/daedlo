@@ -18,6 +18,55 @@ const noteField = (page) =>
 const experiences = (page, date) =>
   page.getByRole("region", { name: `Experiences on ${date}`, exact: true });
 
+// The new banner stays mounted across Today and Journal. Roots replaces it
+// when the customer changes. Read the actual address from the read-only
+// Profile field in a separate tab, leaving the working tab's draft untouched.
+const demoByPage = new WeakMap();
+const banner = (page) =>
+  visible(
+    page.getByRole("complementary", { name: "Demo account", exact: true }),
+  );
+const temporary = (page) =>
+  visible(page.getByText("Temporary account · sample data", { exact: true }));
+
+async function demoProfile(page) {
+  const marker = banner(page);
+  if ((await marker.count()) !== 1 || (await temporary(page).count()) !== 1)
+    return null;
+  const previous = demoByPage.get(page);
+  if (
+    previous &&
+    (await previous.node
+      .evaluate((node) => node.isConnected)
+      .catch(() => false))
+  )
+    return previous.account;
+  await previous?.node.dispose().catch(() => {});
+  demoByPage.delete(page);
+  const node = await marker.elementHandle(quick);
+  const tab = await page.context().newPage();
+  try {
+    await tab.goto(origin + "/", { timeout: waitTimeout });
+    await banner(tab).waitFor(quick);
+    await temporary(tab).waitFor(quick);
+    await button(
+      tab.getByRole("navigation", { name: "Main navigation" }),
+      "Profile",
+    ).click(quick);
+    const email = visible(tab.getByLabel("Email", { exact: true }));
+    await email.waitFor(quick);
+    if (await email.isEditable(quick)) return null;
+    const account = await email.inputValue(quick);
+    if (!/^demo-[a-f0-9]{16}@demo\.roots\.invalid$/.test(account)) return null;
+    if (!(await node.evaluate((element) => element.isConnected))) return null;
+    demoByPage.set(page, { node, account });
+    return account;
+  } finally {
+    if (!demoByPage.has(page)) await node.dispose().catch(() => {});
+    await tab.close().catch(() => {});
+  }
+}
+
 // Calendar days are named like "2026-12-14, 1 experience".
 function parseDay(name) {
   const match = /^(\d{4}-\d{2}-\d{2}), (\d+) experiences?$/.exec(name ?? "");
@@ -46,6 +95,20 @@ export async function readFacts(page) {
   );
   const note = noteField(page);
   const form = (await note.count()) === 1;
+  const signedInCount = await signedIn.count();
+  const classic =
+    signedInCount === 1 &&
+    (await shown(
+      visible(
+        banner(page).getByText("You are exploring a demo.", { exact: true }),
+      ),
+    ));
+  const account =
+    signedInCount === 1
+      ? (await signedIn.innerText(quick)).replace(/^Signed in as\s*/, "")
+      : signedInCount === 0
+        ? await demoProfile(page).catch(() => null)
+        : null;
   return {
     bot_check:
       (await shown(visible(page.getByText(/verify you are human/i)))) ||
@@ -58,17 +121,8 @@ export async function readFacts(page) {
     demo_busy: await shown(
       visible(page.getByText(/^Lots of people are trying the demo\./)),
     ),
-    account:
-      (await signedIn.count()) === 1
-        ? (await signedIn.innerText(quick)).replace(/^Signed in as\s*/, "")
-        : null,
-    demo_banner: await shown(
-      visible(
-        page
-          .getByRole("complementary", { name: "Demo account" })
-          .getByText("You are exploring a demo.", { exact: true }),
-      ),
-    ),
+    account,
+    demo_banner: classic || (signedInCount === 0 && Boolean(account)),
     journal: await shown(
       visible(
         page.getByRole("region", { name: "Smoking Journal", exact: true }),
@@ -138,11 +192,18 @@ async function countMatches(region, note) {
 
 // Opens Roots in a new tab of the same signed-in browser, opens the journal on
 // `date` and reads that day's count and the experiences whose note is `note`.
-export async function readJournalDay(context, date, note) {
+export async function readJournalDay(context, date, note, expectedAccount) {
+  if (!expectedAccount?.endsWith("@demo.roots.invalid")) return null;
+  const sameDemo = (f) => f.demo_banner && f.account === expectedAccount;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw Error("Invalid journal date.");
   const tab = await context.newPage();
   try {
     await tab.goto(origin + "/", { timeout: waitTimeout });
+    if (
+      !(await until(tab, (f) => f.account || f.try_demo)) ||
+      !sameDemo(await readFacts(tab))
+    )
+      return null;
     await button(
       tab.getByRole("navigation", { name: "Main navigation" }),
       "Smoking Journal",
@@ -158,6 +219,7 @@ export async function readJournalDay(context, date, note) {
       if (!(await until(tab, (f) => f.selected_day?.date === date)))
         return null;
     }
+    if (!sameDemo(await readFacts(tab))) return null;
     return {
       count: parseDay(await day.getAttribute("aria-label", quick))?.count,
       matches: await countMatches(experiences(tab, date), note),
@@ -244,7 +306,12 @@ export function createAdapter(page, context = page.context()) {
       let reads = 0;
       while (reads < readAttempts) {
         if (reads++) await delay(readInterval);
-        reload = await readJournalDay(context, date, note).catch(() => null);
+        reload = await readJournalDay(
+          context,
+          date,
+          note,
+          before.facts.account,
+        ).catch(() => null);
         if (reload?.count === pageCount && reload.matches === pageMatches)
           break;
       }
