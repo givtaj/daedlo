@@ -213,6 +213,18 @@ async function record(key) {
         .filter((c) => c.enabled)
         .map((c) => c.id);
       assert.deepEqual(other, ["retry"]);
+      if (key === "lostReply") {
+        await page.locator(".recent-days button[data-date]").last().waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        assert.doesNotMatch(await page.locator("body").innerText(), /@/);
+        const dest = join(out, "checkin-today.png");
+        await page.screenshot({
+          path: dest,
+          animations: "disabled",
+          fullPage: true,
+        });
+        captures.today = await digest(dest);
+      }
       await shot("uncertain");
       retry = await perform("retry", "success");
       assert.equal(retry.effect.status, "saved");
