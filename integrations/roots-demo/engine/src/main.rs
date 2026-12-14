@@ -273,22 +273,28 @@ impl ApplicationModel for RootsDemo {
             maximum: None,
             max_length: None,
         };
+        // Two commands write: Try the demo creates an account, and Save
+        // experience saves a journal entry. The others only move around the page
+        // or edit an unsaved draft.
         let commands = [
-            ("start_demo", "Try the demo", None, true),
-            ("open_journal", "Open Smoking Journal", None, false),
-            ("log_experience", "Log experience", None, false),
-            ("fill_note", "Fill “How was it?”", Some(note), false),
-            ("save", "Save experience", None, false),
-            ("cancel", "Cancel draft", None, false),
-            ("sign_out", "Sign out", None, true),
+            ("start_demo", "Try the demo", None, true, true),
+            ("open_journal", "Open Smoking Journal", None, false, false),
+            ("log_experience", "Log experience", None, false, false),
+            ("fill_note", "Fill “How was it?”", Some(note), false, false),
+            ("save", "Save experience", None, false, true),
+            ("cancel", "Cancel draft", None, false, false),
+            ("sign_out", "Sign out", None, true, false),
         ]
-        .map(|(id, label, note, changes_session)| CommandDescriptor {
-            id: id.into(),
-            label: label.into(),
-            params: note.map(|note| ("note".into(), note)).into_iter().collect(),
-            changes_session,
-            recipe_only: false,
-        });
+        .map(
+            |(id, label, note, changes_session, writes)| CommandDescriptor {
+                id: id.into(),
+                label: label.into(),
+                params: note.map(|note| ("note".into(), note)).into_iter().collect(),
+                changes_session,
+                recipe_only: false,
+                writes: Some(writes),
+            },
+        );
         ModelDescriptor {
             id: "roots_demo_journal".into(),
             version: "1".into(),
@@ -501,6 +507,18 @@ mod tests {
         RootsDemo
             .verify(&seen(before), &seen(after), &Command::Save, &evidence)
             .map(|outcome| outcome.kind)
+    }
+
+    #[test]
+    fn only_try_the_demo_and_save_are_declared_as_writes() {
+        let commands = RootsDemo.descriptor().commands;
+        assert!(commands.iter().all(|command| command.writes.is_some()));
+        let writes: Vec<_> = commands
+            .iter()
+            .filter(|command| command.writes == Some(true))
+            .map(|command| command.id.as_str())
+            .collect();
+        assert_eq!(writes, ["start_demo", "save"]);
     }
 
     #[test]

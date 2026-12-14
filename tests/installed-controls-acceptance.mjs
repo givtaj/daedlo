@@ -201,6 +201,13 @@ export async function runInstalledControls({
               pathToFileURL(join(installed, "src/viewer/address.mjs")).href,
             ),
           },
+          {
+            kind: "installed-project-ready-location",
+            from: '"../src/project-ready.mjs"',
+            to: JSON.stringify(
+              pathToFileURL(join(installed, "src/project-ready.mjs")).href,
+            ),
+          },
         );
       if (name === "viewer-restart-browser.mjs")
         substitutions.push({

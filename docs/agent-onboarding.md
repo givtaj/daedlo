@@ -188,6 +188,39 @@ access. Chrome asks for approval. The viewer's **Disconnect** button leaves the
 tab open. See [CLI browser selection](contracts.md#cli-browser-selection).
 The public session API also accepts a caller-supplied page and context.
 
+### Habits that save a first integration time
+
+- **Wait for the app to draw.** Single-page apps (React, Vue, Svelte and
+  similar) often draw after the browser's load event, so the first observation
+  sees an empty page and the first step fails as an unrecognised page. Give the
+  project module a `ready({page,signal})` check that resolves once the app shows
+  something it always shows when drawn, such as a heading or a sign-in button,
+  for example `ready: ({ page }) => page.getByRole("heading").first().waitFor()`.
+  The CLI waits for it (15 s by default, `readyTimeoutMs` to change) and, if it
+  times out, says what the page showed.
+- **Check `passed`, not `ok`.** `ok:true` only says the step ran. A step whose
+  result could not be confirmed is `ok:true` with outcome `unknown`. Test
+  `result.passed` or `result.outcome.kind` in project checks.
+- **Declare which commands write.** Mark each command descriptor
+  `writes: true` (it saves, creates or deletes something) or `writes: false`
+  (it only moves around or edits a draft). Daedlo then reports navigation as
+  no write without asking `effectStatus()`, and flags a declared write that the
+  adapter reported as not attempted.
+- **Fill long text at once.** `x.fill(locator, value)` types one guarded
+  character at a time so the viewer shows typing. For long or test-only text,
+  such as a value one character over a limit, use
+  `x.fill(locator, value, { instant: true })`: one guarded step.
+- **Serve fixture HTML as UTF-8.** An offline fixture served with Playwright's
+  `route.fulfill` needs `contentType: "text/html; charset=utf-8"` (or a
+  `<meta charset="utf-8">` in the page). Without it, characters such as "·" and
+  "…" come out garbled, labels like "Unsaved draft · Will save to …" never match
+  and the adapter fails in a confusing way. See
+  `integrations/roots-demo/synthetic-test.mjs` in the source repository.
+- **Let scripted checks end.** Checks that run inside a project's
+  `createSession` finish before the viewer starts. Add `--exit-after-startup`
+  so the command exits when they are done, and set `process.exitCode` in the
+  project when a check fails.
+
 For a requested demonstration of an accepted flow, use the shared
 [presentation mode](presentation.md): customer-owned titles/explanations and holds
 decorate the existing command or Rust recipe. Configure it on that session or in
@@ -253,17 +286,19 @@ Complete the assisted handoff against the exact installed package pair:
 2. Run the agreed flow and negative case through the visible viewer. Check the
    actual fields and application outcomes; record independent persistence
    assertions for any save and a no-write assertion where rejection requires it.
-3. Preserve the customer assertions and useful completed reports before they are
-   evicted. The runtime retains only the latest 16 completed reports in memory.
-   An integration using the session API can capture `session.report({runId})`;
-   raw application observations and persistence evidence require separate records.
+3. Preserve the customer assertions and useful completed reports. The runtime
+   retains only the latest 16 completed reports in memory. An integration using
+   the session API can capture `session.report({runId})` after each run or
+   subscribe with `session.onRunCompleted(listener)`; raw application
+   observations and persistence evidence require separate records.
 4. Launch the CLI with `--report` pointing to a fresh file in a git-ignored
    report directory that you create before launch. When finished, send Ctrl+C
-   once and wait for finalization. Inspect the final session report and
-   owned-resource cleanup before claiming success. The final session view is
-   not a durable archive of every run.
-   It holds only the last result, so stop and relaunch with a new report file
-   when the flow and the negative case each need their own report.
+   once and wait for finalization, or use `--exit-after-startup` for checks
+   that run inside `createSession`. Inspect the final session report and
+   owned-resource cleanup before claiming success. The report file keeps every
+   completed run in `runs`, so the flow and the negative case can share one
+   report file. For each run, read `lastResult.passed`, `outcome` and `effect`,
+   not `ok`. The file is written at shutdown and is not crash-proof.
 5. If cleanup fails, retain the reported handles, investigate the owned resource,
    then use the CLI's documented Ctrl+C or SIGTERM retry. Preserve attached
    services and sessions. If a viewer is intentionally retained for inspection,

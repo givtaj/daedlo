@@ -113,7 +113,30 @@ function displayResult(result) {
   }
   operations.hidden = !operations.children.length;
   displayFirstFailure(result.firstFailure);
+  displayPage(result);
   $("last-result").dataset.outcome = kind;
+}
+
+// A step that did not pass can keep the page's visible text and a screenshot
+// with form fields hidden, so the reason is visible beside the result.
+function displayPage(result) {
+  const page = result?.page;
+  $("result-page").hidden = !page;
+  $("result-page-text").textContent = !page
+    ? ""
+    : page.text
+      ? `“${page.text}${page.truncated ? "…" : ""}”`
+      : "The page showed no text.";
+  const image = $("result-page-screenshot");
+  const source =
+    page?.screenshot === true && result.runId
+      ? `/run-screenshot?runId=${encodeURIComponent(result.runId)}`
+      : "";
+  if ((image.getAttribute("src") || "") !== source) {
+    if (source) image.setAttribute("src", source);
+    else image.removeAttribute("src");
+  }
+  image.hidden = !source;
 }
 
 const dispositions = {
@@ -260,6 +283,7 @@ function renderResults(driver) {
     $("effect-operations").replaceChildren();
     $("effect-operations").hidden = true;
     displayFirstFailure(null);
+    displayPage(null);
   }
 }
 

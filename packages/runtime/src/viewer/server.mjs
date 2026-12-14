@@ -15,6 +15,23 @@ const isObject = (value) =>
 const validId = (value) =>
   typeof value === "string" && value.length > 0 && value.length <= 256;
 
+// The masked screenshot a completed run kept when it did not pass, as JPEG
+// bytes, or null. Images are served only for runs the session still retains.
+function runScreenshot(session, runId) {
+  try {
+    if (!validId(runId)) return null;
+    const shot = session.report?.({ runId })?.screenshot;
+    if (shot?.type !== "image/jpeg" || typeof shot.data !== "string")
+      return null;
+    const bytes = Buffer.from(shot.data, "base64");
+    return bytes.length > 2 && bytes[0] === 0xff && bytes[1] === 0xd8
+      ? bytes
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 // A close notice carries only the public result, never the session report or
 // arbitrary fields supplied by a custom facade. Completed-run evidence is
 // necessary: lastResult can exist while its finalization is still pending.
@@ -52,6 +69,7 @@ function completedResult(session) {
       );
     const safe = fields(result, [
       "ok",
+      "passed",
       "execution",
       "runId",
       "command",
@@ -97,6 +115,8 @@ function completedResult(session) {
     }
     for (const key of ["cleanupError", "interruptionError"])
       if (result[key]) safe[key] = fields(result[key], ["error_code", "error"]);
+    if (result.page)
+      safe.page = fields(result.page, ["text", "truncated", "screenshot"]);
     if (result.presentation)
       safe.presentation = fields(result.presentation, [
         "id",
@@ -654,6 +674,23 @@ export async function createViewer({
             // A disconnected client does not cancel its adapter observation.
             pendingStatusReads--;
           }
+        } else if (req.method === "GET" && path === "/run-screenshot") {
+          const image = checkOrigin()
+            ? runScreenshot(
+                session,
+                new URL(req.url, url).searchParams.get("runId"),
+              )
+            : null;
+          if (!image)
+            return json(res, 404, {
+              ok: false,
+              error: "No screenshot for this run",
+            });
+          res.writeHead(200, {
+            "Content-Type": "image/jpeg",
+            "Cross-Origin-Resource-Policy": "same-origin",
+          });
+          res.end(image);
         } else if (req.method === "GET" && path === "/events") {
           if (
             (req.headers.origin && req.headers.origin !== expectedOrigin) ||

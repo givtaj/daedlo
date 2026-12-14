@@ -1159,6 +1159,40 @@ main {
   font-size: 11px;
   line-height: 1.6;
 }
+.last-result:has(.result-page:not([hidden])) {
+  max-height: min(460px, 70vh);
+}
+.result-page {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border: 1px solid #dfe5ec;
+  border-radius: 7px;
+  background: #f7f9fb;
+  color: #34495e;
+  overflow-wrap: anywhere;
+}
+.result-page h4 {
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+#result-page-text {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+#result-page-screenshot {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  margin: 6px 0 0;
+  border: 1px solid #dfe5ec;
+  border-radius: 4px;
+}
+#result-page-screenshot[hidden] {
+  display: none;
+}
 .last-result .pill {
   margin-left: auto;
   font-size: 8px;

@@ -104,9 +104,11 @@ If `endRun` throws, the runtime preserves the observed `execution`, `outcome` an
 
 `effectStatus()` returns `{status,operations?}`, where every status is `saved|uncertain|rejected|not_attempted`. Optional `operations` identifies distinct writes or intended writes as `[{id,label,status}]`, so a saved setup entry can appear alongside an unattempted or uncertain requested edit. The adapter owns the meaning of the overall status and the evidence supporting each operation. The shared runtime does not infer persistence from HTTP status or choose which recipe operation is the user's target.
 
+A command descriptor may declare `writes:true|false` (any other value fails the handshake). Effects dispatched only by commands declared `writes:false` report `{status:"not_attempted"}` without calling `effectStatus()`: navigation and draft editing are not business writes. When a command declared `writes:true` dispatched an effect and `effectStatus()` reports `not_attempted`, the runtime reports `{status:"uncertain"}` instead and records an `effect_status_corrected` event, because an attempted write cannot be shown as no write. Commands without a declaration keep calling `effectStatus()` after every attempted run, including plain navigation clicks, so their adapter must classify writes itself. The Rust `CommandDescriptor` carries this as `writes: Option<bool>`.
+
 There are at most 16 operations. IDs must be unique and match `[A-Za-z0-9][A-Za-z0-9._:-]{0,63}`; labels must contain non-whitespace text, use at most 120 UTF-16 code units, and contain no C0/C1 control characters. Both are adapter-authored public metadata: use local IDs and static labels, never request tokens, payload hashes or user input. Unknown fields on the report and operations are stripped. Malformed metadata, an unavailable hook or a throwing hook produces `uncertain` after an attempted effect. A run with no attempted guarded effect always reports `{status:"not_attempted"}` without operations, regardless of previous saves or adapter metadata. Validation of this shape does not prove that trusted adapter labels or evidence are truthful.
 
-Execution context supplies `boundary()`, `click(locator)`, `fill(locator,value)`, `select(locator,value)`, `press(locator,key)` and `effect(fn)`; the runtime rechecks the expected revision/session at each guarded action boundary immediately before effect. A handler may use multiple primitives; expected facts refresh only after its own completed primitive. Guard checks do not lock the external browser/server. Pause/stop are cooperative; dispatching a save is not undoable.
+Execution context supplies `boundary()`, `click(locator)`, `fill(locator,value,{instant?})`, `select(locator,value)`, `press(locator,key)` and `effect(fn)`; the runtime rechecks the expected revision/session at each guarded action boundary immediately before effect. A handler may use multiple primitives; expected facts refresh only after its own completed primitive. Guard checks do not lock the external browser/server. Pause/stop are cooperative; dispatching a save is not undoable.
 
 Execution context also supplies `recordFailure(check)` for an optional, integration-authored first failed check. It returns `true` only for the first record of the active run and `false` afterwards or once the run has finished; it does not stop the handler, so the integration throws its own error after recording. The runtime adds `runId`, zero-based `step`, descriptor `command`, and `phase` (`before_effect|after_effect`, whether this step had dispatched a guarded effect) and publishes the record as `lastResult.firstFailure` in the result and immutable completed report. The record does not depend on retained events, so event truncation cannot remove it. `check` is a stable ID matching the operation-ID pattern. Optional fields are `label` (reviewed public text, at most 120 characters), `expected` and `observed` (null, boolean, finite number or reviewed text), `locator:{matches}`, `request:{method,route?,status?}` with a standard method, a reviewed route label and a 100-599 status, and `writes` (0-16). `write` is the integration's business-write dispatch disposition `not_dispatched|dispatched|unknown`; a missing or invalid value becomes `unknown`. Reviewed text rejects control characters, markup, URLs, query strings and paths. Invalid or unknown details are dropped and disclosed by `detailsOmitted:true`; an invalid `check` becomes `null` with every detail dropped. Raw DOM, selectors, request URLs, headers, bodies, credentials and exceptions do not belong in this record. The dispatch disposition is not persistence evidence, which remains in `effect`; execution status remains in `execution`. Runs without a record keep the existing generic error.
 
@@ -128,12 +130,17 @@ Text `fill` uses visible key input at the selected speed, checking freshness and
 session before clearing the field and before each subsequent character. A paused
 or stopped fill leaves its current partial value; it never restarts typing.
 Date/time and other native controls retain Playwright's direct fill semantics.
+`fill(locator,value,{instant:true})` enters the whole value with that direct fill
+in one guarded step, for long or test-only text such as a 4,001-character limit
+check, and records an `instant_fill` event with the number of `characters`.
 Pointer actions install an `aria-hidden` cursor decoration and click pulse on the
 controlled page. The decoration survives that page's reload
 while the session is open; close removes its own overlay and reload listener.
 These visuals do not authorize actions or establish application outcomes.
 
-Session API: `observe()` / `snapshot()`; `execute(id,params,revision)`; `runRecipe(id,revision)`; compatibility `command({id,params,revision,recipe})`; `pause()`, `resume()`, `stop()`, `setSpeed("slow"|"normal"|"fast")`, `report()`, `report({runId})`, `close()`. Snapshot includes `connected,descriptor,state,revision,commands,recipes,display,execution,busy,paused,speed,runId,activeRun,progress,lastResult,identity`. Result separates `execution` (`completed|rejected|failed|stopped`) from `outcome` and `effect`. It also contains the descriptor command or recipe ID in `command`, a boolean `recipe`, and ISO `startedAt`/`finishedAt` timestamps. Unknown requested IDs are recorded as `command:null`; arbitrary identifiers, parameters and facts are not copied into these result fields. Only an active run receives a `runId`. `ok:true` or `execution:"completed"` alone does not establish a successful application outcome or persistence.
+Session API: `observe()` / `snapshot()`; `execute(id,params,revision)`; `runRecipe(id,revision)`; compatibility `command({id,params,revision,recipe})`; `pause()`, `resume()`, `stop()`, `setSpeed("slow"|"normal"|"fast")`, `report()`, `report({runId})`, `close()`. Snapshot includes `connected,descriptor,state,revision,commands,recipes,display,execution,busy,paused,speed,runId,activeRun,progress,lastResult,identity`. Result separates `execution` (`completed|rejected|failed|stopped`) from `outcome` and `effect`. It also contains the descriptor command or recipe ID in `command`, a boolean `recipe`, and ISO `startedAt`/`finishedAt` timestamps. Unknown requested IDs are recorded as `command:null`; arbitrary identifiers, parameters and facts are not copied into these result fields. Only an active run receives a `runId`. `ok:true` or `execution:"completed"` alone does not establish a successful application outcome or persistence: `ok` means the step ran. Every result also carries `passed`, which is `true` only for `execution:"completed"` with outcome `success` and complete cleanup. A script that asks "did this step work" checks `passed` (or `outcome.kind`), never `ok`. `passed` says nothing about persistence, which stays in `effect`.
+
+Optional session `pageEvidence:true` (default `false`) keeps evidence of how a run ended when it did not pass: a completed run whose outcome is not `success`, and a run that started and then failed or was refused. Stopped runs and immediate refusals without a `runId` read nothing. The runtime reads the page right after the outcome is known, before `effectStatus()`, and adds `lastResult.page:{text,truncated,screenshot}`. `text` is the page's visible text, whitespace collapsed, at most 500 characters. Text inside `input`, `textarea`, `select` and editable regions never contributes, so typed values and password fields stay out. The completed report then holds `screenshot:{type:"image/jpeg",data}`, a base64 viewport JPEG of at most 512 KiB with those form fields masked; results and snapshots carry only the `screenshot:true` flag. Each read is bounded to a few seconds and a failed read omits the evidence. Visible page text and screenshots are private application content, not public metadata: protect reports that contain them like other local evidence. The CLI turns this on for `createAdapter` projects; a `createSession` project passes it to `createDriverSession`.
 
 `activeRun` is a detached `{command,recipe}` identity while a run is busy,
 including startup and final cleanup, or `null` otherwise. `command` is a declared
@@ -367,7 +374,7 @@ accepts `{id,revision}`; `/control` also accepts `{action:"advance",value:stageI
 See [presentation configuration and ownership](presentation.md) and public types
 for bounds, phases, cooperative interruption and resource preservation.
 
-`session.report({runId})` returns a detached completed report for one of the latest 16 finished active runs, or `null` if that run is absent, still active or evicted. Finished includes completed, rejected, failed and stopped executions. Its captured identity, result, resource snapshot and run-only events remain unchanged by later commands, later cleanup or mutations to returned objects. Reports live in memory and are not a durable archive. They use the same format marker and omit `completedRunIds`; their `eventRange:{first,last,retainedFirst,truncated}` identifies the run's original first/last event sequences and the oldest retained event. At most 200 events are retained per report, with truncation disclosed instead of implying complete history.
+`session.report({runId})` returns a detached completed report for one of the latest 16 finished active runs, or `null` if that run is absent, still active or evicted. The session view's `completedRunsEvicted` counts reports dropped from memory. `session.onRunCompleted(listener)` hands the listener a detached copy of each completed report as soon as it exists, so an owner can keep every run; it returns an unsubscribe function, and a throwing listener cannot change or delay the run. Finished includes completed, rejected, failed and stopped executions. Its captured identity, result, resource snapshot and run-only events remain unchanged by later commands, later cleanup or mutations to returned objects. Reports live in memory and are not a durable archive. They use the same format marker and omit `completedRunIds`; their `eventRange:{first,last,retainedFirst,truncated}` identifies the run's original first/last event sequences and the oldest retained event. At most 200 events are retained per report, with truncation disclosed instead of implying complete history.
 
 Reports omit raw observations, command parameters and private operation evidence. Caller-supplied identities, model outcome labels and adapter metadata must themselves be safe public values. Snapshot/report identities include the measured runtime package source digest and engine executable SHA256, alongside caller-supplied application metadata. These identify bytes, not proof that a binary was compiled from a claimed application commit. The consumer acceptance record supplies build/source provenance and actual browser verification separately; the report schema does not establish either.
 
@@ -389,6 +396,31 @@ omits that option. Launch failure does not retry with the default executable.
 The CLI retains `handleSIGINT:false` and `handleSIGTERM:false` so its existing
 shutdown settles active actions, reports results and cleans owned resources.
 These overrides select trusted local code/executables, not a sandbox.
+
+A project may add `ready({page,context,signal})` and `readyTimeoutMs` (1 to
+120000, default 15000). After opening the page and before creating the adapter
+or session, the CLI awaits `ready`. Single-page apps often draw after the
+browser's load event; without this wait the first observation sees an empty
+page. If `ready` rejects or does not finish in time, startup fails with exit code
+1 and a message giving the page's origin and path (no query or hash), the first
+line of the error and up to 500 characters of visible page text. `signal`
+aborts when startup stops or the wait is abandoned. Projects without `ready`
+start as before.
+
+`--report PATH` writes, at shutdown, the session view plus `runs`: every
+completed run report the CLI kept, oldest first. The CLI subscribes with
+`onRunCompleted` when it owns the session (for `createSession`, at
+`ownSession`), so runs beyond the session's 16 retained reports stay in the
+file. `runsOmitted` counts finished runs that are not in `runs`: beyond 1,000
+kept runs, or evicted by a session without `onRunCompleted`.
+
+`--exit-after-startup` shuts down as Ctrl+C would once startup finishes, without
+starting a viewer, and still writes `--report`. Scripted checks that run inside
+`createSession` then end with the process; a project sets `process.exitCode` to
+report a failed check. Without the flag the CLI keeps running until a signal.
+
+For `createAdapter` projects the CLI creates the session with `pageEvidence`
+on, unless the project sets `pageEvidence:false`.
 
 `--use-my-open-chrome` selects Playwright's local `chrome` channel with
 `noDefaults: true`. Chrome 144+ handles approval. The CLI waits for the user

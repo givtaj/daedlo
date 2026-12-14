@@ -23,6 +23,13 @@ export interface CommandDescriptor {
   changesSession?: boolean;
   /** Available only as a canonical recipe step, never as a direct command. */
   recipeOnly?: boolean;
+  /**
+   * Whether this command performs a business write. `false` (navigation only):
+   * its effects report `not_attempted` without asking `effectStatus`. `true`: an
+   * attempted run cannot report `not_attempted`; it becomes `uncertain`.
+   * Undeclared commands always ask `effectStatus`.
+   */
+  writes?: boolean;
 }
 export interface Descriptor {
   id: string;
@@ -52,7 +59,16 @@ export interface ExecutionContext {
   boundary(): Promise<void>;
   effect<T>(fn: () => T | Promise<T>): Promise<void>;
   click(locator: Locator): Promise<void>;
-  fill(locator: Locator, value: string): Promise<void>;
+  /**
+   * Text fields are typed one guarded character at a time so the viewer shows
+   * typing. `instant: true` enters the whole value in one guarded step, for
+   * long or test-only text; the run records an `instant_fill` event.
+   */
+  fill(
+    locator: Locator,
+    value: string,
+    options?: { instant?: boolean },
+  ): Promise<void>;
   select(locator: Locator, value: string): Promise<void>;
   press(locator: Locator, key: string): Promise<void>;
   getSpeed(): "slow" | "normal" | "fast";
@@ -186,8 +202,19 @@ export interface PresentationProgress {
   manual: boolean;
   reason?: string;
 }
+/** Visible page text when a run did not pass. Never form field or editable text. */
+export interface PageEvidence {
+  /** At most 500 characters, whitespace collapsed. */
+  text: string;
+  truncated: boolean;
+  /** The completed run report keeps a JPEG with form fields masked. */
+  screenshot: boolean;
+}
 export interface Result {
+  /** The step ran to the end. It does not say the step succeeded: see `passed`. */
   ok: boolean;
+  /** True only for `execution:"completed"` with outcome `success` and complete cleanup. Persistence stays in `effect`. */
+  passed: boolean;
   execution: "completed" | "rejected" | "failed" | "stopped";
   runId?: string;
   /** Descriptor command/recipe ID; null for an unknown requested identifier. */
@@ -209,6 +236,8 @@ export interface Result {
   effect: EffectReport;
   /** First integration-recorded failed check, retained independently of events. */
   firstFailure?: FirstFailure;
+  /** Present when the session keeps page evidence and the run did not pass. */
+  page?: PageEvidence;
   presentation?: PresentationProgress;
   error_code?: string;
   error?: string;
@@ -227,6 +256,8 @@ export interface DriverEvent {
   stage?: number;
   status?: string;
   phase?: Finalization["phase"];
+  /** `instant_fill`: characters entered in one step. */
+  characters?: number;
 }
 export interface ReportResource {
   label: string;
@@ -241,12 +272,19 @@ export interface DriverReport {
   events: DriverEvent[];
   resources: ReportResource[];
   completedRunIds: string[];
+  /** Completed reports dropped from memory because only the latest 16 stay. */
+  completedRunsEvicted: number;
   finalization?: Finalization | null;
 }
 export interface CompletedRunReport
-  extends Omit<DriverReport, "completedRunIds" | "finalization"> {
+  extends Omit<
+    DriverReport,
+    "completedRunIds" | "completedRunsEvicted" | "finalization"
+  > {
   runId: string;
   lastResult: Result;
+  /** Base64 JPEG of the viewport, form fields masked, when `lastResult.page.screenshot`. */
+  screenshot?: { type: "image/jpeg"; data: string };
   eventRange: {
     first: number;
     last: number;
@@ -282,13 +320,23 @@ export interface Snapshot {
   }>;
   presentation: PresentationProgress | null;
 }
+interface RunListeners {
+  /**
+   * Receive a copy of each completed run report as soon as it exists, including
+   * runs later evicted from memory. Listener errors are ignored. Returns an
+   * unsubscribe function.
+   */
+  onRunCompleted(listener: (report: CompletedRunReport) => void): () => void;
+}
 interface RunStopControl {
   /** Synchronously request cooperative Stop for this exact active run. */
   stopRun(
     runId: string,
   ): { ok: true } | { ok: false; error_code: "run_not_active"; error: string };
 }
-export interface DriverSession extends Partial<RunStopControl> {
+export interface DriverSession
+  extends Partial<RunStopControl>,
+    Partial<RunListeners> {
   startPresentation(id: string, revision: string): Promise<Result>;
   advancePresentation(stageId: string): {
     ok: boolean;
@@ -336,6 +384,18 @@ export interface ResourceScope {
 export type DriverProject = {
   url: string;
   frontend?: FrontendIdentity;
+  /**
+   * Resolve once the app has drawn, for example after a heading is visible.
+   * The CLI awaits it after opening the page and before any observation.
+   * `signal` aborts when startup stops or the wait times out.
+   */
+  ready?(options: {
+    page: Page;
+    context: BrowserContext;
+    signal: AbortSignal;
+  }): unknown | Promise<unknown>;
+  /** 1..120000 ms, default 15000. Needs `ready`. */
+  readyTimeoutMs?: number;
 } & (
   | {
       enginePath: string;
@@ -346,6 +406,8 @@ export type DriverProject = {
       createSession?: never;
       identity?: Record<string, unknown>;
       presentations?: Presentation[];
+      /** Default true in the CLI: runs that do not pass keep page text and a masked screenshot. */
+      pageEvidence?: boolean;
     }
   | {
       /** Own the facade before startup commands; abort stops startup cooperatively. */
@@ -390,7 +452,9 @@ export function createDriverSession<F>(options: {
   presentations?: Presentation[];
   /** 1..60000ms, default 5000; marks finalization stalled without abandoning its hook. */
   finalizationWaitMs?: number;
-}): Promise<DriverSession & RunStopControl>;
+  /** Default false. Runs that do not pass keep page text and a masked screenshot. */
+  pageEvidence?: boolean;
+}): Promise<DriverSession & RunStopControl & RunListeners>;
 export interface FrontendIdentity {
   name: string;
   targetOrigin: string | null;

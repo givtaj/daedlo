@@ -44,6 +44,12 @@ preliminary UI check, not a substitute for `authorize`. Recipes have explicit
 initial guards, then every step receives fresh authorization. Reject ambiguous,
 unsupported or missing facts rather than defaulting to a ready/success state.
 
+Declare on each command descriptor whether it writes: `writes: Some(true)` for a
+command that saves, creates or deletes, `writes: Some(false)` for navigation or
+draft editing. The runtime then reports navigation as no write without asking the
+adapter, and reports a declared write that the adapter called not attempted as
+`uncertain`.
+
 Keep temporal proof separate from current UI facts. Rust `verify` receives before
 and after observations plus adapter evidence; it must distinguish success,
 validation, recoverable failure and unknown. Enum exhaustiveness helps maintain
@@ -56,6 +62,8 @@ and collects independent evidence. Do not reimplement Rust transition/permission
 logic in JavaScript. Route effects through the supplied execution context's
 `click`, `fill`, `select`, `press` and `effect`; do not bypass its boundaries with
 raw action calls. UI selectors and readiness waits remain customer-specific.
+`fill` types one guarded character at a time; pass `{ instant: true }` for long or
+test-only text, such as a value just over a length limit.
 
 Validate the evidence required for each operation: for a write this may mean a
 matching accepted receipt, same owner/target/version and fresh read-back. Do not

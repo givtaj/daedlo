@@ -5,6 +5,36 @@ execution, application outcome, persistence evidence and archive status separate
 A successful browser command does not establish a saved business effect. A
 failed or stopped execution can still have a confirmed saved effect.
 
+## Read `passed`, not `ok`
+
+`ok:true` means the step ran to the end. It does not mean the step worked: a
+throttled or unrecognised page gives `ok:true`, `execution:"completed"` and
+outcome `unknown`. Every result also carries `passed`, which is true only for a
+completed step with outcome `success` and complete cleanup. Scripts and project
+checks should test `passed` (or `outcome.kind`):
+
+```js
+const result = await session.execute(id, params, revision);
+if (!result.passed)
+  throw Error(`${id} did not pass: ${result.outcome?.label ?? result.error}`);
+```
+
+`passed` is about the application outcome only. Whether a write was saved stays
+in `effect`.
+
+## See the page when a step did not pass
+
+Create the session with `pageEvidence:true` (the CLI does this for
+`createAdapter` projects) and a step that did not pass keeps
+`lastResult.page.text`: up to 500 characters of the page's visible text, such as
+"Lots of people are trying the demo. Wait 5 seconds, then try again." Its
+completed report keeps a screenshot as `screenshot:{type:"image/jpeg",data}`, and
+the viewer shows both beside the result. Text in form fields and editable regions
+is never read and those fields are masked in the screenshot, so typed values and
+passwords stay out. The page's own text can still be customer data: treat reports
+with page evidence as private local evidence, not shareable metadata. Leave
+`pageEvidence` off where even visible page text must not be kept.
+
 This guide accompanies the shipped [starter](../examples/starter/README.md) and
 [managed integration reference](managed-integration.md). They are independent
 synthetic conformance examples, not customer application acceptance. The selected
@@ -30,6 +60,20 @@ The [starter adapter](../examples/starter/adapter.mjs) is a complete example:
 4. `effectStatus()` returns `saved` only when that operation's proof is complete.
    Otherwise it keeps `uncertain`, or `not_attempted` if no business write was
    attempted. A previous save never supplies proof for a later command.
+
+The runtime calls `effectStatus()` after every run that dispatched a guarded
+effect, including plain navigation clicks. Declare in the model which commands
+write, with `writes: true` or `writes: false` on each command descriptor
+(`writes: Some(true)` in Rust). Then:
+
+- a run whose effects all came from `writes: false` commands reports
+  `not_attempted` without calling the hook;
+- a `writes: true` command that dispatched cannot report `not_attempted`: the
+  runtime reports `uncertain` and records an `effect_status_corrected` event.
+  This catches an adapter that forgot a write, such as an account-creating
+  "Try the demo" click.
+
+Commands without a declaration keep the adapter in charge, as before.
 
 For a custom application, verify its own exact-operation contract: expected
 tenant/User where applicable, original body/key, persisted revision and history,
@@ -98,7 +142,8 @@ does not establish complete coverage between snapshots.
 
 | Retention                                        | Contract                                                                       |
 | ------------------------------------------------ | ------------------------------------------------------------------------------ |
-| Completed reports in memory                      | Latest **16** finished active runs; earlier reports can be evicted             |
+| Completed reports in memory                      | Latest **16** finished active runs; `completedRunsEvicted` counts the rest     |
+| Every completed run, as it finishes              | `session.onRunCompleted(listener)`; the CLI's `--report` file keeps them all   |
 | Events in a session view or one completed report | At most **200** events                                                         |
 | Frozen per-run values                            | Identity, result, run events and resource snapshot do not change after capture |
 | Missing early events                             | `eventRange.truncated` is true and `retainedFirst` exceeds `first`             |

@@ -9,6 +9,7 @@ import { publicEffectReport } from "./effects.mjs";
 import { publicFailureRecord } from "./failures.mjs";
 import { validatePresentations } from "./presentation.mjs";
 import { createVisibleCursor, supportsVisibleTyping } from "./motion.mjs";
+import { capturePageEvidence } from "./page-evidence.mjs";
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 const validWait = (value) =>
@@ -65,7 +66,10 @@ export async function createDriverSession({
   presentations = [],
   finalizationWaitMs = 5000,
   runJournal,
+  pageEvidence = false,
 }) {
+  if (typeof pageEvidence !== "boolean")
+    reject("invalid_page_evidence", "Page evidence must be true or false.");
   if (!validWait(finalizationWaitMs))
     reject(
       "invalid_wait",
@@ -166,7 +170,9 @@ export async function createDriverSession({
   const waiters = new Set(),
     holdInterrupts = new Set(),
     events = [],
-    completedRuns = new Map();
+    completedRuns = new Map(),
+    runListeners = new Set();
+  let completedRunsEvicted = 0;
   const emit = (type, detail = {}) => {
     events.push({
       sequence: (events.at(-1)?.sequence ?? 0) + 1,
@@ -382,7 +388,7 @@ export async function createDriverSession({
         if (!paused && generation === pauseGeneration) break;
       }
       // Keep the final control decision and dispatch in one synchronous turn.
-      onEffect();
+      onEffect(id);
       dispatched = true;
       emit("effect_started", { command: id });
       await fn();
@@ -426,9 +432,11 @@ export async function createDriverSession({
         await move(locator);
         await effect(() => locator.click({ timeout: 12000 }));
       },
-      fill: async (locator, value) => {
+      fill: async (locator, value, options) => {
+        // Long or test-only text can go in at once, still as one guarded step.
+        const instant = options?.instant === true;
         await move(locator);
-        if (await supportsVisibleTyping(locator)) {
+        if (!instant && (await supportsVisibleTyping(locator))) {
           await effect(() => locator.fill("", { timeout: 12000 }));
           for (const character of String(value)) {
             await delay(speeds[speed].key);
@@ -439,6 +447,11 @@ export async function createDriverSession({
         } else {
           // Dates, times and other native controls require Playwright's fill
           // semantics; typing into browser-specific segments changes their value.
+          if (instant)
+            emit("instant_fill", {
+              command: id,
+              characters: [...String(value)].length,
+            });
           await effect(() => locator.fill(String(value), { timeout: 12000 }));
         }
       },
@@ -672,18 +685,33 @@ export async function createDriverSession({
       emit("finalization_settled", { phase });
     }
   }
-  async function effectReport(attempted, info) {
-    if (!attempted) return { status: "not_attempted" };
+  // `dispatched` records the commands whose guarded effects were dispatched.
+  // A model can declare each command's `writes`. Effects only from commands
+  // declared `writes:false` attempted no business write, so the hook is not
+  // asked. A declared write that dispatched cannot be reported as not attempted.
+  async function effectReport(dispatched, info) {
+    if (!dispatched.size) return { status: "not_attempted" };
+    const declared = [...dispatched].map((id) => commands.get(id)?.writes);
+    if (declared.every((writes) => writes === false))
+      return { status: "not_attempted" };
+    let report = { status: "uncertain" };
     if (adapter.effectStatus) {
       try {
-        return publicEffectReport(
+        report = publicEffectReport(
           await finalize("effect_evidence", info, (context) =>
             adapter.effectStatus(context),
           ),
         );
       } catch {}
     }
-    return { status: attempted ? "uncertain" : "not_attempted" };
+    if (declared.includes(true) && report.status === "not_attempted") {
+      emit("effect_status_corrected", {
+        command: info.command,
+        status: "uncertain",
+      });
+      return { status: "uncertain" };
+    }
+    return report;
   }
   function start(id, params, revision, recipe, profile) {
     // Unknown user input is not public command metadata.
@@ -695,6 +723,7 @@ export async function createDriverSession({
     const startedAt = new Date().toISOString();
     const refused = (code, message) => ({
       ok: false,
+      passed: false,
       execution: "rejected",
       error_code: code,
       error: message,
@@ -748,7 +777,19 @@ export async function createDriverSession({
     active = (async () => {
       let attempted = false,
         effect,
-        result;
+        result,
+        pageCapture = null;
+      const dispatched = new Set();
+      const onEffect = (command) => {
+        attempted = true;
+        dispatched.add(command);
+      };
+      // Read the page while it still shows how the step ended. Read-only and
+      // bounded; only runs that did not pass, and only when enabled.
+      const capture = async () => {
+        if (pageEvidence && !pageCapture)
+          pageCapture = await capturePageEvidence(page);
+      };
       try {
         if (journal) {
           await checkpoint("startRun", {
@@ -805,7 +846,7 @@ export async function createDriverSession({
               values,
               expected,
               session,
-              () => (attempted = true),
+              onEffect,
               supportsRecipeContext
                 ? Object.freeze({ recipe: id, step: index, session })
                 : undefined,
@@ -834,13 +875,14 @@ export async function createDriverSession({
             values,
             revision,
             undefined,
-            () => (attempted = true),
+            onEffect,
           );
           outcome = result.outcome;
           progress.step = 1;
           if (profile && outcome.kind === "success") await holdStage(result);
         }
-        effect = await effectReport(attempted, runInfo);
+        if (outcome.kind !== "success") await capture();
+        effect = await effectReport(dispatched, runInfo);
         // An awaited boundary can itself yield to Pause or Stop. Recheck each
         // return before fixing the execution result. Controls during endRun
         // can signal the hook but cannot undo the verified action.
@@ -853,6 +895,7 @@ export async function createDriverSession({
           reject("stopped", "Stopped after the current action was verified.");
         result = {
           ok: true,
+          passed: outcome.kind === "success",
           execution: "completed",
           runId,
           outcome,
@@ -861,11 +904,13 @@ export async function createDriverSession({
       } catch (error) {
         // Retain evidence already collected on the success path; never rerun
         // the hook merely because Stop won the final publication decision.
-        effect ??= await effectReport(attempted, runInfo);
+        if (!(stopping || closed || error?.code === "stopped")) await capture();
+        effect ??= await effectReport(dispatched, runInfo);
         const interrupted = stopping || closed || error?.code === "stopped";
         const failure = publicError(error);
         result = {
           ok: false,
+          passed: false,
           execution: interrupted
             ? "stopped"
             : attempted
@@ -897,6 +942,7 @@ export async function createDriverSession({
             );
         } catch {
           result.ok = false;
+          result.passed = false;
           result.cleanupFailed = true;
           result.cleanupError = {
             error_code: "cleanup_incomplete",
@@ -934,6 +980,13 @@ export async function createDriverSession({
             error_code: result.cleanupError.error_code,
           });
         execution = paused ? "paused" : result.execution;
+        // Typed values never enter this text; the screenshot masks form fields.
+        if (pageCapture)
+          result.page = {
+            text: pageCapture.text,
+            truncated: pageCapture.truncated,
+            screenshot: pageCapture.screenshot !== undefined,
+          };
         result.command = command;
         result.recipe = recipe;
         result.startedAt = startedAt;
@@ -956,14 +1009,31 @@ export async function createDriverSession({
               truncated: runEvents[0].sequence > firstEvent,
             },
             resources: runResources,
+            ...(pageCapture?.screenshot !== undefined
+              ? {
+                  screenshot: {
+                    type: "image/jpeg",
+                    data: pageCapture.screenshot,
+                  },
+                }
+              : {}),
           }),
         );
-        if (completedRuns.size > 16)
+        if (completedRuns.size > 16) {
           completedRuns.delete(completedRuns.keys().next().value);
+          completedRunsEvicted++;
+        }
         lastResult = result;
         busy = false;
         activeRun = null;
         active = null;
+        // Listeners get their own copy as soon as the report exists, so an
+        // owner can keep every run; they cannot change or delay this run.
+        for (const listener of runListeners) {
+          try {
+            listener(structuredClone(completedRuns.get(runId)));
+          } catch {}
+        }
       }
       return structuredClone(lastResult);
     })();
@@ -975,6 +1045,7 @@ export async function createDriverSession({
       if (!profile)
         return Promise.resolve({
           ok: false,
+          passed: false,
           execution: "rejected",
           error_code: "unknown_presentation",
           error: "Unknown presentation.",
@@ -1078,8 +1149,17 @@ export async function createDriverSession({
             events: structuredClone(events),
             resources: resources?.snapshot?.() ?? [],
             completedRunIds: [...completedRuns.keys()],
+            completedRunsEvicted,
             finalization: structuredClone(finalization),
           }),
+    onRunCompleted(listener) {
+      if (typeof listener !== "function")
+        reject("invalid_listener", "A run listener must be a function.");
+      runListeners.add(listener);
+      return () => {
+        runListeners.delete(listener);
+      };
+    },
     close({ timeoutMs = 5000 } = {}) {
       if (!validWait(timeoutMs))
         return Promise.reject(
