@@ -1,3 +1,4 @@
+The Roots check-in replay has its own synthetic evidence and an injected comparison
 a missing first-run report is explained before managed recovery
 a public visitor can find the source and contributor guidance from the homepage
 a symlink cannot substitute the directory containing the reviewed Universal guide

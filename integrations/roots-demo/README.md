@@ -31,6 +31,15 @@ Add `--headed` to watch the browser.
 - The save date comes from the form's "Will save to …" line, because Roots uses UTC.
 - Two clicks are treated as writes: **Try the demo** (saved when the page shows the new demo account) and **Save experience** (saved only when a fresh tab shows exactly one new entry with the note).
 
+## Demo identity
+
+The original Roots page shows a temporary address next to the demo banner.
+The redesigned page replaces the address with a countdown. In that case the
+adapter verifies the read-only email on Profile in a separate tab and closes
+it immediately. It reuses that identity while the same banner stays mounted.
+A new banner requires a new check. The fresh Journal tab must show the same
+demo identity before its count or notes can confirm a save.
+
 ## Offline tests
 
 These need no network: a small page with the same labels as Roots answers every request, and the browser sits behind a proxy that refuses all outside connections.

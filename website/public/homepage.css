@@ -913,3 +913,24 @@ h2 .editorial {
     text-wrap: balance;
   }
 }
+
+.retry-story {
+  margin-top: 32px;
+  padding: 21px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 20px;
+  border-radius: 12px;
+  background: #d9eee2;
+  color: #0c362a;
+  text-decoration: none;
+}
+.retry-story b {
+  font-size: 15px;
+  color: var(--blue);
+}
+.retry-story:hover b {
+  text-decoration: underline;
+}

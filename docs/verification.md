@@ -1,5 +1,68 @@
 # Verification record
 
+## Roots demo Journal compatibility · December 14, 2026
+
+**PASS locally** for the [Journal adapter](../integrations/roots-demo/README.md)
+after integrating main `8efd980`. A local copy of the adapter from `98f20a0`
+created a demo on the redesigned Roots build, then failed the start check
+with “Page not recognised”. Its observation expected the old email and banner
+sentence. The adapter now verifies the demo address through the read-only
+Profile field in a separate tab when it sees the new banner. Fresh Journal
+evidence must come from the same demo account.
+
+On Roots `b26e1539`, a full local Worker and disposable D1, the three browser
+checks passed. The valid entry appeared once in a fresh tab, the empty note
+produced validation with no change, and the 4,001-character input was refused
+before save. A mismatched owner could not confirm a write. An invited account
+stayed outside demo mode. The test used the merged engine binary and a copy
+of the adapter with its target changed to the fixture's loopback origin.
+The browser allowed only that origin. The test fixture completed cleanup.
+
+The offline suite also passed with the previous screen, the new countdown,
+a changed identity, an ordinary account, duplicates, delayed reads, a busy
+demo and a bot check. All five Journal and two check-in Rust tests passed,
+as did `npm run check`, adapter formatting, public metadata, 139 staged site
+tests and the check-in replay browser test. The replay's previously recorded
+source and assets are unchanged. No check in this run sent a write to the
+hosted demo. Deployment and hosted CI remain unverified for this candidate.
+
+## Roots daily check-in replay · December 14, 2026
+
+**PASS locally** for the [check-in recording](../integrations/roots/checkin/README.md)
+and [public replay](../website/public/checkin.html). Daedlo source base
+`a619a4d` with the local check-in integration ran against Roots
+`b26e1539bc89`. The [sanitized receipt](../website/public/checkin-evidence.json)
+records both source revisions, build digests, browser version, three outcomes
+and the SHA-256 of each reviewed panel. The separate Journal evidence is unchanged.
+
+Before implementation, the browser could not find a link from the homepage to
+the new recording. The content check also failed on the missing archive link.
+The new interactive page leaves the existing archive script-free.
+
+Node 24.22.2 and Chromium 151 ran the Daedlo alpha.13 source driver and Rust
+model against full-mode Roots, a local Worker and disposable D1. Each case used
+a fresh browser context and a synthetic owner on 14 December in Europe/Madrid
+with seed 42. A normal save sent one request. A dropped reply after a 201 left
+the original draft locked and the save uncertain. Retrying sent a byte-identical
+body and returned the same record. Both cases reloaded without writes and
+matched an independent API read. In a third case, removing the note from a
+copy of the read made the comparison fail and Daedlo report `unknown`.
+All three ended with one active row per owner for that day. Fixture cleanup
+completed. This checks the recorded executions only.
+
+The integration passed two Rust model tests, formatting and Clippy. The
+committed-tree website inventory, `npm run check` and public metadata check
+passed. Without staged releases, 136 of 139 website tests passed. The three
+that require release files passed after staging the 12 cached public archives
+and signed feed. All 139 staged tests passed. The website acceptance script
+checked 98 public entries. Style, public launch (45 checks), onboarding (23)
+and the new replay passed in local Chromium 158. The replay exercised keyboard
+and touch controls at 1366, 390 and 320 px, the injected comparison, the
+JavaScript-disabled fallback and a guard against unexpected network access.
+
+Hosted CI, deployment, actual phones, Safari and installed-package acceptance
+were outside this local check.
+
 ## daedlo.com/get-started sends visitors to Get started · December 13, 2026
 
 **PASS locally — Cloudflare's local runtime and the full staged site on the Mac

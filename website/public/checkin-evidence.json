@@ -1,0 +1,61 @@
+{
+  "synthetic": true,
+  "recordedOn": "2026-12-14",
+  "timezone": "Europe/Madrid",
+  "seed": 42,
+  "runtime": {
+    "source": "a619a4dff1d11b7b8481addf05d50c194ae73754",
+    "node": "v24.22.2",
+    "version": "0.1.4-alpha.13",
+    "modelSha256": "5ac0529269fd24a233e7c947339d8968b2adffc3203c501eb222805ffcfd3870",
+    "recorderSha256": "3a435c2035fe25a57104cfff53007fcd2b6bf9a261f43b3c7420542a0e75a91d",
+    "chromium": "151.0.7922.34"
+  },
+  "application": {
+    "sourceBase": "b26e1539bc896045d6672f8bc46feef8f0308249",
+    "build": "local full-mode candidate",
+    "workerSha256": "adcd7ae9bb8d6538d5f6ee930ee0dd5fbc764e59835cac9dff594b7e41f348df",
+    "assetsSha256": "8d7d047dd1535c6c4d5000e4b00e8037ba41967ac19ae30da132baa73feccda0"
+  },
+  "runs": {
+    "normal": {
+      "saveRequests": 1,
+      "writesOnReload": 0,
+      "activeRecords": 1,
+      "originalIntentMatched": true,
+      "injectedMissingNote": false,
+      "afterReload": "success",
+      "saveOutcome": "success",
+      "initialEffect": "saved"
+    },
+    "lostReply": {
+      "saveRequests": 2,
+      "writesOnReload": 0,
+      "activeRecords": 1,
+      "originalIntentMatched": true,
+      "injectedMissingNote": false,
+      "afterReload": "success",
+      "saveOutcome": "recoverable_error",
+      "initialEffect": "uncertain",
+      "retryOutcome": "success",
+      "sameRequest": true
+    },
+    "missingNote": {
+      "saveRequests": 2,
+      "writesOnReload": 0,
+      "activeRecords": 1,
+      "originalIntentMatched": true,
+      "injectedMissingNote": true,
+      "afterReload": "unknown",
+      "saveOutcome": "recoverable_error",
+      "initialEffect": "uncertain",
+      "retryOutcome": "success",
+      "sameRequest": true
+    }
+  },
+  "captures": {
+    "draft": "3831ea07f5737028073ec714ce615bcd2563df307b471766eb50864717bed29d",
+    "uncertain": "ec9371a2882446892b4c7743c8a2a765f847aa4062bc19620b679ba27a5b8993",
+    "saved": "59dd052c3410bef250a7d7e41628e02a0c9e66a1c8d39b75674b866ecc2d266b"
+  }
+}
