@@ -288,7 +288,7 @@ test("the plain CLI report is written on Ctrl+C and holds only the last run", as
   assert.ok(!guide.includes("[Get started](https://daedlo.com/install#agent)"));
   assert.match(
     section(guide, "## Complete the first onboarding"),
-    /It holds only the last result, so stop and relaunch with a new report\s+file/,
+    /The report file keeps every\s+completed run in `runs`, so the flow and the negative case can share one\s+report file/,
   );
 });
 

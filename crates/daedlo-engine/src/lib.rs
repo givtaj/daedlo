@@ -87,6 +87,13 @@ pub struct CommandDescriptor {
         skip_serializing_if = "std::ops::Not::not"
     )]
     pub recipe_only: bool,
+    /// Whether the command performs a business write. `Some(false)` marks a
+    /// navigation-only command: the runtime reports its effects as not
+    /// attempted without asking the adapter. `Some(true)` stops an attempted
+    /// write from being reported as not attempted. `None` leaves the decision
+    /// to the adapter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub writes: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

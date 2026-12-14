@@ -73,6 +73,19 @@ resources and run-only events do not change with later commands or caller edits.
 At most 200 events are retained; `eventRange` gives the first/last sequence and
 `retainedFirst`/`truncated` so partial history is explicit. These in-memory reports
 contain public summaries, not raw facts, command parameters or persistence proof.
+The session view's `completedRunsEvicted` counts reports dropped from memory, and
+`session.onRunCompleted(listener)` receives a copy of every completed report as it
+finishes.
+
+`ok:true` only says a step ran. `passed` is true only for a completed step with
+outcome `success`; check it (or `outcome.kind`) to know whether a step worked.
+With `pageEvidence:true`, a step that did not pass keeps `lastResult.page.text`
+(up to 500 characters of visible text, never form field text) and its completed
+report keeps a JPEG screenshot with form fields masked. Treat those reports as
+private. A command descriptor may declare `writes:true|false`: effects only from
+`writes:false` commands report `not_attempted` without calling `effectStatus()`,
+and an attempted `writes:true` command cannot report `not_attempted`.
+`x.fill(locator, value, {instant:true})` enters long text in one guarded step.
 
 `endRun({runId,command,recipe})` is awaited after every active run, including
 rejection, stop and failure, before its report is captured. It cleans only owned
@@ -91,6 +104,13 @@ returns a complete `DriverSession` facade; its `report().identity.model` must
 identify the model. The viewer, shutdown and final `--report` all use that exact
 facade, preserving application control policy without copying launcher lifecycle.
 The CLI itself does not run sign-in or authored commands during startup.
+
+Either route may add `ready({page,context,signal})`: the CLI awaits it after
+opening `url` and before the first observation, so single-page apps can draw
+first. It times out after `readyTimeoutMs` (default 15000) and the error says
+what the page showed. `--report PATH` keeps every completed run in `runs`.
+`--exit-after-startup` exits once startup finishes, without a viewer, for checks
+scripted inside `createSession`; the project sets `process.exitCode` on failure.
 
 ### Use my open Chrome
 

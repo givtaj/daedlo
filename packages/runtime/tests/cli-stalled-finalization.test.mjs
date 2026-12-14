@@ -6,6 +6,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { createDriverSession, createResourceScope } from "../src/index.mjs";
 import { viewerAddress } from "../src/viewer/address.mjs";
+import {
+  validateProjectReady,
+  waitForProjectReady,
+} from "../src/project-ready.mjs";
 
 // Execute the actual CLI shutdown/signal flow with its real session, protocol
 // process and resource scope. Browser and viewer boundaries are controlled here;
@@ -33,6 +37,8 @@ const launch = new AsyncFunction(
   "injectedProject",
   "setInterval",
   "clearInterval",
+  "validateProjectReady",
+  "waitForProjectReady",
   source,
 );
 const enginePath = fileURLToPath(new URL("./fake-engine.mjs", import.meta.url));
@@ -201,6 +207,8 @@ for (const phase of ["effect_evidence", "run_cleanup", "adapter_close"]) {
         clearInterval(timer);
         intervals.delete(timer);
       },
+      validateProjectReady,
+      waitForProjectReady,
     );
     run.catch(() => {});
     t.after(async () => {

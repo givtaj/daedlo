@@ -38,6 +38,9 @@ const descriptor = {
   ],
 };
 if (behavior.sessionChange) descriptor.commands[0].changesSession = true;
+for (const command of descriptor.commands)
+  if (Object.hasOwn(behavior.writes ?? {}, command.id))
+    command.writes = behavior.writes[command.id];
 if (behavior.recipeDefaults) {
   descriptor.commands[0].params.text.default = "recipe";
   descriptor.recipes[0].steps[0].params = {};

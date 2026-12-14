@@ -9,6 +9,7 @@ import {
   matchesChromeOrigin,
 } from "./open-chrome.mjs";
 import { installedCommand } from "./identity.mjs";
+import { validateProjectReady, waitForProjectReady } from "./project-ready.mjs";
 import { viewerAddress } from "./viewer/address.mjs";
 import {
   createDriverSession,
@@ -22,14 +23,20 @@ function usage() {
   const command = installedCommand();
   const indent = " ".repeat(command.length + 1);
   return `${command} --project PATH [--port NUMBER] [--headed] [--use-my-open-chrome] [--report PATH]
-${indent}[--chrome-address 127.0.0.1:PORT]
+${indent}[--exit-after-startup] [--chrome-address 127.0.0.1:PORT]
 ${indent}[--host 127.0.0.1|0.0.0.0 --public-origin http://127.0.0.1:PUBLISHED_PORT]
 
 Start a trusted project's local Daedlo integration.
 The project module exports createProject({resources}) and returns:
-  {url, enginePath, createAdapter({page,context}), identity?, presentations?}
+  {url, enginePath, createAdapter({page,context}), identity?, presentations?, pageEvidence?}
 or {url, createSession({page,context,resources,signal,ownSession})} returning a complete session.
+Either may add ready({page,context,signal}) and readyTimeoutMs (default 15000):
+the CLI waits for ready after opening the page, before the first observation.
+Use it for single-page apps that draw after the browser's load event.
 The two creation routes are mutually exclusive. By default the CLI starts its own browser.
+--report               When the CLI stops, write the session report and every completed run's report.
+--exit-after-startup   Close and exit once startup finishes, without a viewer. For scripted checks
+                       that run in createSession; set process.exitCode there to report a failure.
 --use-my-open-chrome   Use my open Chrome (desktop Chrome 144+). Enable remote debugging
                        at chrome://inspect/#remote-debugging and allow the connection in Chrome.
                        Sign in and select the app tab at the terminal prompt.
@@ -55,6 +62,10 @@ function options(args) {
     }
     if (args[i] === "--use-my-open-chrome") {
       result.useOpenChrome = true;
+      continue;
+    }
+    if (args[i] === "--exit-after-startup") {
+      result.exitAfterStartup = true;
       continue;
     }
     if (
@@ -132,6 +143,61 @@ async function main() {
   const resources = createResourceScope();
   const startupController = new AbortController();
   const ownedSessions = new WeakSet();
+  // With --report, keep every completed run as it finishes. A session keeps
+  // only its latest 16 in memory; the file should hold the whole CLI session.
+  const keptRuns = new Map(),
+    keptFrom = new WeakSet();
+  let runsOmitted = 0,
+    keeping = 0;
+  const keepRuns = (candidate) => {
+    if (
+      !opt.report ||
+      keptFrom.has(candidate) ||
+      typeof candidate?.onRunCompleted !== "function"
+    )
+      return;
+    keptFrom.add(candidate);
+    try {
+      candidate.onRunCompleted((report) => {
+        if (typeof report?.runId !== "string" || keptRuns.has(report.runId))
+          return;
+        keptRuns.set(report.runId, report);
+        if (keptRuns.size > 1000) {
+          keptRuns.delete(keptRuns.keys().next().value);
+          runsOmitted++;
+        }
+      });
+      keeping++;
+    } catch {
+      // A facade that refuses listeners still has its retained reports.
+    }
+  };
+  const runReports = () => {
+    const runs = new Map(keptRuns);
+    let omitted = runsOmitted;
+    try {
+      const view = session.report();
+      for (const runId of Array.isArray(view?.completedRunIds)
+        ? view.completedRunIds
+        : []) {
+        if (runs.has(runId)) continue;
+        const report = session.report({ runId });
+        if (report) runs.set(runId, report);
+      }
+      // Without a listener, runs the session evicted are gone: say how many.
+      if (!keeping && Number.isSafeInteger(view?.completedRunsEvicted))
+        omitted += view.completedRunsEvicted;
+    } catch {
+      // The session view below reports what is still available.
+    }
+    const finished = (report) => String(report?.lastResult?.finishedAt ?? "");
+    return {
+      runs: [...runs.values()].sort((a, b) =>
+        finished(a).localeCompare(finished(b)),
+      ),
+      runsOmitted: omitted,
+    };
+  };
   let session,
     stopping = false,
     shutdownPromise,
@@ -158,6 +224,7 @@ async function main() {
       });
       ownedSessions.add(candidate);
     }
+    keepRuns(candidate);
     return candidate;
   };
   const checkStop = () => {
@@ -192,6 +259,14 @@ async function main() {
     )
       throw Error(
         "Project must provide exactly one complete adapter or session creation route.",
+      );
+    validateProjectReady(project);
+    if (
+      project.pageEvidence !== undefined &&
+      (customSession || typeof project.pageEvidence !== "boolean")
+    )
+      throw Error(
+        "Project pageEvidence must be true or false, and only with createAdapter. A createSession project passes pageEvidence to createDriverSession.",
       );
     const { page, context, origin } = opt.useOpenChrome
       ? await attachOpenChrome({
@@ -232,6 +307,15 @@ async function main() {
       );
       if (!matchesChromeOrigin(page, origin))
         throw Error("The selected Chrome tab changed before attachment.");
+    }
+    if (project.ready !== undefined) {
+      await waitForProjectReady({
+        project,
+        page,
+        context,
+        signal: startupController.signal,
+      });
+      checkStop();
     }
     let model;
     if (customSession) {
@@ -283,6 +367,8 @@ async function main() {
           adapter,
           identity: project.identity,
           presentations: project.presentations,
+          // Steps that do not pass keep a text excerpt and a masked screenshot.
+          pageEvidence: project.pageEvidence ?? true,
         });
       } catch (error) {
         // Until a session exists, the launcher still owns adapter cleanup.
@@ -297,9 +383,16 @@ async function main() {
         label: "driver session",
         close: closeSession,
       });
+      keepRuns(session);
       model = adapter.model;
     }
     checkStop();
+    if (opt.exitAfterStartup) {
+      console.log(
+        `Model: ${model.id}@${model.version} · protocol 1 · startup finished, closing`,
+      );
+      return null;
+    }
     let viewer;
     try {
       viewer = await createViewer({
@@ -372,7 +465,11 @@ async function main() {
           await writeFile(
             opt.report,
             JSON.stringify(
-              { ...session.report(), resources: resources.snapshot() },
+              {
+                ...session.report(),
+                ...runReports(),
+                resources: resources.snapshot(),
+              },
               null,
               2,
             ) + "\n",
@@ -408,6 +505,8 @@ async function main() {
   try {
     try {
       await startup;
+      // Scripted checks are done once startup returns: shut down as Ctrl+C would.
+      if (opt.exitAfterStartup) signal();
     } catch (error) {
       if (!stopping) {
         console.error(error.message);
