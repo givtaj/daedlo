@@ -58,17 +58,29 @@ try {
         headers: { ...response.headers(), "content-security-policy": policy },
       });
     });
-    await page.goto(origin);
-    const link = page.locator('a[href="/checkin.html"]');
+    await page.goto(origin + "/#record");
+    const record = page.locator("#record");
+    const capture = record.locator(
+      'a[href="/checkin-today.png"] img[src="/checkin-today.png"]',
+    );
+    assert.ok(
+      await capture.isVisible(),
+      "The homepage must feature the illustrated Today capture",
+    );
+    await capture.evaluate((img) => img.decode());
+    assert.match(await record.innerText(), /2 identical requests/i);
+    assert.ok(
+      await record.locator('a[href="/checkin-evidence.json"]').isVisible(),
+    );
+    assert.ok(await record.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    const link = record.locator('a[href="/checkin.html"]');
     assert.ok(
       await link.isVisible(),
       "A homepage visitor can open the Roots retry recording",
     );
-    if (width === 1366)
-      await page
-        .locator("#record")
-        .screenshot({ path: join(out, "homepage.png") });
-    await link.click();
+    await record.screenshot({ path: join(out, width + "-homepage.png") });
+    if (mobile) await link.tap();
+    else await link.press("Enter");
     const demo = page.getByRole("region", {
       name: /two attempts.*one check-in/i,
     });
@@ -154,7 +166,12 @@ try {
   }
   const fallback = await browser.newContext({ javaScriptEnabled: false });
   const basic = await fallback.newPage();
-  await basic.goto(origin + "/checkin.html");
+  await basic.goto(origin + "/#record");
+  assert.ok(
+    await basic.locator('#record a[href="/checkin-evidence.json"]').isVisible(),
+  );
+  await basic.locator('#record a[href="/checkin.html"]').press("Enter");
+  await basic.waitForURL("**/checkin.html");
   assert.equal(await basic.getByRole("button").count(), 0);
   const fallbackLink = basic.locator('noscript a[href="#evidence"]');
   assert.equal(await fallbackLink.count(), 1);

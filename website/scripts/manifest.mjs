@@ -53,6 +53,7 @@ export const PUBLIC_FILES = new Set([
   "checkin-draft.png",
   "checkin-saved.png",
   "checkin-uncertain.png",
+  "checkin-today.png",
   "demo-2026-10-11.html",
   "demo.css",
   "teaching.html",

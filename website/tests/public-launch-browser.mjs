@@ -431,35 +431,31 @@ export async function checkPublicLaunchBrowser({
       const record = page.locator("#record");
       assert.equal(await record.isVisible(), true);
       const viewer = record.locator(
-        'a[href="/demo-roots-save.png"] img[src="/demo-roots-save.png"]',
+        'a[href="/checkin-today.png"] img[src="/checkin-today.png"]',
       );
-      assert.ok(
-        await viewer.isVisible(),
-        "The recorded receipt must show the actual Roots viewer",
-      );
+      assert.ok(await viewer.isVisible(), "Show the illustrated Roots check-in");
       await viewer.scrollIntoViewIfNeeded();
       await viewer.evaluate((img) => img.decode());
       assert.deepEqual(
         await viewer.evaluate((img) => [img.naturalWidth, img.naturalHeight]),
-        [1440, 900],
+        [1366, 905],
       );
       const summary = await record.innerText();
       for (const fact of [
-        /10 of 10 steps completed/i,
-        /The Journal showed the entry/i,
-        /1\s+new (?:saved )?row, still there after reload/i,
+        /2 identical requests/i,
+        /confirmed.*retry/i,
+        /1 check-in/i,
+        /0 writes on reload/i,
         /independent.*API/i,
         /Roots, our own app/i,
-        /alpha\.9 candidate/i,
+        /alpha\.13 source/i,
         /synthetic/i,
       ])
         assert.match(summary, fact);
-      assert.equal(
-        await record
-          .locator('a[href="/demo.html#roots-recording"]')
-          .isVisible(),
-        true,
-      );
+      for (const url of ["/checkin.html", "/checkin-evidence.json"]) {
+        assert.ok(await record.locator('a[href="' + url + '"]').isVisible());
+      }
+      assert.equal(await record.locator('[src*="demo-roots-"]').count(), 0);
       receipt.checks.push({
         name: `${label} first-screen link reaches the dated Roots receipt and its full evidence`,
         status: "PASS",
