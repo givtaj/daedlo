@@ -60,10 +60,26 @@ test("The Roots check-in replay has its own synthetic evidence and an injected c
       assert.equal(run.sameRequest, true);
     }
   }
-  for (const step of ["draft", "uncertain", "saved"]) {
+  const home = await readFile(join(root, "index.html"), "utf8");
+  const record = home.match(
+    /<section\b[^>]*id="record"[^>]*>([\s\S]*?)<\/section>/,
+  )?.[1];
+  assert.ok(
+    record?.includes('src="/checkin-today.png"'),
+    "Show the full Roots Today capture on the homepage",
+  );
+  assert.ok(record.includes('datetime="' + data.recordedOn + '"'));
+  const summary = record.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+  const run = data.runs.lostReply;
+  assert.ok(summary.includes(run.saveRequests + " identical requests"));
+  assert.ok(summary.includes(run.activeRecords + " check-in"));
+  assert.ok(summary.includes(run.writesOnReload + " writes on reload"));
+  for (const step of ["today", "draft", "uncertain", "saved"]) {
     const image = "checkin-" + step + ".png";
     const bytes = await readFile(join(root, image));
-    assert.ok(html.includes('href="/' + image + '"'));
+    assert.ok(
+      (step === "today" ? record : html).includes('href="/' + image + '"'),
+    );
     assert.equal(
       createHash("sha256").update(bytes).digest("hex"),
       data.captures[step],

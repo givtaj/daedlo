@@ -50,6 +50,32 @@ validation and the 4,001-character note that Daedlo refuses. Both kept the page
 text and a screenshot. In a round with the viewer, Ctrl+C closed the CLI with
 code 0.
 
+## Roots Today on the Daedlo homepage · December 14, 2026
+
+The [first deployment](https://github.com/givtaj/daedlo/actions/runs/49353706421)
+of [#108](https://github.com/givtaj/daedlo/pull/108) on `333008c` activated
+generation 77 at 100%. The live step saw a missing draft capture and then a
+sitemap mismatch, so the workflow **failed**. The official live verifier later
+**passed** in one pass on the same publication, using the saved signed
+checkpoints and a reconstruction matching the complete publisher manifest.
+All 95 public assets and 10 private paths passed. The replay worked in
+Chromium at 1366, 390 and 320 CSS pixels and with scripts disabled.
+
+That deployment linked to the new check-in from below the November Journal
+example. The new homepage tests failed on the old provenance and missing
+Today capture. They now pass locally. The receipt, image, replay and evidence
+at `/#record` refer to the same lost reply. The original November recording
+remains in the [archive](../website/public/demo.html#roots-recording).
+
+The [recording](../website/public/checkin-evidence.json) was repeated with
+Daedlo `97a626e`, Chromium 151 and the same isolated Roots build. The recorder
+excludes the fixture account footer and captures both Today columns after the
+lost reply. The normal save, retry and injected comparison reproduced their
+original results. The test database was removed. The staged site passed
+139 tests, the manifest and acceptance checks, Chromium replay, keyboard,
+touch emulation, no-script, public launch and style checks. Both Rust model
+tests, `npm run check` and the website test inventory also passed.
+
 ## Roots demo Journal compatibility · December 14, 2026
 
 **PASS locally** for the [Journal adapter](../integrations/roots-demo/README.md)
