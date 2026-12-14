@@ -23,13 +23,17 @@ The three checks take about 20 seconds. Each prints one line ending in PASS or F
 
 Add `--headed` to watch the browser.
 
+To run the checks and exit, for example in CI or from a coding agent, add `--exit-after-startup`. The command then exits with 0 when all three checks pass and 1 when one fails. Add `--report run.json` to keep every step's report in one file. A step that did not pass keeps the visible page text and a screenshot with form fields hidden.
+
+Daedlo waits for Roots to draw its page (Try the demo or a signed-in account) before the first step. Roots draws after the browser's load event, so the project gives the CLI a `ready` check.
+
 ## Good to know
 
 - Roots allows about five new demos a minute from one machine. After that it says "Lots of people are trying the demo. Wait 5 seconds, then try again." Daedlo then tries again, up to 4 times. Leave a minute between runs.
 - If a "Verify you are human" or other bot check shows, Daedlo stops and never clicks it.
 - Daedlo only acts in a demo account. It does not sign out while a draft is open, because Roots would discard the draft.
 - The save date comes from the form's "Will save to …" line, because Roots uses UTC.
-- Two clicks are treated as writes: **Try the demo** (saved when the page shows the new demo account) and **Save experience** (saved only when a fresh tab shows exactly one new entry with the note).
+- Two clicks are treated as writes: **Try the demo** (saved when the page shows the new demo account) and **Save experience** (saved only when a fresh tab shows exactly one new entry with the note). The model declares them with `writes: true` and every other command with `writes: false`.
 
 ## Offline tests
 

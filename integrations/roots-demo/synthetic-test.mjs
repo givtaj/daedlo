@@ -6,7 +6,7 @@ import { createServer } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 import { createDriverSession } from "../../packages/runtime/src/index.mjs";
-import { createAdapter, origin } from "./adapter.mjs";
+import { createAdapter, origin, waitUntilDrawn } from "./adapter.mjs";
 import { enginePath, runCheck, runChecks } from "./project.mjs";
 
 const appPage = `<!doctype html><html><head><title>Roots</title></head><body><main>
@@ -192,8 +192,16 @@ async function withFixture(options, exercise) {
     await context.route("**/*", fixture.handle);
     const page = await context.newPage();
     await page.goto(origin + "/");
+    // The CLI runs the project's ready check here.
+    await waitUntilDrawn(page);
     const adapter = createAdapter(page, context);
-    session = await createDriverSession({ page, context, enginePath, adapter });
+    session = await createDriverSession({
+      page,
+      context,
+      enginePath,
+      adapter,
+      pageEvidence: true,
+    });
     await exercise({ session, adapter, page, context, fixture });
   } finally {
     try {
@@ -219,6 +227,18 @@ try {
       ],
     );
     assert.equal(fixture.demos, 3, "Each check starts its own demo account");
+    const refused = run.session
+      .report()
+      .completedRunIds.map((runId) => run.session.report({ runId }).lastResult)
+      .filter((result) => result.command === "save")
+      .at(-1);
+    assert.equal(refused.error_code, "note_too_long");
+    assert.match(refused.page.text, /Log experience/);
+    assert.doesNotMatch(
+      refused.page.text,
+      /xxxxxxxxxx/,
+      "The typed note stays out of the page text",
+    );
     assert.equal(fixture.writes, 1, "Only the saved check writes");
     assert.deepEqual(
       summary.map(({ readback }) => [
@@ -270,6 +290,11 @@ try {
         ["success", "saved"],
       ],
     );
+    // The step that did not pass keeps what Roots said, and a screenshot.
+    assert.equal(demoRuns[0].passed, false);
+    assert.match(demoRuns[0].page.text, /Lots of people are trying the demo\./);
+    assert.equal(demoRuns[0].page.screenshot, true);
+    assert.equal(demoRuns[1].page, undefined);
   });
   console.log("PASS a busy demo start is tried again as Roots asks");
 

@@ -1,6 +1,5 @@
 import { access, mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { createDriverSession } from "../../packages/runtime/src/index.mjs";
 import {
@@ -8,6 +7,7 @@ import {
   origin,
   readFacts,
   readJournalDay,
+  waitUntilDrawn,
 } from "./adapter.mjs";
 
 const executable =
@@ -62,9 +62,6 @@ export async function runCheck({ session, adapter, page, context }, note) {
     if (result.outcome?.kind !== "success") throw failed(id, result);
   };
   const state = async () => (await session.snapshot()).state?.id ?? "";
-  // Roots draws its page after the browser's load event. Give it a moment.
-  for (let tries = 0; tries < 50 && (await state()) === "unknown"; tries++)
-    await delay(200);
   if ((await state()) === "demo.journal.draft") await step("cancel");
   if ((await state()).startsWith("demo.")) await step("sign_out");
   // When busy, Roots asks to wait 5 seconds. Each try already waits longer.
@@ -141,6 +138,10 @@ function describe(entry) {
   return `${entry.name}: ${result} in ${entry.seconds} s${counts}${tries}. ${verdict}`;
 }
 
+const passedAll = (summary) =>
+  summary.length === checks.length &&
+  summary.every((entry) => !entry.problems.length);
+
 export async function runChecks({
   session,
   adapter,
@@ -198,9 +199,7 @@ export async function runChecks({
       JSON.stringify(summary, null, 2) + "\n",
       { mode: 0o600 },
     );
-  const passed =
-    summary.length === checks.length &&
-    summary.every((entry) => !entry.problems.length);
+  const passed = passedAll(summary);
   console.log(
     passed ? "PASS: all three Roots demo checks" : "FAIL: see the lines above",
   );
@@ -221,6 +220,7 @@ export async function createProject() {
   );
   return {
     url: origin + "/",
+    ready: ({ page, signal }) => waitUntilDrawn(page, { signal }),
     async createSession({ page, context, signal, ownSession }) {
       await mkdir(parent, { recursive: true, mode: 0o700 });
       const directory = await mkdtemp(join(parent, "run-"));
@@ -233,12 +233,23 @@ export async function createProject() {
           enginePath,
           adapter,
           identity: { application: "roots-demo" },
+          // A step that does not pass keeps the page text and a screenshot.
+          pageEvidence: true,
         }),
       );
       const stop = () => session.stop();
       signal.addEventListener("abort", stop, { once: true });
       try {
-        await runChecks({ session, adapter, page, context, directory, signal });
+        const summary = await runChecks({
+          session,
+          adapter,
+          page,
+          context,
+          directory,
+          signal,
+        });
+        // With --exit-after-startup the CLI exits with this code.
+        if (!passedAll(summary)) process.exitCode = 1;
       } finally {
         signal.removeEventListener("abort", stop);
       }

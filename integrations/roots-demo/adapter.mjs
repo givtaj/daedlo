@@ -112,6 +112,18 @@ async function until(page, ready, timeout = waitTimeout) {
   }
 }
 
+// Roots draws its page after the browser's load event. It has drawn once it
+// shows Try the demo, a signed-in account or a bot check. The CLI waits for
+// this through the project's ready check before the first observation.
+export async function waitUntilDrawn(page, { signal } = {}) {
+  const drawn = await until(
+    page,
+    (facts) =>
+      signal?.aborted || facts.bot_check || facts.try_demo || facts.account,
+  );
+  if (!drawn) throw Error("Roots did not show Try the demo or an account.");
+}
+
 const journalReady = (facts) =>
   facts.journal && !facts.loading && facts.selected_day && facts.log_button;
 
@@ -201,7 +213,7 @@ export function createAdapter(page, context = page.context()) {
         go(x, button(page, "Log experience"), (f) => f.form),
       // One guarded fill: typing a 4,000-character note key by key would take minutes.
       fill_note: ({ note }, x) =>
-        x.effect(() => noteField(page).fill(note, { timeout: waitTimeout })),
+        x.fill(noteField(page), note, { instant: true }),
       save: async (_, x) => {
         write = "experience";
         await go(
