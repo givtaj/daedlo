@@ -10,6 +10,8 @@ import { chromium } from "playwright";
 import { createPreviewServer } from "../scripts/serve.mjs";
 import { parseOptions } from "../scripts/stage-release.mjs";
 import { checkDocsCopy } from "./docs-copy-browser.mjs";
+import { checkSavePress } from "./save-press-browser.mjs";
+import { checkHomepageCopy } from "./homepage-copy-browser.mjs";
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const sourceUrl = "https://github.com/givtaj/daedlo";
@@ -180,7 +182,6 @@ export async function checkPublicLaunchBrowser({
 
       const sampleLabel = "Run a sample save";
       for (const [path, section] of [
-        ["/#record", "#record"],
         ["/demo.html#roots-recording", "#roots-recording"],
       ]) {
         await open(path);
@@ -204,7 +205,7 @@ export async function checkPublicLaunchBrowser({
       }
       await screenshot("sample-save", false);
       receipt.checks.push({
-        name: `${label} both Roots recording links reach the runnable sample instructions`,
+        name: `${label} the Roots recording links to the runnable sample instructions`,
         status: "PASS",
       });
 
@@ -215,15 +216,21 @@ export async function checkPublicLaunchBrowser({
       const title = page.getByRole("heading", { level: 1 });
       const hero = page.locator("section").filter({ has: title }).first();
       const inspect = hero.getByRole("link", {
-        name: /inspect the recorded run/i,
+        name: /see a recorded run/i,
       });
-      const entry = hero.locator('a[href="/guide.html#first-flow"]');
+      const sample = hero.getByRole("link", { name: /run a sample save/i });
+      const entry = page.locator('#preview a[href="/install.html#agent"]');
       assert.equal(
-        await entry.isVisible(),
-        true,
-        `${label}: the hero needs a visible route for visitors trying Daedlo on their own app.`,
+        await sample.getAttribute("href"),
+        "#run",
+        `${label}: the first hero action must be the runnable sample.`,
       );
-      for (const link of [inspect, entry]) {
+      assert.equal(
+        await hero.locator(".actions a").count(),
+        2,
+        `${label}: the hero offers one button and one quiet link.`,
+      );
+      for (const link of [sample, inspect]) {
         const box = await link.boundingBox();
         assert.ok(
           box &&
@@ -231,18 +238,54 @@ export async function checkPublicLaunchBrowser({
             box.x + box.width <= viewport.width &&
             box.y >= 0 &&
             box.y + box.height <= viewport.height,
-          `${label}: both hero actions must fit in the first screen.`,
+          `${label}: every hero action must fit in the first screen.`,
         );
       }
-      await inspect.focus();
-      await page.keyboard.press("Tab");
-      assert.equal(
-        await entry.evaluate((link) => document.activeElement === link),
-        true,
-        `${label}: the first-flow link must follow the recording action in keyboard order.`,
-      );
+      await sample.focus();
+      for (const [next, name] of [[inspect, "recording"]]) {
+        await page.keyboard.press("Tab");
+        assert.equal(
+          await next.evaluate((link) => document.activeElement === link),
+          true,
+          `${label}: the ${name} link must follow the sample in keyboard order.`,
+        );
+      }
+      await sample.focus();
       await page.keyboard.press("Enter");
-      await page.waitForURL(origin + guide + "#first-flow");
+      await page.waitForURL(origin + "/#run");
+      const run = page.locator("#run:target");
+      assert.equal(await run.isVisible(), true);
+      const runText = await run.innerText();
+      for (const step of [
+        /Download the sample/,
+        /npm ci\s+npx playwright install chromium\s+npm run sample:save/,
+        /Open the viewer it prints/,
+        /Exactly one matching note/,
+        /Draft kept, still 1 note/,
+        /Tried it\? Tell us where you stopped\./,
+      ])
+        assert.match(runText, step);
+      const result = run.locator('img[src="/sample-rejected.png"]');
+      await result.scrollIntoViewIfNeeded();
+      await result.evaluate((image) => image.decode());
+      assert.deepEqual(
+        await result.evaluate((image) => [
+          image.naturalWidth,
+          image.naturalHeight,
+        ]),
+        [1340, 392],
+        "The sample's result panel loads at twice its declared size.",
+      );
+      await layout("sample walkthrough");
+      await screenshot("hero-sample", false);
+      await follow("#run", "/docs#sample-save");
+      assert.equal(await page.locator("#sample-save:target").isVisible(), true);
+      await open("/");
+      await entry.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForURL(origin + "/install.html#agent");
+      assert.equal(await page.locator("#agent:target").isVisible(), true);
+      await open(guide + "#first-flow");
       assert.equal(await page.locator("#first-flow:target").isVisible(), true);
       await layout("first-flow guide");
       await screenshot("first-flow", false);
@@ -267,6 +310,12 @@ export async function checkPublicLaunchBrowser({
       }
 
       await follow("#first-flow", "/install.html#agent");
+      // The full prompt sits under its summary in a closed disclosure.
+      await page
+        .locator("#agent details > summary", {
+          hasText: "Read the full prompt",
+        })
+        .click();
       assert.equal(await page.locator("#onboarding-prompt").isVisible(), true);
       await open(guide);
       await screenshot("guide-intro", false);
@@ -289,7 +338,7 @@ export async function checkPublicLaunchBrowser({
       await follow("#swagger", "/demo.html#current-viewer");
       assert.equal(
         await page
-          .locator(':target img[src="/viewer-alpha11-workspace.webp"]')
+          .locator(':target img[src="/viewer-alpha11-result.png"]')
           .isVisible(),
         true,
       );
@@ -305,13 +354,19 @@ export async function checkPublicLaunchBrowser({
       await follow("#read-a-result", "/demo.html#roots-recording");
       assert.equal(
         await page
-          .locator(':target img[src="/demo-roots-save.png"]')
+          .locator(':target img[src="/demo-roots-result.png"]')
           .isVisible(),
         true,
       );
       await follow("#roots-recording", "/docs#first-example");
       await follow("#first-example", "#setup");
       await follow("#setup", "/install.html#agent");
+      // The full prompt sits under its summary in a closed disclosure.
+      await page
+        .locator("#agent details > summary", {
+          hasText: "Read the full prompt",
+        })
+        .click();
       assert.equal(await page.locator("#onboarding-prompt").isVisible(), true);
       await follow("main", "/docs#first-example");
       await follow("#first-example", "#setup");
@@ -353,9 +408,8 @@ export async function checkPublicLaunchBrowser({
       for (const fact of [
         /QA/i,
         /coding agents/i,
-        /independent API/i,
-        /one new row/i,
-        /reload/i,
+        /real browser/i,
+        /what the app actually kept/i,
       ]) {
         assert.match(intro, fact);
       }
@@ -376,56 +430,42 @@ export async function checkPublicLaunchBrowser({
       assert.equal(new URL(page.url()).hash, "#record");
       const record = page.locator("#record");
       assert.equal(await record.isVisible(), true);
+      const viewer = record.locator(
+        'a[href="/checkin-today.png"] img[src="/checkin-today.png"]',
+      );
+      assert.ok(await viewer.isVisible(), "Show the illustrated Roots check-in");
+      await viewer.scrollIntoViewIfNeeded();
+      await viewer.evaluate((img) => img.decode());
+      assert.deepEqual(
+        await viewer.evaluate((img) => [img.naturalWidth, img.naturalHeight]),
+        [1366, 905],
+      );
       const summary = await record.innerText();
       for (const fact of [
-        /10\s+(?:completed\s+)?steps/i,
-        /1\s+new (?:saved )?row/i,
-        /0\s+(?:new |additional )?writes/i,
-        /same (?:saved )?row/i,
+        /2 identical requests/i,
+        /confirmed.*retry/i,
+        /1 check-in/i,
+        /0 writes on reload/i,
         /independent.*API/i,
-        /alpha\.9 candidate/i,
+        /Roots, our own app/i,
+        /alpha\.13 source/i,
         /synthetic/i,
       ])
         assert.match(summary, fact);
-      const original = record.getByRole("link", {
-        name: "Original alpha.9 screenshot",
-      });
-      assert.equal(await original.getAttribute("href"), "/demo-roots-save.png");
-      assert.equal(await original.isVisible(), true);
-      assert.equal(
-        await record
-          .locator('a[href="/demo.html#roots-recording"]')
-          .isVisible(),
-        true,
-      );
+      for (const url of ["/checkin.html", "/checkin-evidence.json"]) {
+        assert.ok(await record.locator('a[href="' + url + '"]').isVisible());
+      }
+      assert.equal(await record.locator('[src*="demo-roots-"]').count(), 0);
       receipt.checks.push({
-        name: `${label} first-screen action reaches the dated Roots receipt and original recording`,
+        name: `${label} first-screen link reaches the dated Roots receipt and its full evidence`,
         status: "PASS",
       });
-      const workbench = page.locator("#workbench");
-      const currentCapture = workbench.locator(
-        'img[src="/viewer-alpha11-workspace.webp"]',
-      );
-      await currentCapture.scrollIntoViewIfNeeded();
-      await currentCapture.evaluate((image) => image.decode());
-      const size = await currentCapture.evaluate((image) => ({
-        width: image.naturalWidth,
-        height: image.naturalHeight,
-        declaredWidth: Number(image.getAttribute("width")),
-        declaredHeight: Number(image.getAttribute("height")),
-      }));
-      assert.ok(size.width > 0 && size.height > 0);
-      assert.deepEqual(
-        [size.width, size.height],
-        [size.declaredWidth, size.declaredHeight],
-      );
-      const tour = workbench.getByRole("link", { name: /explore the viewer/i });
-      await tour.click();
+      await open("/demo.html#current-viewer");
       const panel = page.locator("#current-viewer");
       assert.equal(new URL(page.url()).hash, "#current-viewer");
       assert.match(await panel.innerText(), /Swagger UI/);
       const productImage = panel.locator(
-        'img[src="/viewer-alpha11-workspace.webp"]',
+        'img[src="/viewer-alpha11-result.png"]',
       );
       await productImage.evaluate((image) => image.decode());
       assert.equal(await productImage.isVisible(), true);
@@ -468,28 +508,8 @@ export async function checkPublicLaunchBrowser({
           version,
           "The release-note tag must exactly match the advertised version.",
         );
-      const roadmap = page.locator("#roadmap");
-      await roadmap.scrollIntoViewIfNeeded();
-      assert.equal(await roadmap.isVisible(), true);
-      const history = roadmap
-        .locator("article, li")
-        .filter({
-          hasText: /(?:persistent|durable|target)[\s\S]*?(?:history|recover)/i,
-        })
-        .first();
-      assert.equal(await history.isVisible(), true);
-      assert.match(await history.innerText(), /in development/i);
-      assert.match(
-        await roadmap.innerText(),
-        /not (?:yet )?(?:included|available|shipped)|unreleased/i,
-      );
-      const roadmapLink = roadmap.locator(
-        `a[href="${sourceUrl}/blob/main/ROADMAP.md"]`,
-      );
-      assert.equal(await roadmapLink.isVisible(), true);
-      await screenshot("roadmap", false);
       receipt.checks.push({
-        name: `${label} current release and unreleased roadmap remain distinct`,
+        name: `${label} the homepage names the current release and links its notes`,
         status: "PASS",
         version,
       });
@@ -504,8 +524,12 @@ export async function checkPublicLaunchBrowser({
         await page.locator("main").innerText(),
         /build.*images locally/i,
       );
-      await page.locator('a[href="/index.html#story"]').click();
-      assert.equal(await page.locator("#story").isVisible(), true);
+      // The grouped footer has no story link; a visitor returns home through
+      // the masthead and reaches the story on the homepage itself.
+      await page.locator('header a[href="/index.html"]').click();
+      const story = page.locator("#story");
+      await story.scrollIntoViewIfNeeded();
+      assert.equal(await story.isVisible(), true);
       await page.locator('a[href="/workflow.html"]').first().click();
       assert.match(
         await page.locator("[data-illustration-note]").innerText(),
@@ -566,7 +590,7 @@ export async function checkPublicLaunchBrowser({
         /reload/i,
       ])
         assert.match(rootsText, pattern);
-      const capture = roots.locator('img[src="/demo-roots-save.png"]');
+      const capture = roots.locator('img[src="/demo-roots-result.png"]');
       assert.equal(await capture.isVisible(), true);
       assert.deepEqual(
         await capture.evaluate((image) => ({
@@ -574,8 +598,28 @@ export async function checkPublicLaunchBrowser({
           width: image.naturalWidth,
           height: image.naturalHeight,
         })),
-        { complete: true, width: 1440, height: 900 },
-        "The accepted Roots capture must load at its original dimensions.",
+        { complete: true, width: 875, height: 192 },
+        "The cropped Roots result panel must load at its declared dimensions.",
+      );
+      const disclosure = roots.locator("details");
+      await disclosure.locator("summary").press("Enter");
+      const journal = disclosure.locator('img[src="/demo-roots-save.png"]');
+      await journal.scrollIntoViewIfNeeded();
+      await journal.evaluate((img) => img.decode());
+      assert.equal(await journal.isVisible(), true);
+      await disclosure.locator("summary").press("Enter");
+      assert.equal(await journal.isVisible(), false);
+      const wholeCapture = roots
+        .locator('a[href="/demo-roots-save.png"]')
+        .first();
+      assert.equal(await wholeCapture.isVisible(), true);
+      const wholeResponse = await page.request.get(
+        origin + "/demo-roots-save.png",
+      );
+      assert.equal(
+        wholeResponse.status(),
+        200,
+        "The whole accepted Roots capture must stay available.",
       );
       const rootsEvidence = roots.locator(
         'a[href="/demo-roots-evidence.json"]',
@@ -633,8 +677,14 @@ export async function checkPublicLaunchBrowser({
         )
           .replace(/\s+/g, " ")
           .trim(),
-        "Open your application repository in Codex. Choose one existing flow you want to verify.",
+        "Open your application repository in your coding agent on your own Mac, not in a cloud task. Choose one existing flow you want to verify.",
       );
+      // The full prompt sits under its summary in a closed disclosure.
+      await page
+        .locator("#agent details > summary", {
+          hasText: "Read the full prompt",
+        })
+        .click();
       assert.equal(await page.locator("#onboarding-prompt").isVisible(), true);
       await layout("installation");
       receipt.checks.push({
@@ -645,9 +695,81 @@ export async function checkPublicLaunchBrowser({
       await screenshot("install");
       await context.close();
     }
+    // Short, wide screens keep the hero's requirements line in the first screen;
+    // taller or narrower screens keep today's spacing.
+    for (const [width, height, check] of [
+      [1280, 667, "small"],
+      [1366, 657, "small"],
+      [1440, 700, "small"],
+      [1536, 730, "small"],
+      [1366, 625, "actions"],
+      [1280, 900, "unchanged"],
+      [1440, 900, "unchanged"],
+    ]) {
+      const context = await browser.newContext({
+        viewport: { width, height },
+        colorScheme: "light",
+        reducedMotion: "reduce",
+      });
+      const page = await context.newPage();
+      await page.goto(origin + "/", { waitUntil: "load" });
+      await page.evaluate(() => document.fonts.ready);
+      const hero = await page.evaluate(() => {
+        scrollTo(0, 0);
+        const section = document.querySelector(".hero");
+        const intro = getComputedStyle(section.querySelector(".intro"));
+        return {
+          smallBottom: section.querySelector("p.needs").getBoundingClientRect()
+            .bottom,
+          lastActionBottom: [...section.querySelectorAll(".actions a")]
+            .at(-1)
+            .getBoundingClientRect().bottom,
+          paddingTop: getComputedStyle(section).paddingTop,
+          introMargins: [intro.marginTop, intro.marginBottom],
+        };
+      });
+      const id = `${width}x${height} homepage hero`;
+      if (check === "small")
+        assert.ok(
+          hero.smallBottom <= height - 4,
+          `${id}: the requirements line must end at least 4 px inside the first screen: ${JSON.stringify(hero)}`,
+        );
+      else if (check === "actions")
+        assert.ok(
+          hero.lastActionBottom <= height,
+          `${id}: the last hero action must be inside the first screen: ${JSON.stringify(hero)}`,
+        );
+      else
+        assert.deepEqual(
+          [hero.paddingTop, hero.introMargins],
+          ["50px", ["26px", "28px"]],
+          `${id}: taller screens keep the hero spacing.`,
+        );
+      receipt.checks.push({ name: id, status: "PASS", ...hero });
+      await context.close();
+    }
+    await checkSavePress(browser, origin, site);
+    receipt.checks.push({
+      name: "Synthetic save demo distinguishes a lost change from a kept change by independent read, including keyboard, replay and reduced-motion touch",
+      status: "PASS",
+    });
+    await checkHomepageCopy(browser, origin);
+    receipt.checks.push({
+      name: "homepage sample commands copy exactly and remain available with clipboard access or JavaScript disabled",
+      status: "PASS",
+    });
     await checkDocsCopy(browser, origin);
     receipt.checks.push({
       name: "Universal guide commands copy exactly and remain available with clipboard access or JavaScript disabled",
+      status: "PASS",
+    });
+    await checkDocsCopy(browser, origin, {
+      path: "/docs",
+      body: ".docs-body",
+      expected: "npm ci\nnpx playwright install chromium\nnpm run sample:save",
+    });
+    receipt.checks.push({
+      name: "docs page commands, the sample's three included, copy exactly and remain available with clipboard access or JavaScript disabled",
       status: "PASS",
     });
     assert.deepEqual(

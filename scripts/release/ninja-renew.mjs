@@ -47,6 +47,7 @@ const ALPHA4 = "0.1.4-alpha.4",
   ALPHA10 = "0.1.4-alpha.10",
   ALPHA11 = "0.1.4-alpha.11",
   ALPHA12 = "0.1.4-alpha.12",
+  ALPHA13 = "0.1.4-alpha.13",
   DAY = 86400000;
 const managedVersions = [
   ALPHA4,
@@ -57,6 +58,7 @@ const managedVersions = [
   ALPHA10,
   ALPHA11,
   ALPHA12,
+  ALPHA13,
 ];
 const CONTRACTS = {
   manager: 1,
@@ -107,7 +109,12 @@ export const PRODUCTION_RENEWAL_POLICY = Object.freeze({
     version: ALPHA12,
     sourceCommit: "2721e9e58beecd6cd2fa9c9960b1a7d399ade299",
   },
+  alpha13Promotion: {
+    version: ALPHA13,
+    sourceCommit: "7a91fc5b1df62e4b97b939852ea5524e4ad84f53",
+  },
   releaseContracts: {
+    [ALPHA13]: { ...CONTRACTS, manager: 2 },
     [ALPHA12]: { ...CONTRACTS, manager: 2 },
     "0.1.4-alpha.4": { ...CONTRACTS, manager: 2 },
     "0.1.4-alpha.5": { ...CONTRACTS, manager: 2 },
@@ -118,6 +125,23 @@ export const PRODUCTION_RENEWAL_POLICY = Object.freeze({
     "0.1.4-alpha.11": { ...CONTRACTS, manager: 2 },
   },
   assets: {
+    [ALPHA13]: {
+      "daedlo-0.1.4-alpha.13.zip": {
+        bytes: 399613,
+        sha256:
+          "1aa0589071f0101e4782ad22f548938741d000d29ecd8185aaec7436314e5727",
+      },
+      "release.json": {
+        bytes: 6959,
+        sha256:
+          "8ecdc0ec3f929913a59cb6d81bdb0fce449b14a502949f94c6dda5e7af1a4a72",
+      },
+      SHA256SUMS: {
+        bytes: 92,
+        sha256:
+          "f992836f81a6f8d2218388466f9eed9dd2c9df67e04d3877c5763d0f655d7e27",
+      },
+    },
     [ALPHA12]: {
       "daedlo-0.1.4-alpha.12.zip": {
         bytes: 391508,
@@ -309,6 +333,7 @@ const SOURCE_FILES = [...PUBLIC_FILES]
 const PRIVATE_PATHS = [
   "/.env",
   "/_headers",
+  "/_redirects",
   "/.assetsignore",
   "/wrangler.jsonc",
   "/updates/private.pem",
@@ -421,6 +446,21 @@ class RenewalHttpStatusError extends Error {
         : "unknown";
     this.expected = expected;
     this.challenged = response.headers.get("cf-mitigated") === "challenge";
+  }
+}
+class RenewalSizeError extends Error {
+  constructor() {
+    super("Renewal response exceeds bounded size");
+  }
+}
+// A served public asset differs from the prepared manifest. The bounded
+// post-activation window may wait only when the edge demonstrably still serves the
+// previous deployment: the exact feed that the pre-activation check saw live.
+class LiveAssetMismatchError extends Error {
+  constructor(path, previousDeployment) {
+    super(`Live public asset differs from prepared manifest: ${path}`);
+    this.path = path;
+    this.previousDeployment = previousDeployment;
   }
 }
 class LiveAvailabilityError extends Error {
@@ -604,8 +644,10 @@ async function fetchBytes(
       fail("Renewal clock disagrees with HTTPS Date");
   }
   const length = response.headers.get("content-length");
-  if (length !== null && (!/^\d+$/.test(length) || Number(length) > maximum))
-    fail("Renewal response exceeds bounded size");
+  if (length !== null && (!/^\d+$/.test(length) || Number(length) > maximum)) {
+    await discardResponse(response);
+    throw new RenewalSizeError();
+  }
   if (!response.body) fail("Missing renewal response body");
   const reader = response.body.getReader(),
     chunks = [];
@@ -623,7 +665,7 @@ async function fetchBytes(
       const { done, value } = chunk;
       if (done) break;
       total += value.length;
-      if (total > maximum) fail("Renewal response exceeds bounded size");
+      if (total > maximum) throw new RenewalSizeError();
       chunks.push(Buffer.from(value));
     }
   } catch (e) {
@@ -706,6 +748,7 @@ function requireBaselineInventory(
   promoteAlpha10 = false,
   promoteAlpha11 = false,
   promoteAlpha12 = false,
+  promoteAlpha13 = false,
 ) {
   const flags = [
     promoteAlpha4,
@@ -716,6 +759,7 @@ function requireBaselineInventory(
     promoteAlpha10,
     promoteAlpha11,
     promoteAlpha12,
+    promoteAlpha13,
   ];
   if (
     flags.some((value) => typeof value !== "boolean") ||
@@ -753,6 +797,7 @@ async function baseline(
   promoteAlpha10,
   promoteAlpha11,
   promoteAlpha12,
+  promoteAlpha13,
 ) {
   const response = await fetchBytes(FEED, s, { date: true });
   const retained = checkpointPath
@@ -770,6 +815,7 @@ async function baseline(
     promoteAlpha10,
     promoteAlpha11,
     promoteAlpha12,
+    promoteAlpha13,
   );
   if (retained) {
     for (const release of retained.catalog.releases)
@@ -828,6 +874,7 @@ export async function prepareNinjaRenewal(
     promoteAlpha10 = false,
     promoteAlpha11 = false,
     promoteAlpha12 = false,
+    promoteAlpha13 = false,
     ...unknown
   } = {},
   deps = {},
@@ -851,6 +898,7 @@ export async function prepareNinjaRenewal(
     promoteAlpha10,
     promoteAlpha11,
     promoteAlpha12,
+    promoteAlpha13,
   );
   const sourceBefore = await inventory(s.sourceRoot, SOURCE_FILES);
   await fs.mkdir(output, { mode: 0o700 });
@@ -956,6 +1004,7 @@ export async function prepareNinjaRenewal(
     promoteAlpha10,
     promoteAlpha11,
     promoteAlpha12,
+    promoteAlpha13,
     status: "PREPARED",
     generation: pub.generation,
     baselineGeneration: prior.catalog.generation,
@@ -1020,6 +1069,7 @@ async function prepared(output, s, t) {
     receipt.promoteAlpha10 ?? false,
     receipt.promoteAlpha11 ?? false,
     receipt.promoteAlpha12 ?? false,
+    receipt.promoteAlpha13 ?? false,
   );
   const next = history(catalog, s, t, old.checkpoint);
   requireBaselineInventory(next, s, false);
@@ -1085,6 +1135,24 @@ export async function verifyNinjaRenewal({ output } = {}, deps = {}) {
     manifestFiles: p.manifest.files.length,
   };
 }
+/** Only during the bounded post-activation window, a mismatch is checked against
+ * the previous deployment. The feed changes in every publication, so the exact
+ * pre-activation feed (served directly, or read once as a witness) identifies a
+ * response from the previous Worker version. Anything else stays a failure. */
+async function liveAssetMismatch(url, p, s, servedFeed = null) {
+  let previousDeployment = false;
+  if (s.liveWindow) {
+    if (servedFeed) previousDeployment = servedFeed.equals(p.prior);
+    else
+      try {
+        previousDeployment = (await fetchBytes(FEED, s)).bytes.equals(p.prior);
+      } catch (error) {
+        // A failed witness read is not evidence of the previous deployment.
+        if (error instanceof LiveAvailabilityError) throw error;
+      }
+  }
+  return new LiveAssetMismatchError(diagnosticPath(url), previousDeployment);
+}
 /** Verify the exact newly deployed static tree and signed feed over real HTTPS. */
 async function verifyLivePass(output, s, t) {
   const p = await prepared(output, s, t);
@@ -1096,12 +1164,22 @@ async function verifyLivePass(output, s, t) {
     )
       continue;
     const name = file.path.slice(7);
-    const { bytes, headers } = await fetchBytes(ORIGIN + "/" + name, s, {
-      maximum: file.bytes,
-      htmlRedirect: name.endsWith(".html"),
-    });
+    const url = ORIGIN + "/" + name;
+    const isFeed = url === FEED;
+    let served;
+    try {
+      served = await fetchBytes(url, s, {
+        // The feed is read to its catalog bound so a previous feed is recognizable.
+        maximum: isFeed ? 256 * 1024 : file.bytes,
+        htmlRedirect: name.endsWith(".html"),
+      });
+    } catch (error) {
+      if (!(error instanceof RenewalSizeError)) throw error;
+      throw await liveAssetMismatch(url, p, s);
+    }
+    const { bytes, headers } = served;
     if (bytes.length !== file.bytes || sha256(bytes) !== file.sha256)
-      fail("Live public asset differs from prepared manifest");
+      throw await liveAssetMismatch(url, p, s, isFeed ? bytes : null);
     if (headers.get("x-content-type-options") !== "nosniff")
       fail("Live nosniff security header missing");
     const cache = headers.get("cache-control") ?? "";
@@ -1146,9 +1224,10 @@ async function verifyLivePass(output, s, t) {
     assets: checked,
   };
 }
-/** Optional post-activation readiness window. Only missing public assets can wait;
- * each attempt repeats the complete strict pass and has the same global deadline.
- * This never redeploys, signs another catalog, or retries integrity/security failures.
+/** Optional post-activation readiness window. Only missing public assets and
+ * responses proven to come from the previous deployment can wait; each attempt
+ * repeats the complete strict pass and has the same global deadline. This never
+ * redeploys, signs another catalog, or retries integrity/security failures.
  */
 export async function verifyLiveNinjaRenewal(
   { output, waitForAssets = false } = {},
@@ -1187,7 +1266,8 @@ export async function verifyLiveNinjaRenewal(
     await journal.sync();
   };
   let attempts = 0;
-  const notFound = [];
+  const notFound = [],
+    stale = [];
   try {
     await record({
       event: "started",
@@ -1202,28 +1282,39 @@ export async function verifyLiveNinjaRenewal(
       try {
         result = await verifyLivePass(output, s, t);
       } catch (error) {
-        if (
-          !(error instanceof RenewalHttpStatusError) ||
-          error.status !== 404 ||
-          error.expected !== 200 ||
-          error.challenged
-        )
-          throw error;
-        const observation = {
-          attempt: attempts,
-          path: error.path,
-          status: 404,
-          elapsedMs: elapsed(),
-        };
-        notFound.push(observation);
-        await record({ event: "not_ready", ...observation });
+        const missing =
+          error instanceof RenewalHttpStatusError &&
+          error.status === 404 &&
+          error.expected === 200 &&
+          !error.challenged;
+        const previous =
+          error instanceof LiveAssetMismatchError && error.previousDeployment;
+        if (!missing && !previous) throw error;
+        const observation = missing
+          ? {
+              attempt: attempts,
+              path: error.path,
+              status: 404,
+              elapsedMs: elapsed(),
+            }
+          : { attempt: attempts, path: error.path, elapsedMs: elapsed() };
+        (missing ? notFound : stale).push(observation);
+        await record({
+          event: missing ? "not_ready" : "stale",
+          ...observation,
+        });
         if (attempts >= LIVE_AVAILABILITY_ATTEMPTS)
           throw new LiveAvailabilityError("attempt_limit_exceeded");
         await sleep(Math.min(LIVE_AVAILABILITY_INTERVAL_MS, liveRemaining(s)));
         continue;
       }
       liveRemaining(s);
-      const availability = { attempts, elapsedMs: elapsed(), notFound };
+      const availability = {
+        attempts,
+        elapsedMs: elapsed(),
+        notFound,
+        stale,
+      };
       await record({
         event: "pass",
         ...availability,
@@ -1245,12 +1336,14 @@ export async function verifyLiveNinjaRenewal(
             expected: error.expected,
             challenged: error.challenged,
           }
-        : {
-            code:
-              error instanceof LiveAvailabilityError
-                ? error.code
-                : "verification_failed",
-          };
+        : error instanceof LiveAssetMismatchError
+          ? { code: "asset_mismatch", path: error.path }
+          : {
+              code:
+                error instanceof LiveAvailabilityError
+                  ? error.code
+                  : "verification_failed",
+            };
     await record({ event: "fail", attempts, elapsedMs: elapsed(), failure });
     throw error;
   } finally {

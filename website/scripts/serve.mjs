@@ -1,7 +1,12 @@
 import { createServer } from "node:http";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CONTROL_FILES, PUBLIC_FILES, publicAssetPath } from "./manifest.mjs";
+import {
+  CONTROL_FILES,
+  PUBLIC_FILES,
+  parseRedirects,
+  publicAssetPath,
+} from "./manifest.mjs";
 import {
   DEFAULT_WEBSITE_ROOT,
   VERSION_PATTERN,
@@ -17,6 +22,7 @@ const types = {
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".jpg": "image/jpeg",
   ".png": "image/png",
   ".webp": "image/webp",
   ".woff2": "font/woff2",
@@ -26,15 +32,38 @@ const types = {
   ".pem": "text/plain; charset=utf-8",
   ".json": "application/json; charset=utf-8",
 };
+async function readPreviewRedirect(publicRoot, pathname) {
+  let text;
+  try {
+    text = (await readRegularFile(join(publicRoot, "_redirects"))).toString(
+      "utf8",
+    );
+  } catch (error) {
+    if (error.code === "ENOENT") return undefined;
+    throw error;
+  }
+  return parseRedirects(text).get(pathname);
+}
 export async function readPreviewResponse(
   requestUrl,
   { publicRoot = root, updateTrust = UPDATE_TRUST } = {},
 ) {
   try {
     await requireDirectory(publicRoot);
-    const pathname = decodeURIComponent(
-      new URL(requestUrl, "http://127.0.0.1").pathname,
-    );
+    const url = new URL(requestUrl, "http://127.0.0.1");
+    const pathname = decodeURIComponent(url.pathname);
+    // Like Cloudflare, follow an exact redirect rule before looking for a file
+    // and keep the visitor's query string.
+    const redirect = await readPreviewRedirect(publicRoot, url.pathname);
+    if (redirect)
+      return {
+        status: 302,
+        headers: {
+          Location: redirect + url.search,
+          "Cache-Control": "no-store",
+        },
+        body: Buffer.alloc(0),
+      };
     const relative = publicAssetPath(pathname);
     let body;
     if (PUBLIC_FILES.has(relative) && !CONTROL_FILES.has(relative)) {

@@ -36,7 +36,10 @@ test("required Node statuses fail on classification failure instead of silently 
     /needs: public-metadata\n\s+if: \$\{\{ !cancelled\(\) \}\}/,
   );
   assert.match(workflow, /test "\$METADATA_RESULT" = success/);
-  assert.match(workflow, /case "\$FULL_VERIFICATION" in/);
+  assert.match(
+    workflow,
+    /case "\$FULL_VERIFICATION\/\$WEBSITE_VERIFICATION" in/,
+  );
   assert.match(workflow, /node scripts\/ci-select\.mjs/);
   const gate = workflow.match(
     /      - name: Require a successful verification decision\n[\s\S]*?        run: \|\n([\s\S]*?)(?=      - name:)/,
@@ -46,38 +49,98 @@ test("required Node statuses fail on classification failure instead of silently 
     .split("\n")
     .map((line) => line.replace(/^          /, ""))
     .join("\n");
-  for (const result of ["failure", "cancelled", "skipped", ""]) {
-    const child = spawnSync("bash", ["-e", "-c", script], {
+  const gateRun = (METADATA_RESULT, FULL_VERIFICATION, WEBSITE_VERIFICATION) =>
+    spawnSync("bash", ["-e", "-c", script], {
       env: {
         ...process.env,
-        METADATA_RESULT: result,
-        FULL_VERIFICATION: "false",
-      },
-    });
-    assert.notEqual(child.status, 0, result);
-  }
-  for (const decision of ["", "yes", "False"]) {
-    const child = spawnSync("bash", ["-e", "-c", script], {
-      env: {
-        ...process.env,
-        METADATA_RESULT: "success",
-        FULL_VERIFICATION: decision,
-      },
-    });
-    assert.notEqual(child.status, 0, decision);
-  }
-  for (const decision of ["true", "false"]) {
-    const child = spawnSync("bash", ["-e", "-c", script], {
-      env: {
-        ...process.env,
-        METADATA_RESULT: "success",
-        FULL_VERIFICATION: decision,
+        METADATA_RESULT,
+        FULL_VERIFICATION,
+        WEBSITE_VERIFICATION,
       },
       encoding: "utf8",
     });
+  for (const result of ["failure", "cancelled", "skipped", ""])
+    for (const [full, website] of [
+      ["false", "false"],
+      ["false", "true"],
+    ])
+      assert.notEqual(gateRun(result, full, website).status, 0, result);
+  for (const [full, website] of [
+    ["", ""],
+    ["yes", "false"],
+    ["False", "false"],
+    ["true", ""],
+    ["false", ""],
+    ["true", "true"],
+    ["false", "True"],
+  ])
+    assert.notEqual(
+      gateRun("success", full, website).status,
+      0,
+      `${full}/${website}`,
+    );
+  for (const [full, website] of [
+    ["true", "false"],
+    ["false", "true"],
+    ["false", "false"],
+  ]) {
+    const child = gateRun("success", full, website);
     assert.equal(child.status, 0, child.stderr);
-    if (decision === "false") assert.match(child.stdout, /checks NOT RUN/);
+    if (full === "false") assert.match(child.stdout, /checks NOT RUN/);
+    if (website === "true")
+      assert.match(child.stdout, /Website and publication checks run/);
   }
+});
+
+const ninjaRenewWorkflow = readFileSync(
+  new URL("../.github/workflows/ninja-renew.yml", import.meta.url),
+  "utf8",
+);
+const websiteCondition =
+  "needs.public-metadata.outputs.website == 'true' && matrix.node == 24";
+const sharedSetupCondition = `needs.public-metadata.outputs.full == 'true' || (${websiteCondition})`;
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+test("website PRs run the publisher's pre-credential checks and website tests in the Node 24 lane", () => {
+  assert.match(
+    workflow,
+    /outputs:\n\s+full: \$\{\{ steps\.selection\.outputs\.full \}\}\n\s+website: \$\{\{ steps\.selection\.outputs\.website \}\}\n/,
+  );
+  const step = workflow.match(
+    /      - name: Check the website and its publication from source\n([\s\S]*?)(?=\n      - name:)/,
+  )?.[1];
+  assert.ok(step, "Inspect the website step if its structure changes");
+  assert.equal(step.match(/^        if: (.*)$/m)?.[1], websiteCondition);
+  const commands = step
+    .split("\n")
+    .filter((line) => line.startsWith("          "))
+    .map((line) => line.trim());
+  const publisherChecks = ninjaRenewWorkflow
+    .match(
+      /- name: Check renewal and publication safety before credential scope\n\s+run: \|\n\s+(node --test [^\n]+)\n/,
+    )?.[1]
+    .trim();
+  assert.ok(publisherChecks, "Inspect the publisher's pre-credential checks");
+  assert.deepEqual(commands, [
+    "npm run check",
+    "node --test tests/release-website-content.test.mjs",
+    publisherChecks,
+  ]);
+  for (const name of [
+    "Check out source",
+    "Set up Node",
+    "Install the verified npm version",
+    "Install locked Node dependencies",
+  ])
+    assert.match(
+      workflow,
+      new RegExp(
+        `      - name: ${name}\\n        if: ${escapeRegExp(sharedSetupCondition)}\\n`,
+      ),
+      name,
+    );
+  // Nothing else in the verify or Compose jobs runs on the website path.
+  assert.equal((workflow.match(/outputs\.website == 'true'/g) ?? []).length, 5);
 });
 
 const blob = "a".repeat(40);
@@ -140,6 +203,63 @@ test("missing, malformed, added, deleted, renamed or non-regular records require
   );
 });
 
+const add = (path, mode = "100644") =>
+  `:000000 ${mode} ${"0".repeat(40)} ${blob} A\0${path}\0`;
+const remove = (path, mode = "100644") =>
+  `:${mode} 000000 ${blob} ${"0".repeat(40)} D\0${path}\0`;
+
+test("website and agent-settings files take the website path, alone or with the records", () => {
+  const website = {
+    full: false,
+    website: true,
+    reason: "website-or-agent-settings-only",
+  };
+  for (const raw of [
+    edit("website/public/index.html"),
+    edit("website/templates/install.html"),
+    edit("website/scripts/manifest.mjs"),
+    edit("website/tests/onboarding.test.mjs"),
+    add("website/public/demo-roots-result-crop.png"),
+    remove("website/public/old-capture.png"),
+    edit(".claude/settings.json"),
+    add(".claude/commands/review.md"),
+    edit("website/public/.assetsignore") + edit("docs/verification.md"),
+    edit(".claude/settings.json") + edit("website/public/index.html"),
+  ])
+    assert.deepEqual(classifyDiff(raw), website, raw);
+  assert.deepEqual(classifyDiff(edit("docs/plan.md")), {
+    full: false,
+    website: false,
+    reason: "planning-records-only",
+  });
+});
+
+test("website paths mixed with product files, or not ordinary regular files, require full checks", () => {
+  for (const raw of [
+    edit("website/public/index.html") + edit("packages/runtime/src/cli.mjs"),
+    edit("website/public/index.html") + edit("README.md"),
+    edit("website/public/index.html") + edit(".github/workflows/ci.yml"),
+    edit("website/public/index.html") + add("docs/plan.md"),
+    edit("websites/index.html"),
+    edit("docs/website/index.html"),
+    edit(".claude-settings.json"),
+    edit(".github/CODEOWNERS"),
+    add("website/scripts/hook.sh", "100755"),
+    add("website/public/link", "120000"),
+    add("website/vendor", "160000"),
+    edit("website/scripts/serve.mjs", "M", "100644", "100755"),
+    edit("website/public/index.html", "T"),
+    edit("website/public/index.html", "R100"),
+    edit("website/public/index.html", "C100"),
+    edit("website/public/index.html", "U"),
+    remove("website/public/link", "120000"),
+  ]) {
+    const result = classifyDiff(raw);
+    assert.equal(result.full, true, raw);
+    assert.equal(result.website, false, raw);
+  }
+});
+
 test("main, manual, unknown events and missing revisions never skip full verification", () => {
   const git = () => {
     throw Error("Must not inspect an unsupported event");
@@ -164,7 +284,10 @@ test("main, manual, unknown events and missing revisions never skip full verific
     );
 });
 
-function mergedFixture(t, { sourceOnBase = false, renameSource = false } = {}) {
+function mergedFixture(
+  t,
+  { sourceOnBase = false, renameSource = false, website = false } = {},
+) {
   const root = mkdtempSync(join(tmpdir(), "daedlo-ci-policy-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const git = (args) =>
@@ -183,6 +306,8 @@ function mergedFixture(t, { sourceOnBase = false, renameSource = false } = {}) {
   put("docs/plan.md", "Original plan\n");
   put("docs/verification.md", "Original evidence\n");
   put("runtime.mjs", "export const version = 1;\n");
+  mkdirSync(join(root, "website"));
+  put("website/index.html", "<p>Original page</p>\n");
   git(["add", "."]);
   git(["commit", "-m", "base"]);
   git(["checkout", "-b", "records"]);
@@ -190,6 +315,10 @@ function mergedFixture(t, { sourceOnBase = false, renameSource = false } = {}) {
     git(["rm", "docs/plan.md"]);
     git(["mv", "runtime.mjs", "docs/plan.md"]);
   } else put("docs/plan.md", "Updated plan\n");
+  if (website) {
+    put("website/index.html", "<p>Updated page</p>\n");
+    put("website/capture.png", "new capture\n");
+  }
   git(["add", "."]);
   git(["commit", "-m", "record update"]);
   const head = git(["rev-parse", "HEAD"]).trim();
@@ -209,9 +338,19 @@ function mergedFixture(t, { sourceOnBase = false, renameSource = false } = {}) {
 test("real PR merge selection includes base-side changes and deleted source paths", (t) => {
   assert.deepEqual(selectCi(mergedFixture(t)), {
     full: false,
+    website: false,
     reason: "planning-records-only",
   });
+  assert.deepEqual(selectCi(mergedFixture(t, { website: true })), {
+    full: false,
+    website: true,
+    reason: "website-or-agent-settings-only",
+  });
   assert.equal(selectCi(mergedFixture(t, { sourceOnBase: true })).full, true);
+  assert.deepEqual(
+    selectCi(mergedFixture(t, { website: true, sourceOnBase: true })),
+    { full: true, website: false, reason: "product-or-unknown-change" },
+  );
   assert.equal(selectCi(mergedFixture(t, { renameSource: true })).full, true);
 });
 
@@ -270,13 +409,13 @@ test("CLI writes an explicit decision, including full verification for malformed
   assert.equal(JSON.parse(run()).full, false);
   assert.equal(
     readFileSync(outputPath, "utf8"),
-    "full=false\nreason=planning-records-only\n",
+    "full=false\nwebsite=false\nreason=planning-records-only\n",
   );
   writeFileSync(eventPath, "invalid JSON");
   assert.equal(JSON.parse(run()).full, true);
   assert.match(
     readFileSync(outputPath, "utf8"),
-    /full=true\nreason=unavailable-revisions\n$/,
+    /full=true\nwebsite=false\nreason=unavailable-revisions\n$/,
   );
   assert.equal(
     JSON.parse(run({ GITHUB_EVENT_PATH: join(fixture.root, "missing.json") }))
@@ -360,10 +499,19 @@ function verificationCommands(node, expandScripts = true) {
           [
             "needs.public-metadata.outputs.full == 'true'",
             "needs.public-metadata.outputs.full == 'true' && matrix.node == 24",
+            sharedSetupCondition,
+            websiteCondition,
           ].includes(condition),
           `Inspect changed run condition: ${condition}`,
         );
-        if (condition.endsWith("matrix.node == 24") && node !== 24) return [];
+        // The website step never runs in a full verification lane.
+        if (condition === websiteCondition) return [];
+        if (
+          condition ===
+            "needs.public-metadata.outputs.full == 'true' && matrix.node == 24" &&
+          node !== 24
+        )
+          return [];
       }
       const lines =
         run[1] === "|"

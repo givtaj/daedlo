@@ -6,6 +6,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { createDriverSession, createResourceScope } from "../src/index.mjs";
 import { viewerAddress } from "../src/viewer/address.mjs";
+import {
+  validateProjectReady,
+  waitForProjectReady,
+} from "../src/project-ready.mjs";
 
 // Exercise the actual launcher control flow without starting a browser or server.
 // Only its module boundaries are replaced; the first regression uses the real
@@ -33,6 +37,8 @@ const launch = new AsyncFunction(
   "injectedProject",
   "setInterval",
   "clearInterval",
+  "validateProjectReady",
+  "waitForProjectReady",
   source,
 );
 const enginePath = fileURLToPath(new URL("./fake-engine.mjs", import.meta.url));
@@ -158,6 +164,8 @@ function harness(overrides = {}) {
       clearInterval(timer);
       intervals.delete(timer);
     },
+    validateProjectReady,
+    waitForProjectReady,
   );
   // Observe the rejection immediately; individual tests still assert its value.
   run.catch(() => {});
@@ -1138,4 +1146,278 @@ test("CLI transfers early custom session ownership without a second close", asyn
       .filter((r) => r.label === "driver session").length,
     1,
   );
+});
+
+// A single-page app draws after the browser's load event. The project's ready
+// check runs after navigation and before any session or observation (#100).
+test("CLI waits for the project's ready check before creating its session", async (t) => {
+  const drawn = deferred();
+  let readyOptions,
+    sessionsBeforeReady = 0,
+    sessions = 0;
+  const h = harness({
+    project: ({ page }) => ({
+      url: "about:blank",
+      ready: async (options) => {
+        readyOptions = options;
+        sessionsBeforeReady = sessions;
+        await drawn.promise;
+      },
+      createSession: async () => {
+        sessions++;
+        return customSession();
+      },
+    }),
+  });
+  t.after(() => h.dispose());
+  await tick();
+  await tick();
+  assert.equal(sessions, 0, "No session before the app has drawn");
+  assert.equal(h.calls.viewer, 0);
+  drawn.resolve();
+  await bounded(h.ready.promise);
+  assert.equal(sessionsBeforeReady, 0);
+  assert.equal(sessions, 1);
+  assert.ok(readyOptions.page && readyOptions.context);
+  assert.equal(readyOptions.signal.aborted, false);
+  h.process.emit("SIGTERM");
+  await bounded(h.run);
+});
+
+test("CLI ready timeout ends startup and says what the page showed", async (t) => {
+  let sessions = 0,
+    readySignal;
+  const h = harness({
+    project: ({ page }) => {
+      Object.assign(page, {
+        url: () => "https://app.example/start?token=private#x",
+        evaluate: async () => ({ text: "Loading your journal…" }),
+      });
+      return {
+        url: "https://app.example/start",
+        readyTimeoutMs: 100,
+        ready: ({ signal }) => {
+          readySignal = signal;
+          return new Promise(() => {});
+        },
+        createSession: async () => {
+          sessions++;
+          return customSession();
+        },
+      };
+    },
+  });
+  t.after(() => h.dispose());
+  await bounded(h.run);
+  assert.equal(sessions, 0);
+  assert.equal(h.process.exitCode, 1);
+  assert.equal(readySignal.aborted, true, "The abandoned check is aborted");
+  const message = h.diagnostics.join("\n");
+  assert.match(message, /ready check did not finish within 0\.1 s/);
+  assert.match(message, /The page showed: "Loading your journal…"/);
+  assert.match(message, /at https:\/\/app\.example\/start:/);
+  assert.doesNotMatch(message, /token|private/, "No query string or hash");
+  assert.equal(h.calls.browser, 1, "The owned browser still closes");
+});
+
+test("CLI ready failure ends startup with its first line", async (t) => {
+  const h = harness({
+    project: ({ page }) => {
+      page.evaluate = async () => ({ text: "" });
+      return {
+        url: "about:blank",
+        ready: async () => {
+          throw Error("Timeout waiting for heading\nCall log: private detail");
+        },
+        createSession: async () => customSession(),
+      };
+    },
+  });
+  t.after(() => h.dispose());
+  await bounded(h.run);
+  const message = h.diagnostics.join("\n");
+  assert.match(message, /ready check failed: Timeout waiting for heading\./);
+  assert.match(message, /The page showed no text\./);
+  assert.doesNotMatch(message, /Call log/);
+  assert.equal(h.process.exitCode, 1);
+});
+
+test("CLI stop during the ready check closes the browser without a session", async (t) => {
+  const entered = deferred();
+  let sessions = 0,
+    readySignal;
+  const h = harness({
+    project: () => ({
+      url: "about:blank",
+      ready: ({ signal }) => {
+        readySignal = signal;
+        entered.resolve();
+        return new Promise(() => {});
+      },
+      createSession: async () => {
+        sessions++;
+        return customSession();
+      },
+    }),
+  });
+  t.after(() => h.dispose());
+  await bounded(entered.promise);
+  h.process.emit("SIGINT");
+  await bounded(h.run);
+  assert.equal(sessions, 0);
+  assert.equal(readySignal.aborted, true);
+  assert.equal(h.calls.browser, 1);
+  assert.equal(h.calls.viewer, 0);
+  assert.notEqual(h.process.exitCode, 1, "Ctrl+C is not a startup failure");
+});
+
+test("CLI rejects invalid ready settings before opening a browser", async (t) => {
+  for (const [settings, pattern] of [
+    [{ ready: "h1" }, /ready must be a function/],
+    [{ readyTimeoutMs: 1000 }, /readyTimeoutMs needs a ready function/],
+    [{ ready: async () => {}, readyTimeoutMs: 0 }, /from 1 to 120000/],
+    [{ ready: async () => {}, readyTimeoutMs: 120001 }, /from 1 to 120000/],
+    [{ pageEvidence: "yes" }, /pageEvidence must be true or false/],
+  ]) {
+    let launches = 0;
+    const h = harness({
+      launchBrowser() {
+        launches++;
+      },
+      project: () => ({
+        url: "about:blank",
+        enginePath,
+        createAdapter: async () => ({ model: { id: "test", version: "1" } }),
+        ...settings,
+      }),
+    });
+    try {
+      await bounded(h.run);
+      assert.equal(launches, 0, JSON.stringify(settings));
+      assert.match(h.diagnostics.join("\n"), pattern);
+      assert.equal(h.process.exitCode, 1);
+    } finally {
+      await h.dispose();
+    }
+  }
+});
+
+test("CLI turns on page evidence for adapter projects unless they opt out", async (t) => {
+  for (const [setting, expected] of [
+    [undefined, true],
+    [false, false],
+  ]) {
+    let received;
+    const h = harness({
+      project: () => ({
+        url: "about:blank",
+        enginePath,
+        createAdapter: async () => ({ model: { id: "test", version: "1" } }),
+        ...(setting === undefined ? {} : { pageEvidence: setting }),
+      }),
+      createSession: async (options) => {
+        received = options.pageEvidence;
+        return { stop() {}, close: async () => {}, report: () => ({}) };
+      },
+    });
+    try {
+      await bounded(h.ready.promise);
+      assert.equal(received, expected);
+      h.process.emit("SIGTERM");
+      await bounded(h.run);
+    } finally {
+      await h.dispose();
+    }
+  }
+});
+
+// Scripted checks run inside createSession. With --exit-after-startup the CLI
+// shuts down once they return, keeps the project's exit code and opens no
+// viewer (#106). --report keeps every run, not only the latest 16 (#103).
+test("CLI exits after startup and its report keeps every completed run", async (t) => {
+  let driver;
+  const h = harness({
+    args: ["--exit-after-startup"],
+    project: ({ page }) => ({
+      url: "about:blank",
+      createSession: async ({ ownSession }) => {
+        driver = ownSession(
+          await createDriverSession({
+            page: { isClosed: () => false },
+            enginePath,
+            adapter: {
+              model: { id: "test", version: "1" },
+              observe: async () => ({
+                connected: true,
+                session: "alpha",
+                facts: { text: "draft", saved: false },
+              }),
+              handlers: {
+                edit: async (_, x) => x.effect(() => {}),
+                save: async (_, x) => x.effect(() => {}),
+              },
+            },
+          }),
+        );
+        for (let i = 0; i < 18; i++)
+          await driver.execute(
+            "edit",
+            { text: `check ${i}` },
+            (await driver.snapshot()).revision,
+          );
+        h.process.exitCode = 3;
+        return driver;
+      },
+    }),
+  });
+  t.after(() => h.dispose());
+  await bounded(h.run);
+  assert.equal(h.calls.viewer, 0, "No viewer for scripted checks");
+  assert.equal(h.calls.browser, 1);
+  assert.equal(h.process.exitCode, 3, "The project's exit code stays");
+  assert.equal(h.calls.reports.length, 1);
+  const report = h.calls.reports[0];
+  assert.equal(report.completedRunIds.length, 16);
+  assert.equal(report.completedRunsEvicted, 2);
+  assert.equal(report.runs.length, 18, "The file keeps all 18 runs");
+  assert.equal(report.runsOmitted, 0);
+  assert.deepEqual(
+    report.runs.map((run) => run.lastResult.passed),
+    Array(18).fill(true),
+  );
+  assert.equal(new Set(report.runs.map((run) => run.runId)).size, 18);
+});
+
+test("CLI report says how many runs a session without listeners evicted", async (t) => {
+  const reports = new Map(
+    ["r1", "r2"].map((runId, index) => [
+      runId,
+      { runId, lastResult: { finishedAt: `2026-12-14T10:0${index}:00Z` } },
+    ]),
+  );
+  const h = harness({
+    args: ["--exit-after-startup"],
+    project: () => ({
+      url: "about:blank",
+      createSession: async () =>
+        customSession({
+          report: (options) =>
+            options?.runId
+              ? (reports.get(options.runId) ?? null)
+              : {
+                  identity: { model: { id: "custom", version: "1" } },
+                  completedRunIds: ["r2", "r1"],
+                  completedRunsEvicted: 5,
+                },
+        }),
+    }),
+  });
+  t.after(() => h.dispose());
+  await bounded(h.run);
+  const report = h.calls.reports[0];
+  assert.deepEqual(
+    report.runs.map((run) => run.runId),
+    ["r1", "r2"],
+  );
+  assert.equal(report.runsOmitted, 5);
 });

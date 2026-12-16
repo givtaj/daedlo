@@ -255,6 +255,218 @@ try {
     );
     await context.close();
   }
+  receipt.masthead = [];
+  for (const width of [320, 337, 340, 360, 371, 375, 382, 384, 390, 400]) {
+    const context = await browser.newContext({
+      viewport: { width, height: 800 },
+      colorScheme: "light",
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    for (const target of ["/", "/install.html", "/docs"]) {
+      const id = width + "px " + target;
+      const response = await page.goto(origin + target, { waitUntil: "load" });
+      assert.equal(response.status(), 200, id);
+      await page.evaluate(() => document.fonts.ready);
+      const button = await page.evaluate(() => {
+        const link = document.querySelector(".masthead .install-link");
+        const height = link.getBoundingClientRect().height;
+        link.style.whiteSpace = "nowrap";
+        const oneLine = link.getBoundingClientRect().height;
+        link.style.whiteSpace = "";
+        return {
+          height,
+          oneLine,
+          pageWidth: document.documentElement.scrollWidth,
+          bodyWidth: document.body.scrollWidth,
+        };
+      });
+      assert.equal(
+        button.height,
+        button.oneLine,
+        id + " masthead Get started must stay on one line",
+      );
+      assert.ok(
+        button.pageWidth <= width && button.bodyWidth <= width,
+        id + " must not scroll horizontally: " + JSON.stringify(button),
+      );
+      receipt.masthead.push({ width, target, ...button });
+    }
+    await context.close();
+  }
+  {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      colorScheme: "light",
+    });
+    const page = await context.newPage();
+    await page.goto(origin + "/install.html", { waitUntil: "load" });
+    const label = await page
+      .locator("#sample .section-number")
+      .evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { size: style.fontSize, weight: style.fontWeight };
+      });
+    assert.deepEqual(
+      label,
+      { size: "11px", weight: "600" },
+      "The sample card label must match the step labels below it",
+    );
+    receipt.sampleLabel = label;
+    await context.close();
+  }
+  receipt.demoLink = [];
+  for (const width of [1280, 390]) {
+    const context = await browser.newContext({
+      viewport: { width, height: 900 },
+      colorScheme: "light",
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    await page.goto(origin + "/install.html", { waitUntil: "load" });
+    await page.evaluate(() => document.fonts.ready);
+    const gaps = await page.evaluate(() => {
+      const link = document.querySelector("#sample + .guide-demo-link");
+      const box = link.getBoundingClientRect();
+      return {
+        above:
+          box.top - link.previousElementSibling.getBoundingClientRect().bottom,
+        below: link.nextElementSibling.getBoundingClientRect().top - box.bottom,
+      };
+    });
+    assert.ok(
+      gaps.above >= 24 && gaps.above >= gaps.below,
+      width +
+        "px: the line after the sample card must sit apart from the card, at least as far as from the steps: " +
+        JSON.stringify(gaps),
+    );
+    receipt.demoLink.push({ width, ...gaps });
+    await context.close();
+  }
+  receipt.nowrap = [];
+  for (const width of [320, 375, 390]) {
+    const context = await browser.newContext({
+      viewport: { width, height: 800 },
+      colorScheme: "light",
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    for (const target of ["/docs", "/install.html"]) {
+      const id = width + "px " + target;
+      await page.goto(origin + target, { waitUntil: "load" });
+      await page.evaluate(() => document.fonts.ready);
+      const result = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+        codes: [...document.querySelectorAll("code.nowrap")].map((code) => ({
+          text: code.textContent,
+          rects: code.getClientRects().length,
+        })),
+      }));
+      assert.ok(
+        result.scrollWidth <= result.clientWidth + 1,
+        id + " must not scroll horizontally: " + JSON.stringify(result),
+      );
+      assert.ok(result.codes.length > 0, id + " needs its unbroken commands");
+      for (const code of result.codes)
+        assert.equal(
+          code.rects,
+          1,
+          id + " must keep " + code.text + " on one line",
+        );
+      receipt.nowrap.push({ width, target, ...result });
+    }
+    await context.close();
+  }
+  // Section headings tighter than about -0.045em, and serif italics tighter
+  // than about -0.02em, ran their words together (design review item 7).
+  receipt.tracking = [];
+  {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      colorScheme: "light",
+    });
+    const page = await context.newPage();
+    for (const file of currentPages) {
+      await page.goto(origin + (file === "index.html" ? "/" : "/" + file), {
+        waitUntil: "load",
+      });
+      await page.evaluate(() => document.fonts.ready);
+      const tight = await page.evaluate(() => {
+        const em = (element) => {
+          const style = getComputedStyle(element);
+          const spacing =
+            style.letterSpacing === "normal"
+              ? 0
+              : parseFloat(style.letterSpacing);
+          return spacing / parseFloat(style.fontSize);
+        };
+        const found = [];
+        for (const heading of document.querySelectorAll("main :is(h2, h3)")) {
+          if (!heading.getClientRects().length) continue;
+          // The homepage's synthetic save press is artwork, not a section
+          // heading. Its receipt keeps the redesign's display tracking.
+          if (heading.closest(".experiment")) continue;
+          const label = heading.textContent.trim().replace(/\s+/g, " ");
+          if (em(heading) < -0.0455)
+            found.push(label + ": " + em(heading).toFixed(3));
+          for (const italic of heading.querySelectorAll("i, em, .editorial"))
+            if (em(italic) < -0.0205)
+              found.push(label + " italic: " + em(italic).toFixed(3));
+        }
+        return found;
+      });
+      assert.deepEqual(tight, [], file + " heading tracking is too tight");
+      receipt.tracking.push({ file, tight });
+    }
+    await context.close();
+  }
+  // On phones, docs commands scroll sideways instead of wrapping mid-token,
+  // and navigation links in page bodies keep a 44 px tap height.
+  receipt.phone = [];
+  {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      colorScheme: "light",
+    });
+    const page = await context.newPage();
+    for (const target of [
+      "/docs",
+      "/docs/universal",
+      "/install.html",
+      "/compose.html",
+      "/guide.html",
+      "/privacy.html",
+    ]) {
+      await page.goto(origin + target, { waitUntil: "load" });
+      await page.evaluate(() => document.fonts.ready);
+      const result = await page.evaluate(() => ({
+        commands: [
+          ...document.querySelectorAll(":is(.docs-body, .universal-body) pre"),
+        ].map((pre) => {
+          const style = getComputedStyle(pre);
+          return `${style.whiteSpace} ${style.overflowX}`;
+        }),
+        taps: [
+          ...document.querySelectorAll(
+            ".docs-contents a, .doc-breadcrumb a, .copy-command, .back-link, .download-support a",
+          ),
+        ]
+          .filter((link) => link.getClientRects().length)
+          .map((link) => ({
+            label: link.textContent.trim(),
+            height: Math.round(link.getBoundingClientRect().height),
+          })),
+      }));
+      for (const command of result.commands)
+        assert.equal(command, "pre auto", target + " command must scroll");
+      assert.ok(result.taps.length > 0, target + " needs its navigation links");
+      for (const { label, height } of result.taps)
+        assert.ok(height >= 44, `${target} ${label} is ${height}px tall`);
+      receipt.phone.push({ target, ...result });
+    }
+    await context.close();
+  }
   receipt.status = "PASS";
 } catch (error) {
   receipt.status = "FAIL";

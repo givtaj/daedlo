@@ -249,7 +249,9 @@ test("viewer attributes retained results through running, refresh and terminal t
           ? "Success"
           : finished.outcome?.kind === "validation"
             ? "Validation"
-            : "Unknown",
+            : name === "rejected"
+              ? "Refused"
+              : "Unknown",
       );
       if (name === "cleanup") {
         assert.match(

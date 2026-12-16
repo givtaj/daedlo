@@ -1,9 +1,11 @@
 # Daedlo public website
 
-Static product introduction, Roots origin story, one-prompt assisted onboarding,
-integration guide, privacy/contact page and recorded real-application demo.
-The supported alpha path is macOS arm64 with Codex and one existing application
-flow. The dated verification in the current release metadata records its exact
+Static product introduction, Roots origin story, runnable sample save, one-prompt
+assisted onboarding, integration guide, privacy/contact page and recorded
+real-application demo. The sample save is the front door: it needs no coding
+agent and runs on macOS or Linux. The assisted alpha path is macOS arm64 with a
+coding agent (Codex, Claude Code, Gemini CLI or a similar one) and one existing
+application flow. The dated verification in the current release metadata records its exact
 source, package checks, customer acceptance status and limitations. Published
 fixture checks do not establish acceptance of a customer's application.
 
@@ -12,13 +14,17 @@ Teaching mode is not implemented or included in the current release.
 
 Only `public/` is deployable. Scripts, tests, this README and hosting configuration
 stay outside the asset root. Current pages share their typography, colors,
-navigation and footer styles through `public/site.css`. The homepage serves the
-keypress illustration locally. The shared Instrument Serif Italic font is also
+navigation and footer styles through `public/site.css`. The footer groups its
+links into Product, Project and Contact, the same on every current page. Every
+current page names `/social-card.jpg`, a 1200 by 630 link preview, in its Open
+Graph tags. `scripts/render-social-card.mjs` renders it from
+`scripts/social-card.html`; run it on a Mac so the headline is set in Helvetica
+Neue, like the site. The homepage serves the
+save press and its illustration locally. The shared Instrument Serif Italic font is also
 served locally, with its license at
 `/instrument-serif-license.txt`. There is no framework, analytics,
-account, data submission or live browser connection. The homepage and recorded
-runs page show the released alpha.11 viewer inspecting a synthetic Swagger UI
-API. On 18 November 2026 the three-step flow sent one GET and verified the HTTP
+account, data submission or live browser connection. The recorded runs page
+shows the released alpha.11 viewer inspecting a synthetic Swagger UI API. On 18 November 2026 the three-step flow sent one GET and verified the HTTP
 200 response. The connections detail shows the same viewer after the controlled
 browser closed. Checking the connection preserved the result and left the
 request count at one. The curated Roots screenshot
@@ -30,21 +36,87 @@ and evidence summary preserve the Architecture Studio recording from 11 October
 their own identities. The separate sketches on `/workflow.html` are labelled
 as illustrations. Private traces and customer source must never enter this tree.
 
+## Roots check-in replay
+
+The homepage and recorded runs index link to `/checkin.html`. The replay
+presents a normal result and an injected missing-note comparison after a
+lost reply. The controls only change the page in memory. The separate link to
+the hosted Roots demo leaves the replay. The evidence section includes three
+panels from the real browser and the [sanitized results](public/checkin-evidence.json).
+The [recording instructions](../integrations/roots/checkin/README.md) describe
+the source runtime, local Worker, synthetic fixture and publishing boundary.
+The earlier Journal recording keeps its existing URL and evidence.
+
+## Interactive save press
+
+The homepage simulates editing Lake to River in memory in the current tab.
+Pressing Save repeats the selected case. Each choice starts a new example.
+In both cases the simulated app acknowledges the click. Its stored value
+determines what comes back on reload. No application, driver, browser storage
+or network API participates. The receipt is illustrative. The recorded Roots
+run below it and the local sample’s preflight refusal are separate evidence.
+
+The press uses four transparent WebP layers, including a different printed
+mark for the lost change. The CSS animation requires no WebGL. Reduced motion
+shows the result immediately. Without JavaScript the illustration, explanation,
+recorded evidence and local commands are available. To regenerate the original
+geometry and lighting with Blender 5.2 from the repository root, run
+`blender -b --factory-startup --python website/scripts/render-press.py`.
+Then regenerate the social card on macOS with
+`node website/scripts/render-social-card.mjs`.
+
+The public launch browser check runs both cases using keyboard and emulated
+touch and applies the deployed content security policy to the simulation.
+The preview binds to loopback. Keep the staged releases and signed feed out of Git.
+
 ## Technical docs
 
 The masthead opens `/docs` on desktop and mobile. The recorded Roots run links
 to its worked example there. Readers can continue to browser, Swagger UI or
 Compose setup and troubleshoot a missing report or uncertain save on the site.
-The native setup links to the versioned prompt on the installation page.
+The browser-app setup links to the first-run prompt on the get-started page.
+Managed setup has its own prompt on the updates page.
 
-## One onboarding entrypoint
+## Sample first, then one first-run prompt
 
-`/install` is the canonical journey: open the customer project in Codex, copy one
-complete prompt, then inspect its first-flow and supported launch evidence.
+The homepage hero leads to the sample's three commands on the homepage itself,
+with a Copy button (`public/copy.js`), the two reports the sample prints and an
+invitation to testers. `/docs` leads with the sample save at
+`/docs#sample-save`. The masthead's **Get started** button opens `/install`,
+which starts with the same three sample steps and commands, the viewer capture
+and the tester invitation; the agent route follows.
+
+The homepage's evidence receipt, numbered steps, command block and tester
+invitation are shared styles at the end of `public/site.css`; Get started reuses
+the steps, command block and invitation. `copy.js` adds a Copy button to any
+`pre[data-copy]`; without JavaScript the commands stay visible.
+
+The first-run prompt on `/install` covers install, one existing flow and one
+negative case through the plain `daedlo` CLI. It has at most 630 words, carries
+one archive digest and tells the agent to skip native setup, managed
+registration, the update feed and Ninja-Update. Managed registration, feed
+pinning and upgrade/rollback rehearsal have their own later prompt at
+`/updates.html#setup-title`. Upgrade and recovery procedures and the licence
+history live on the updates page. Get started keeps only a collapsed section of
+release checks and alpha history. The website tests check these on a staged
+site; `tests/release-website-content.test.mjs` runs the ones that need no staged
+release in the full pull-request CI job, which runs for every change outside
+`docs/plan.md` and `docs/verification.md`. That test keeps the names of the
+website tests it expects to pass in `tests/fixtures/website-content-tests.txt`.
+After adding, renaming or removing a website test, regenerate the list from a
+green run:
+
+```sh
+DAEDLO_UPDATE_WEBSITE_TEST_LIST=1 node --test tests/release-website-content.test.mjs
+```
+
 Swagger UI requests use the shipped standalone integration and explicit operation
 policy. Native managed Swagger onboarding and updates are unsupported; managed
 application integrations keep their registration and signed-update workflow.
-Alpha.12 adds shared status reads, timing diagnostics, an independent recovery
+Alpha.13 adds optional native fresh-fixture preflight. The project selector
+prepares separate acceptance, health and live inputs for one generation.
+
+Alpha.12 added shared status reads, timing diagnostics, an independent recovery
 example and setup diagnostics. Use separate alpha.12 tools with the retained
 configuration, store, trust and previous installations.
 
@@ -59,14 +131,19 @@ packaged native, abandonment and migration guides supply the complete procedures
 Separate viewer, browser, application observation and image status remains
 available. The alpha.9 to alpha.10 and alpha.7 to alpha.9 paths remain explicitly
 historical; the latter requires its own dependency migration.
-The prompt is rendered from `templates/install.html` using the verified release
-URL and ZIP/tools/bundle digests. It has no kit-path placeholder. The homepage,
-integration guide and updates reference lead to this same journey. Manual
-installation and historical release evidence remain in collapsed references.
+The first-run prompt is rendered from `templates/install.html` using the verified
+release URL and ZIP digest; the manual section keeps the tools and bundle
+digests. It has no kit-path placeholder. The managed-update prompt is rendered
+from `templates/updates.html` with the feed URL and key ID. Manual installation
+and historical release evidence remain in collapsed references.
 
-`public/onboarding.js` copies exactly the selectable prompt's `textContent.trim()`.
-Clipboard denial selects the full prompt and reports a manual-copy fallback;
-without JavaScript the prompt and guidance remain visible and the button is hidden.
+`public/onboarding.js` copies exactly the selectable prompt's `textContent.trim()`
+for either prompt.
+On `/install` the first-run prompt sits in a closed disclosure under a
+five-line summary of what it asks the agent to do; the copy button works while
+it is closed. Clipboard denial opens the disclosure, selects the full prompt and
+reports a manual-copy fallback. Without JavaScript the disclosure still opens,
+the guidance stays visible and the button is hidden.
 No project information is collected or sent by this page. Site acceptance does
 not establish that the prompt has onboarded an external customer application.
 
@@ -76,7 +153,7 @@ not establish that the prompt has onboarded an external customer application.
 service added to an existing application stack. It uses generic service names,
 pins its source revision and requires the application's existing model and
 adapter. It does not publish or require a prebuilt Daedlo registry image.
-The homepage footer, integration guide and installation page link to this route;
+The technical docs, integration guide and installation page link to this route;
 the downloadable macOS kit and managed-update journey remain separate.
 
 ## Reproduce the release website
@@ -93,7 +170,7 @@ local artifact cache. For an unpublished preflight, use the release owner's
 verified local three-file directories instead of downloading them.
 
 ```sh
-for daedlo_website_version in 0.1.2-rc.1 0.1.4-alpha.2 0.1.4-alpha.3 0.1.4-alpha.4 0.1.4-alpha.5 0.1.4-alpha.6 0.1.4-alpha.7 0.1.4-alpha.9 0.1.4-alpha.10 0.1.4-alpha.11 0.1.4-alpha.12; do
+for daedlo_website_version in 0.1.2-rc.1 0.1.4-alpha.2 0.1.4-alpha.3 0.1.4-alpha.4 0.1.4-alpha.5 0.1.4-alpha.6 0.1.4-alpha.7 0.1.4-alpha.9 0.1.4-alpha.10 0.1.4-alpha.11 0.1.4-alpha.12 0.1.4-alpha.13; do
   mkdir -p "artifacts/website-inputs/$daedlo_website_version"
   for daedlo_website_file in "daedlo-$daedlo_website_version.zip" SHA256SUMS release.json; do
     curl --fail --show-error --location \
@@ -135,6 +212,9 @@ node website/scripts/stage-release.mjs --website-root website \
 node website/scripts/stage-release.mjs --website-root website \
   --release-dir artifacts/website-inputs/0.1.4-alpha.12 \
   --expected-version 0.1.4-alpha.12
+node website/scripts/stage-release.mjs --website-root website \
+  --release-dir artifacts/website-inputs/0.1.4-alpha.13 \
+  --expected-version 0.1.4-alpha.13
 
 # Before publication, use the release owner's signed catalog instead.
 curl --fail --show-error --proto '=https' \
@@ -143,13 +223,13 @@ curl --fail --show-error --proto '=https' \
 node website/scripts/stage-updates.mjs --website-root website \
   --catalog artifacts/website-inputs/preview.json \
   --public-key docs/update-trust/daedlo-release-2026-10.pem \
-  --expected-version 0.1.4-alpha.12
+  --expected-version 0.1.4-alpha.13
 ```
 
-Stage rc.1 and alpha.2–alpha.7 first, then alpha.9, alpha.10, alpha.11 and alpha.12, followed
+Stage rc.1 and alpha.2–alpha.7 first, then alpha.9, alpha.10, alpha.11, alpha.12 and alpha.13, followed
 by the signed preview feed. Alpha.8 remains held and is not part of the public
-inventory. Preserve all 30 previous download files and the nine signed
-alpha.2–alpha.7, alpha.9, alpha.10 and alpha.11 entries. The final
+inventory. Preserve all 33 previous download files and the ten signed
+alpha.2–alpha.7 and alpha.9–alpha.12 entries. The final
 release step renders the current installation page. Feed staging renders
 `updates.html` with the exact public key pin and catalog expiry. Validate and
 review only after all releases and the feed are staged. The current ZIP identity comes from the release
@@ -167,7 +247,7 @@ Expected archive identities:
 | `0.1.4-alpha.3` | `f569bc0c84bf1b7ac5efe59c610916ac8ab0d5bb3322ed520114d8880262b190` |
 | `0.1.4-alpha.4` | `3676d52869a30fba57798afd64d64722b7c8ee1e622e56f52013adc4107a6e75` |
 
-Use the release owner's frozen verification record for the exact alpha.12 identity;
+Use the release owner's frozen verification record for the exact alpha.13 identity;
 do not copy a digest from an unverified download or rebuild an older archive.
 
 The alpha `release.json` must include its final sanitized `verification` record.
@@ -192,6 +272,7 @@ node website/tests/acceptance.mjs
 node website/tests/onboarding-browser.mjs --website-root website
 node website/tests/public-launch-browser.mjs --website-root website
 node website/tests/site-style-browser.mjs --website-root website
+node website/tests/checkin-browser.mjs --website-root website
 node --check website/public/onboarding.js
 node --check website/public/workflow.js
 node --check website/scripts/serve.mjs
@@ -212,9 +293,16 @@ ephemeral port unless `DAEDLO_PREVIEW_PORT` is set. Stop only that owned process
 
 Edit `templates/install.html` and rerun staging to render the page; never edit the
 generated page directly. Keep every new public asset explicitly listed in both
-`scripts/manifest.mjs` and `public/.assetsignore`. `_headers` and `.assetsignore`
-are deployment control files, not downloadable content. The strict manifest also
-includes `wrangler.jsonc`; freeze its bytes together with the public assets.
+`scripts/manifest.mjs` and `public/.assetsignore`. `_headers`, `_redirects` and
+`.assetsignore` are deployment control files, not downloadable content. The strict
+manifest also includes `wrangler.jsonc`; freeze its bytes together with the public
+assets.
+
+`public/_redirects` sends `/get-started`, the address in the tester invitation, to
+the Get started page at `/install`. Cloudflare reads it at deployment, skips lines
+it cannot parse and follows a redirect even where a page exists, so the manifest
+accepts only temporary (302) redirects from an unused one-segment path to an
+existing page. The local preview follows the same rules.
 
 `wrangler.jsonc` is the retained Cloudflare configuration for `daedlo.com`.
 Provider preflight, deployment, rollback identity and live download readback are

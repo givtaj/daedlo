@@ -17,11 +17,13 @@ const read = async (name) =>
   ).replace(/\s+/g, " ");
 
 test("teaching is discoverable and consistently disclosed as planned", async () => {
-  const home = await read("index.html");
+  // The homepage keeps one path to the sample; the integration guide links
+  // the plan.
+  const guide = await read("guide.html");
   assert.match(
-    home,
+    guide,
     /href="\/teaching\.html"/,
-    "The homepage must link to the teaching plan.",
+    "The integration guide must link to the teaching plan.",
   );
   const teaching = await read("teaching.html");
   assert.match(teaching, /<h1[^>]*>[\s\S]*learn[\s\S]*<\/h1>/i);

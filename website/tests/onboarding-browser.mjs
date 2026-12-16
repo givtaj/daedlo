@@ -18,7 +18,9 @@ import { UPDATE_TRUST } from "../scripts/stage-updates.mjs";
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const success =
-  "Copied. Paste this into Codex with your application project open.";
+  "Copied. Paste this into your coding agent with your application project open.";
+const firstRunSuccess =
+  "Copied. Paste it into your coding agent with your application project open, then add your flow, the result you expect, one case to refuse and where test writes are safe.";
 const unavailable =
   "Copy unavailable. Select the prompt below and copy it manually.";
 
@@ -100,6 +102,8 @@ export async function checkOnboardingBrowser({
                       "Denied by acceptance fixture",
                       "NotAllowedError",
                     );
+                  if (clipboard === "slow")
+                    await new Promise((done) => setTimeout(done, 300));
                   window.__onboardingCopies.push(value);
                 },
               },
@@ -154,7 +158,7 @@ export async function checkOnboardingBrowser({
       const card = page.locator("#agent");
       const visibleText = await card.innerText();
       const copyLabel = await card
-        .getByRole("button", { name: "Copy Codex prompt" })
+        .getByRole("button", { name: "Copy agent prompt" })
         .innerText();
       const copyPosition = visibleText.indexOf(copyLabel);
       assert.ok(
@@ -165,11 +169,10 @@ export async function checkOnboardingBrowser({
       for (const term of [
         "Swagger",
         "standalone",
-        "managed",
+        "Apple silicon",
         "Node.js",
         "npm",
         "Cargo",
-        "Python 3",
         "Chromium",
       ]) {
         assert.ok(
@@ -178,6 +181,50 @@ export async function checkOnboardingBrowser({
         );
       }
     }
+    const start = await context();
+    await open(start.page, "/install.html");
+    const sample = start.page.locator("#sample");
+    const commands = sample.locator("pre[data-copy]");
+    const sampleCopy = sample.getByRole("button", { name: "Copy", exact: true });
+    assert.equal(
+      await sampleCopy.isVisible(),
+      true,
+      "Get started must show the sample's commands with a Copy button.",
+    );
+    const sampleBox = await commands.boundingBox();
+    assert.ok(
+      sampleBox && sampleBox.y + sampleBox.height <= 900,
+      "The sample's three commands must be visible on the first screen of get started.",
+    );
+    assert.ok(
+      sampleBox.y < (await start.page.locator("#agent").boundingBox()).y,
+      "The sample save must come before the agent prompt.",
+    );
+    await sampleCopy.click();
+    await start.page.waitForFunction(
+      () => window.__onboardingCopies.length === 1,
+    );
+    assert.deepEqual(
+      await start.page.evaluate(() => window.__onboardingCopies),
+      ["npm ci\nnpx playwright install chromium\nnpm run sample:save"],
+      "The sample's Copy button must copy exactly the three commands.",
+    );
+    assert.equal(
+      await sample.locator(".command-status").textContent(),
+      "Copied.",
+    );
+    assert.equal(
+      await sample.locator("#testers").isVisible(),
+      true,
+      "The tester invitation must follow the sample's commands.",
+    );
+    await noOverflow(start.page, "desktop get started");
+    await screenshot(start.page, "desktop-get-started.png");
+    await start.owned.close();
+    receipt.checks.push({
+      name: "desktop get started shows and copies the sample's commands before the agent prompt",
+      status: "PASS",
+    });
     const desktop = await context();
     await open(desktop.page);
     await inspectCopyGuidance(desktop.page);
@@ -189,7 +236,16 @@ export async function checkOnboardingBrowser({
       "Rendered installation needs exactly one complete onboarding prompt.",
     );
     assert.equal(await prompt.getAttribute("tabindex"), "0");
-    assert.equal(await prompt.isVisible(), true);
+    assert.equal(
+      await desktop.page.locator("#agent .prompt-summary li").count(),
+      5,
+      "The agent card summarises the prompt in five lines.",
+    );
+    assert.equal(
+      await prompt.isVisible(),
+      false,
+      "The full prompt starts collapsed below its summary.",
+    );
     const payload = await prompt.evaluate((element) =>
       element.textContent.trim(),
     );
@@ -230,7 +286,7 @@ export async function checkOnboardingBrowser({
     };
     await noOverflow(desktop.page, "desktop");
     const copy = desktop.page.getByRole("button", {
-      name: "Copy Codex prompt",
+      name: "Copy agent prompt",
       exact: true,
     });
     assert.equal(await copy.getAttribute("type"), "button");
@@ -239,7 +295,7 @@ export async function checkOnboardingBrowser({
     await desktop.page.waitForFunction(
       (expected) =>
         document.querySelector("#copy-status")?.textContent.trim() === expected,
-      success,
+      firstRunSuccess,
     );
     assert.equal(
       await desktop.page.locator("#copy-status").getAttribute("role"),
@@ -258,6 +314,14 @@ export async function checkOnboardingBrowser({
       name: "desktop exact complete clipboard payload and success feedback",
       status: "PASS",
     });
+    await desktop.page
+      .locator("#agent details > summary", { hasText: "Read the full prompt" })
+      .click();
+    assert.equal(
+      await prompt.isVisible(),
+      true,
+      "Read the full prompt opens the complete prompt.",
+    );
     await screenshot(desktop.page, "desktop-copy-success.png");
 
     const narrow = await context({ width: 390, height: 844 });
@@ -271,7 +335,7 @@ export async function checkOnboardingBrowser({
       payload,
     );
     await narrow.page
-      .getByRole("button", { name: "Copy Codex prompt", exact: true })
+      .getByRole("button", { name: "Copy agent prompt", exact: true })
       .click();
     await narrow.page.waitForFunction(
       () => window.__onboardingCopies.length === 1,
@@ -286,6 +350,58 @@ export async function checkOnboardingBrowser({
     });
     await screenshot(narrow.page, "narrow-copy-success.png");
 
+    const keyboard = await context({ clipboard: "slow" });
+    await open(keyboard.page);
+    const keyboardCopy = keyboard.page.getByRole("button", {
+      name: "Copy agent prompt",
+      exact: true,
+    });
+    await keyboardCopy.focus();
+    await keyboard.page.keyboard.press("Enter");
+    await keyboard.page.keyboard.press("Enter");
+    await keyboard.page.waitForFunction(
+      (expected) =>
+        document.querySelector("#copy-status")?.textContent.trim() === expected,
+      firstRunSuccess,
+    );
+    assert.equal(
+      await keyboardCopy.evaluate((button) => document.activeElement === button),
+      true,
+      "Keyboard focus must stay on the copy button while the clipboard write is pending.",
+    );
+    assert.equal(
+      await keyboard.page.evaluate(() => window.__onboardingCopyAttempts),
+      1,
+      "A second activation during a pending write must be ignored.",
+    );
+    await keyboard.owned.close();
+    receipt.checks.push({
+      name: "keyboard copy keeps focus on the button and ignores a second activation while pending",
+      status: "PASS",
+    });
+
+    const managedGuide = await context();
+    await open(managedGuide.page, "/updates.html#setup-title");
+    const managedGuidance = await managedGuide.page.evaluate(() => {
+      const card = document.querySelector("#managed-setup");
+      const above = card.previousElementSibling;
+      const button = card.querySelector("#copy-managed-prompt");
+      const range = document.createRange();
+      range.setStartBefore(card);
+      range.setEndBefore(button);
+      return `${above.innerText}\n${range.toString()}`;
+    });
+    assert.match(
+      managedGuidance,
+      /Python 3/,
+      "Show the Python 3 requirement before the managed copy button.",
+    );
+    await managedGuide.owned.close();
+    receipt.checks.push({
+      name: "updates names Python 3 before the managed copy button",
+      status: "PASS",
+    });
+
     const native = await context({ clipboard: "native" });
     await open(native.page);
     assert.equal(
@@ -296,12 +412,12 @@ export async function checkOnboardingBrowser({
       "The native clipboard context must not install the stub.",
     );
     await native.page
-      .getByRole("button", { name: "Copy Codex prompt", exact: true })
+      .getByRole("button", { name: "Copy agent prompt", exact: true })
       .click();
     await native.page.waitForFunction(
       (expected) =>
         document.querySelector("#copy-status")?.textContent.trim() === expected,
-      success,
+      firstRunSuccess,
     );
     assert.equal(
       await native.page.evaluate(() => navigator.clipboard.readText()),
@@ -317,7 +433,7 @@ export async function checkOnboardingBrowser({
     const denied = await context({ clipboard: "denied" });
     await open(denied.page);
     await denied.page
-      .getByRole("button", { name: "Copy Codex prompt", exact: true })
+      .getByRole("button", { name: "Copy agent prompt", exact: true })
       .click();
     await denied.page.waitForFunction(
       (expected) =>
@@ -332,6 +448,11 @@ export async function checkOnboardingBrowser({
     assert.deepEqual(
       await denied.page.evaluate(() => window.__onboardingCopies),
       [],
+    );
+    assert.equal(
+      await denied.page.locator("#onboarding-prompt").isVisible(),
+      true,
+      "Denied clipboard permission must open the collapsed prompt.",
     );
     assert.equal(
       await denied.page.evaluate(() => getSelection().toString().trim()),
@@ -355,7 +476,15 @@ export async function checkOnboardingBrowser({
     });
     await open(manual.page);
     const manualPrompt = manual.page.locator("#onboarding-prompt");
-    assert.equal(await manualPrompt.isVisible(), true);
+    assert.equal(await manualPrompt.isVisible(), false);
+    await manual.page
+      .locator("#agent details > summary", { hasText: "Read the full prompt" })
+      .click();
+    assert.equal(
+      await manualPrompt.isVisible(),
+      true,
+      "The prompt's disclosure must open without JavaScript.",
+    );
     assert.equal(
       await manualPrompt.evaluate((element) => element.textContent.trim()),
       payload,
@@ -418,17 +547,53 @@ export async function checkOnboardingBrowser({
         status: "PASS",
       });
     }
+    const managedPrompt = desktop.page.locator("#managed-prompt");
+    assert.equal(await managedPrompt.count(), 1);
+    assert.equal(await managedPrompt.getAttribute("tabindex"), "0");
+    const managedPayload = await managedPrompt.evaluate((element) =>
+      element.textContent.trim(),
+    );
+    assert.match(managedPayload, /docs\/ninja-update\.md/);
+    assert.ok(
+      managedPayload.includes("https://daedlo.com/updates/preview.json"),
+      "The rendered managed prompt must name the signed feed.",
+    );
+    assert.doesNotMatch(managedPayload, /{{|}}/);
+    const before = await desktop.page.evaluate(
+      () => window.__onboardingCopies.length,
+    );
+    await desktop.page
+      .getByRole("button", { name: "Copy managed-update prompt", exact: true })
+      .click();
+    await desktop.page.waitForFunction(
+      (expected) =>
+        document.querySelector("#managed-copy-status")?.textContent.trim() ===
+        expected,
+      success,
+    );
+    assert.deepEqual(
+      await desktop.page.evaluate(
+        (start) => window.__onboardingCopies.slice(start),
+        before,
+      ),
+      [managedPayload],
+      "The managed-update button must copy exactly the managed prompt.",
+    );
+    receipt.checks.push({
+      name: "desktop managed-update prompt copies its own complete payload",
+      status: "PASS",
+    });
     const entry = desktop.page.locator('a[href="/install.html#agent"]');
     assert.ok(
       (await entry.count()) >= 1,
-      "Updates must point to the canonical onboarding prompt.",
+      "Updates must point first-time visitors to the first-run prompt.",
     );
     assert.equal(
       await desktop.page
         .locator("blockquote, #onboarding-prompt, #copy-onboarding-prompt")
         .count(),
       0,
-      "Updates must not maintain a competing prompt.",
+      "Updates must not repeat the first-run prompt.",
     );
     await entry.first().click();
     assert.equal(new URL(desktop.page.url()).pathname, "/install.html");
@@ -474,41 +639,28 @@ export async function checkOnboardingBrowser({
       ["desktop", desktop],
       ["narrow", narrow],
     ]) {
+      // Existing users reach updates from the footer on every page; the
+      // homepage body is for first-time visitors.
       await open(current.page, "/index.html");
-      const upgrade = current.page.locator(
-        'a[href="/updates.html#alpha12-tools-title"]',
-      );
-      await upgrade.scrollIntoViewIfNeeded();
-      const presentation = await upgrade.evaluate((link) => {
-        const style = getComputedStyle(link);
-        return {
-          underlined:
-            style.textDecorationLine.includes("underline") ||
-            (style.borderBottomStyle !== "none" &&
-              parseFloat(style.borderBottomWidth) > 0),
-          spacing: parseFloat(getComputedStyle(link.parentElement).marginTop),
-        };
-      });
       assert.equal(
-        presentation.underlined,
-        true,
-        `${label}: the tools upgrade link needs a visible affordance`,
+        await current.page.locator('footer a[href="/updates.html"]').count(),
+        1,
+        `${label}: existing users need the updates page in the footer`,
       );
-      assert.ok(
-        presentation.spacing >= 16,
-        `${label}: the upgrade note needs separation from release cards`,
+      await open(current.page, "/updates.html#alpha13-tools-title");
+      const upgradeGuide = current.page.locator(
+        '[aria-labelledby="alpha13-tools-title"]',
       );
-      await upgrade.click();
-      assert.equal(new URL(current.page.url()).hash, "#alpha12-tools-title");
       assert.match(
-        await current.page
-          .locator('[aria-labelledby="alpha12-tools-title"]')
-          .innerText(),
+        await upgradeGuide.innerText(),
         /same configuration, registration, store/,
       );
       await noOverflow(current.page, `${label} tools upgrade destination`);
+      const guideImage = `${label}-tools-upgrade.png`;
+      await upgradeGuide.screenshot({ path: join(evidence, guideImage) });
+      receipt.screenshots.push(guideImage);
       receipt.checks.push({
-        name: `${label} discoverable tools upgrade link reaches preserved-installation instructions`,
+        name: `${label} the footer's updates page reaches preserved-installation instructions`,
         status: "PASS",
       });
     }

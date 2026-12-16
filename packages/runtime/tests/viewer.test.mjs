@@ -1054,3 +1054,65 @@ test("default viewer keeps both loopback hostnames and exact same-origin mutatio
   }
   assert.deepEqual(calls, [["pause"], ["pause"]]);
 });
+
+test("viewer serves a retained run screenshot and publishes page text with the result", async (t) => {
+  const { viewer, session } = await start(t);
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 0xff, 0xd9]);
+  const result = {
+    ok: true,
+    passed: false,
+    execution: "completed",
+    runId: "unknown-run",
+    command: "write",
+    recipe: false,
+    startedAt: "2026-12-14T10:00:00.000Z",
+    finishedAt: "2026-12-14T10:00:01.000Z",
+    outcome: { kind: "unknown", label: "Expected change not seen" },
+    effect: { status: "uncertain" },
+    page: {
+      text: "Lots of people are trying the demo.",
+      truncated: false,
+      screenshot: true,
+      extra: "unpublished-metadata",
+    },
+  };
+  const reports = {
+    "unknown-run": {
+      runId: result.runId,
+      lastResult: result,
+      screenshot: { type: "image/jpeg", data: jpeg.toString("base64") },
+    },
+    "not-an-image": {
+      runId: "not-an-image",
+      screenshot: { type: "image/jpeg", data: "PHN2Zz4=" },
+    },
+  };
+  session.report = (options) =>
+    options?.runId !== undefined
+      ? (reports[options.runId] ?? null)
+      : {
+          runId: result.runId,
+          lastResult: result,
+          completedRunIds: [result.runId],
+        };
+  const image = await request(`${viewer.url}/run-screenshot?runId=unknown-run`);
+  assert.equal(image.status, 200);
+  assert.equal(image.headers["content-type"], "image/jpeg");
+  assert.equal(image.headers["cross-origin-resource-policy"], "same-origin");
+  assert.equal(Buffer.from(image.body, "latin1").length > 0, true);
+  for (const runId of ["missing", "not-an-image", ""])
+    assert.equal(
+      (await request(`${viewer.url}/run-screenshot?runId=${runId}`)).status,
+      404,
+      runId,
+    );
+  const stream = await events(viewer.url);
+  await viewer.close();
+  const event = endedEvent(await stream.ended);
+  assert.equal(event.lastResult.passed, false);
+  assert.deepEqual(event.lastResult.page, {
+    text: "Lots of people are trying the demo.",
+    truncated: false,
+    screenshot: true,
+  });
+});

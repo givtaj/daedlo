@@ -116,7 +116,14 @@ Consult the selected package's `README.md` and `src/index.d.ts`, and the crate's
 // A trusted project module for the installed daedlo CLI.
 export async function createProject({ resources }) {
   // Resolve existing configuration or start/register an owned fixture here.
-  return { url, enginePath, createAdapter: ({ page, context }) => adapter, identity };
+  return {
+    url,
+    // Single-page apps draw after the load event: wait for something they always show.
+    ready: ({ page }) => page.getByRole("heading").first().waitFor(),
+    enginePath,
+    createAdapter: ({ page, context }) => adapter,
+    identity,
+  };
 }
 ```
 
@@ -125,6 +132,13 @@ integration. `identity` contains safe public metadata only. Adapter shape:
 `{model:{id,version}, observe, handlers}`; optional hooks are `beginRun`, `endRun`,
 `settle`, `evidence`, `effectStatus` and `close`. Model ID/version must exactly
 match the Rust descriptor, and every declared command needs a handler.
+
+`ready` is optional but saves most first runs on single-page apps: the CLI
+awaits it after opening `url` and before the first observation, for 15 s by
+default (`readyTimeoutMs`). When it times out, the CLI says what the page showed.
+An offline fixture served with Playwright `route.fulfill` must use
+`contentType: "text/html; charset=utf-8"`; without the charset, non-ASCII labels
+such as "·" or "…" come out garbled and never match.
 
 Launch the integration's local binary explicitly, for example
 `"$driver_integration/node_modules/.bin/daedlo" --project "$driver_integration/project.mjs" --headed`.
@@ -169,6 +183,12 @@ page/context; the caller separately closes only browsers it owns. Runtime
    Do not reset a live draft just to make the recipe available.
 5. Run affected Rust/Node contracts and actual customer browser checks. Inspect the
    visible result before claiming its presentation is ready.
+
+Judge each step by `result.passed` (or `outcome.kind`), never `ok`: `ok` only says
+the step ran. The CLI's `--report` file keeps every completed run in `runs`, and a
+step that did not pass keeps the visible page text and a masked screenshot. For
+checks scripted inside `createSession`, add `--exit-after-startup` so the command
+ends, and set `process.exitCode` when a check fails.
 
 Persist the relevant completed `session.report({runId})` and customer assertions
 before later exploration. Completed reports are bounded in-memory records (latest

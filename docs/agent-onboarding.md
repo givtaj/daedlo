@@ -10,15 +10,15 @@ The alpha.13 candidate kit uses the Daedlo package names, commands and skill pat
 Published alpha.3 and earlier kits retain their original `browser-driver` names;
 follow the instructions bundled with the selected version.
 
-This guide covers **0.1.4-alpha.13**, an assisted alpha for **macOS arm64 with
-Codex**, covering one agreed existing application flow and a relevant negative
-case. Exact package and representative-flow results belong to the selected kit's
-`release.json`; current publication status belongs in the
+This guide covers **0.1.4-alpha.13**, an assisted alpha for **macOS arm64 with a
+coding agent**, covering one agreed existing application flow and a relevant
+negative case. Exact package and representative-flow results belong to the
+selected kit's `release.json`; current publication status belongs in the
 [verification record](https://github.com/givtaj/daedlo/blob/main/docs/verification.md).
 This guide does not establish acceptance for a new customer. Earlier public-preview
-and Roots candidate results retain their own identities. Linux, Windows, Claude Code,
-fresh OS/toolchain installation and independent self-service onboarding are not
-part of this alpha's acceptance claim.
+and Roots candidate results retain their own identities. Linux, Windows, agents
+other than Codex, fresh OS/toolchain installation and independent self-service
+onboarding are not part of this alpha's acceptance claim.
 
 Keep the current native Rust engine and Node/Playwright runtime. A customer's
 backend can use JavaScript/TypeScript, Go, Rust, PHP or another language: the
@@ -28,17 +28,23 @@ every framework. No WASM conversion or application rewrite is required.
 
 ## Give an agent the onboarding job
 
-The public entrypoint is [Get started](https://daedlo.com/install#agent): open the
-application repository in Codex and copy its one complete prompt. It includes the
-frozen kit URL/digests, installation, first-flow acceptance and Ninja-Update
-registration. The update page links back to the same prompt. The source/template
-owns this website handoff; the published alpha.3 kit remains immutable.
+The public entrypoint is [Get started](https://daedlo.com/install). It offers
+the [sample save](https://daedlo.com/docs#sample-save) first, then a first-run
+prompt for the application repository open in the reader's coding agent. That
+prompt includes the frozen kit URL and archive digest, installation, one
+existing flow and one negative case through the plain runtime CLI. It
+deliberately leaves out native setup, Ninja-Update registration, the signed
+feed and upgrade rehearsal. Those have their own later prompt on the
+[updates page](https://daedlo.com/updates#setup-title). The source/template owns
+this website handoff; the published alpha.3 kit remains immutable.
 
 For every scoped npm install, use both `--prefix` and `--workspaces=false` and
 verify ancestor manifests/locks remain unchanged, including when a bundled
-example omits the workspace flag. Design new QA integrations for the managed
-contract from the outset; review unsupported existing contracts without changing
-accepted behavior silently. A successful website copy is not customer acceptance.
+example omits the workspace flag. Start a new QA integration with the plain
+runtime CLI so the first flow needs no registration; add the managed contract
+when the team asks for upgrades and rollback. Review unsupported existing
+contracts without changing accepted behavior silently. A successful website copy
+is not customer acceptance.
 
 The portable [Daedlo skill](../skills/daedlo/SKILL.md) contains the
 workflow and its supporting references. Start with the verified portable tools
@@ -63,13 +69,14 @@ inventing or implementing a new product feature. A design-only request stops wit
 the proposed model and acceptance. Continue approved implementation without asking
 the team to approve the same decisions again.
 
-## Install the instructions for Codex
+## Install the instructions for your agent
 
 Install the complete skill folder in the customer repository so future
 contributors inherit the workflow. The agent should inspect existing instructions
-first and preserve them. Codex is the assisted alpha path. The existing Claude
-Code location below remains compatibility guidance; it does not establish tested
-Claude Code onboarding.
+first and preserve them. The kit was written with Codex. The Claude Code
+location below is compatibility guidance; it does not establish tested Claude
+Code onboarding. For another agent, use the project skill location its own
+documentation names, or read `SKILL.md` and its references explicitly.
 
 | Host        | Project skill directory          | Explicit invocation                                   |
 | ----------- | -------------------------------- | ----------------------------------------------------- |
@@ -181,6 +188,39 @@ access. Chrome asks for approval. The viewer's **Disconnect** button leaves the
 tab open. See [CLI browser selection](contracts.md#cli-browser-selection).
 The public session API also accepts a caller-supplied page and context.
 
+### Habits that save a first integration time
+
+- **Wait for the app to draw.** Single-page apps (React, Vue, Svelte and
+  similar) often draw after the browser's load event, so the first observation
+  sees an empty page and the first step fails as an unrecognised page. Give the
+  project module a `ready({page,signal})` check that resolves once the app shows
+  something it always shows when drawn, such as a heading or a sign-in button,
+  for example `ready: ({ page }) => page.getByRole("heading").first().waitFor()`.
+  The CLI waits for it (15 s by default, `readyTimeoutMs` to change) and, if it
+  times out, says what the page showed.
+- **Check `passed`, not `ok`.** `ok:true` only says the step ran. A step whose
+  result could not be confirmed is `ok:true` with outcome `unknown`. Test
+  `result.passed` or `result.outcome.kind` in project checks.
+- **Declare which commands write.** Mark each command descriptor
+  `writes: true` (it saves, creates or deletes something) or `writes: false`
+  (it only moves around or edits a draft). Daedlo then reports navigation as
+  no write without asking `effectStatus()`, and flags a declared write that the
+  adapter reported as not attempted.
+- **Fill long text at once.** `x.fill(locator, value)` types one guarded
+  character at a time so the viewer shows typing. For long or test-only text,
+  such as a value one character over a limit, use
+  `x.fill(locator, value, { instant: true })`: one guarded step.
+- **Serve fixture HTML as UTF-8.** An offline fixture served with Playwright's
+  `route.fulfill` needs `contentType: "text/html; charset=utf-8"` (or a
+  `<meta charset="utf-8">` in the page). Without it, characters such as "·" and
+  "…" come out garbled, labels like "Unsaved draft · Will save to …" never match
+  and the adapter fails in a confusing way. See
+  `integrations/roots-demo/synthetic-test.mjs` in the source repository.
+- **Let scripted checks end.** Checks that run inside a project's
+  `createSession` finish before the viewer starts. Add `--exit-after-startup`
+  so the command exits when they are done, and set `process.exitCode` in the
+  project when a check fails.
+
 For a requested demonstration of an accepted flow, use the shared
 [presentation mode](presentation.md): customer-owned titles/explanations and holds
 decorate the existing command or Rust recipe. Configure it on that session or in
@@ -199,7 +239,7 @@ The fixture is a reference for authoring; it does not establish customer accepta
 or replace the accepted product demonstration.
 
 Start request observation before the activity being measured. An attached adapter
-cannot recover requests whose start events predate its listeners. The ordinary CLI
+cannot recover requests whose start events predate its listeners. The plain CLI
 navigates before constructing its adapter; if initial navigation starts relevant
 work, use the reviewed custom-session launcher to attach observation first or an
 application readiness contract. Never infer that an empty observed set proves
@@ -217,15 +257,17 @@ remains explicit; an archived bounded report is not a complete trace.
 
 ## Complete the first onboarding
 
-For tools that include `daedlo-native`, use the [native setup guide](native-setup.md)
-around the same Ninja registration. Doctor separates static setup blockers;
+A first flow uses the plain CLI and report procedure below. It needs no
+registration.
+
+After the team adds managed updates, use the [native setup guide](native-setup.md)
+around its Ninja registration instead. Doctor separates static setup blockers;
 setup validates the first complete installation; start/status return the exact
 Codex viewer handoff and reuse the owned runner. Native commands and immediate
-managed-run archiving are alpha.4 additions, absent from alpha.3.
-Keep using the existing CLI/report procedure below for ordinary integrations.
-For managed native use, inspect the immediate `supervisor/run-reports/` archive and
-Ninja's final shutdown report, then verify safe stop and relaunch. Preserve
-custom skills and registration through explicit source refresh and Ninja updates.
+managed-run archiving are alpha.4 additions, absent from alpha.3. For managed
+native use, inspect the immediate `supervisor/run-reports/` archive and Ninja's
+final shutdown report, then verify safe stop and relaunch. Preserve custom
+skills and registration through explicit source refresh and Ninja updates.
 
 Product contributors review the outcome, language and useful branches. Developers
 review feasibility, observability and integration boundaries. QA contributors review
@@ -244,14 +286,19 @@ Complete the assisted handoff against the exact installed package pair:
 2. Run the agreed flow and negative case through the visible viewer. Check the
    actual fields and application outcomes; record independent persistence
    assertions for any save and a no-write assertion where rejection requires it.
-3. Preserve the customer assertions and useful completed reports before they are
-   evicted. The runtime retains only the latest 16 completed reports in memory.
-   An integration using the session API can capture `session.report({runId})`;
-   raw application observations and persistence evidence require separate records.
-4. Launch the CLI with `--report` pointing to a fresh file in an existing ignored
-   report directory. When finished, send Ctrl+C once and wait for finalization.
-   Inspect the final session report and owned-resource cleanup before claiming
-   success. The final session view is not a durable archive of every run.
+3. Preserve the customer assertions and useful completed reports. The runtime
+   retains only the latest 16 completed reports in memory. An integration using
+   the session API can capture `session.report({runId})` after each run or
+   subscribe with `session.onRunCompleted(listener)`; raw application
+   observations and persistence evidence require separate records.
+4. Launch the CLI with `--report` pointing to a fresh file in a git-ignored
+   report directory that you create before launch. When finished, send Ctrl+C
+   once and wait for finalization, or use `--exit-after-startup` for checks
+   that run inside `createSession`. Inspect the final session report and
+   owned-resource cleanup before claiming success. The report file keeps every
+   completed run in `runs`, so the flow and the negative case can share one
+   report file. For each run, read `lastResult.passed`, `outcome` and `effect`,
+   not `ok`. The file is written at shutdown and is not crash-proof.
 5. If cleanup fails, retain the reported handles, investigate the owned resource,
    then use the CLI's documented Ctrl+C or SIGTERM retry. Preserve attached
    services and sessions. If a viewer is intentionally retained for inspection,
@@ -273,9 +320,40 @@ the chosen package, model and adapter combination.
 
 ## Worked first-flow handoff
 
-Save a note in the managed starter's disposable browser app. The
-starter checks how a managed integration reports a write. For product context,
-the [recorded Roots keyboard save](https://daedlo.com/demo.html#roots-recording)
+**A first flow on the plain CLI.** The
+[sample save](https://daedlo.com/docs#sample-save) is the worked example for a
+first run. From a source checkout, `npm run sample:save` starts the plain CLI on
+a disposable note editor, saves one note, refuses a second save over a pending
+draft and prints both report paths.
+
+| What to inspect | Evidence from the sample |
+| --- | --- |
+| Saved report | `saved.json`: under `lastResult`, execution `completed`, outcome `success` and effect `saved`. The sample read back one matching note from its API. |
+| Negative case | `rejected.json`: execution `rejected`, error code `recipe_disabled` and effect `not_attempted`. The pending draft was preserved and the API still had exactly one note. |
+| Viewer | It opens on the refused result, because both checks finish before the viewer starts. |
+| Repeat | Running the command again creates a fresh editor and a new report directory. |
+
+**For your own app**, leave its actual working directory, fixture setup and
+tested launch command in the integration's README. A first flow launches the
+plain CLI from the QA integration, with `driver_integration` set to its
+absolute path:
+
+```sh
+mkdir -p "$driver_integration/reports"
+"$driver_integration/node_modules/.bin/daedlo" \
+  --project "$driver_integration/project.mjs" \
+  --report "$driver_integration/reports/first-session.json"
+```
+
+Open the printed viewer URL and run the agreed flow. Send Ctrl+C once to write
+the report, then relaunch with a new report file name for the negative case and
+for the repeat. Record installation, the flow and the negative case separately
+as **PASS**, **FAIL**, **BLOCKED** or **NOT RUN**. Managed registration and
+upgrade/rollback stay **NOT RUN** until the team adds managed updates.
+
+**After managed updates are added.** The managed starter shows how a managed
+integration reports a write. For product context, the
+[recorded Roots keyboard save](https://daedlo.com/demo.html#roots-recording)
 shows how an independent readback and browser reload were used in a real app.
 
 | What to inspect | Evidence from the starter |
@@ -307,10 +385,11 @@ the handoff so a returning contributor can compare both runs. This source
 rehearsal exercises a prepared installation. Mark the public kit install and
 upgrade/rollback rehearsal **NOT RUN** when this command is their only evidence.
 
-**For your own app**, leave its actual working directory, fixture setup and
-tested launch command in its private project instructions. For example, from
-the extracted alpha.12 kit directory, start the viewer with the fixture running
-and `project_config` set to the accepted configuration's absolute path.
+**For your own app with managed updates**, leave its actual working directory,
+fixture setup and tested launch command in its private project instructions.
+For example, from the extracted alpha.12 kit directory, start the viewer with
+the fixture running and `project_config` set to the accepted configuration's
+absolute path.
 
 ```sh
 node installed-tools/node_modules/@daedlo/release-tools/lib/native.mjs start --config "$project_config"
@@ -323,10 +402,10 @@ flow waiting for an explicit action. In the disposable installed starter,
 and choosing the recipe again added the second record.
 For standalone Swagger, include the CLI command and allowed-operation profile
 from the [Swagger guide](../integrations/swagger/README.md#start-from-the-verified-installed-kit).
-Record installation, first-flow acceptance, managed registration and
-upgrade/rollback separately as **PASS**, **FAIL**, **BLOCKED** or **NOT RUN**.
-For standalone Swagger, mark the two managed checks **NOT RUN** and name the
-standalone route as the reason.
+Once managed updates are in use, record installation, first-flow acceptance,
+managed registration and upgrade/rollback separately as **PASS**, **FAIL**,
+**BLOCKED** or **NOT RUN**. For standalone Swagger, mark the two managed checks
+**NOT RUN** and name the standalone route as the reason.
 
 ## Swagger API integration
 

@@ -14,6 +14,19 @@ function files(dir) {
         : [join(dir, entry.name)],
     );
 }
+/** The command this package installs. The same source ships in more than one package. */
+export function installedCommand() {
+  try {
+    const { bin } = JSON.parse(
+      readFileSync(join(root, "package.json"), "utf8"),
+    );
+    const [name] = Object.keys(bin);
+    if (/^[a-z][a-z0-9-]{0,63}$/.test(name)) return name;
+  } catch {
+    // A source copy without package metadata keeps the basic command name.
+  }
+  return "daedlo";
+}
 export function executableHash(path) {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }

@@ -155,4 +155,26 @@ test("the matrix tests the PR recorder installation separately from the verified
     candidate,
     /node tests\/universal-installed-stop-timing\.mjs "\$consumer"/,
   );
+  // The published kit bundles an older recorder, so the candidate must also
+  // record into the published workspace and reopen that run from history.
+  const recording = candidate.indexOf(
+    'node examples/universal-live/record.mjs --install "$live"',
+  );
+  assert.ok(
+    recording > candidate.indexOf("universal-installed-stop-timing.mjs"),
+    "Record with the candidate recorder after its installed checks",
+  );
+  assert.match(
+    candidate,
+    /npm install --prefix "\$live"[^\n]*universal-https\/daedlo-universal-0\.1\.0-alpha\.7\.tgz" "\$archive"/,
+  );
+  assert.match(
+    candidate.slice(recording),
+    /record\.mjs[^\n]*>"\$RUNNER_TEMP\/standalone-recorder-smoke\.json"/,
+    "Keep raw workspace paths and run identifiers out of public job output",
+  );
+  assert.match(
+    candidate.slice(recording),
+    /attemptedWrites !== 1 \|\| serverWrites !== 1 \|\| savedRows !== 1[^\n]*historyComplete !== true/,
+  );
 });

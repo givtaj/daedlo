@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Replay a Roots daily check-in after a lost reply. Compare the saved entry with an independent read and an intentionally missing note."
+    />
+    <meta name="theme-color" content="#071210" />
+    <meta property="og:title" content="Roots check-in replay — Daedlo" />
+    <meta
+      property="og:description"
+      content="A lost reply, a retry, and one saved check-in. Inspect what Daedlo verified in Roots after a reload."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://daedlo.com/checkin.html" />
+    <meta property="og:site_name" content="Daedlo" />
+    <meta property="og:image" content="https://daedlo.com/social-card.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Did it save? A mint Save key on a mechanical press prints a receipt with three check marks."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://daedlo.com/checkin.html" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/checkin.css" />
+    <title>Roots check-in replay — Daedlo</title>
+    <script defer src="/checkin.js"></script>
+  </head>
+  <body class="current-page">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="masthead wrap">
+      <a class="brand" aria-label="Daedlo home" href="/index.html"
+        ><img src="/mark.svg" alt="" width="32" height="32" /><span
+          >daedlo<b>.</b></span
+        ></a
+      >
+      <nav aria-label="Main navigation">
+        <a class="wide-link" href="/demo.html">Recorded runs</a>
+        <a class="docs-link" href="/docs">Docs</a>
+        <a href="https://github.com/givtaj/daedlo">GitHub</a>
+        <a class="install-link" href="/install.html"
+          >Get started <span aria-hidden="true">↗</span></a
+        >
+      </nav>
+    </header>
+    <main id="main">
+      <section class="replay" aria-labelledby="checkin-title">
+        <div class="wrap story">
+          <div class="sequence">
+            <p class="kicker">Roots &nbsp; / &nbsp; Daily check-in</p>
+            <h1 id="checkin-title">
+              Two attempts.<br /><i class="editorial">One check-in.</i>
+            </h1>
+            <p class="narration">
+              The server accepted the save. Our test dropped its reply before
+              Roots could see it. The draft stayed in place, locked until we
+              retried.
+            </p>
+            <div
+              class="timeline"
+              role="group"
+              aria-label="Recorded steps"
+              hidden
+            >
+              <button type="button" aria-pressed="false">
+                <span aria-hidden="true">01</span>Save
+              </button>
+              <button type="button" aria-pressed="true">
+                <span aria-hidden="true">02</span>Lose reply
+              </button>
+              <button type="button" aria-pressed="false">
+                <span aria-hidden="true">03</span>Retry
+              </button>
+              <button type="button" aria-pressed="false">
+                <span aria-hidden="true">04</span>Read again
+              </button>
+            </div>
+            <p class="source">
+              Recorded 14 Dec 2026 · Synthetic data<br />This replay runs in
+              your tab and never writes to Roots.
+            </p>
+            <noscript
+              >We repeated the same request, reloaded and found one matching
+              record.
+              <a href="#evidence">Inspect the captures and result</a>.</noscript
+            >
+          </div>
+          <div class="stack">
+            <div class="day">
+              <div class="row">
+                <strong class="roots">
+                  <svg
+                    viewBox="0 0 44 44"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M22 19Q10 10 22 0Q34 10 22 19M19 21Q6 24 2 9Q18 7 19 21M25 21Q38 24 42 9Q26 7 25 21"
+                    />
+                    <path
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="3.1"
+                      stroke-linecap="round"
+                      d="M22 15v26M22 21C20 32 9 25 4 33M22 21C24 32 35 25 40 33M22 25Q20 33 12 38M22 25Q24 33 32 38"
+                    />
+                  </svg>
+                  Roots
+                </strong>
+                <time datetime="2026-12-14">Mon, 14 Dec</time>
+              </div>
+              <div class="note">
+                <svg viewBox="0 0 64 64" aria-hidden="true">
+                  <g fill="#a2bc79">
+                    <circle cx="32" cy="15" r="13" />
+                    <circle cx="44" cy="20" r="13" />
+                    <circle cx="49" cy="32" r="13" />
+                    <circle cx="44" cy="44" r="13" />
+                    <circle cx="32" cy="49" r="13" />
+                    <circle cx="20" cy="44" r="13" />
+                    <circle cx="15" cy="32" r="13" />
+                    <circle cx="20" cy="20" r="13" />
+                    <circle cx="32" cy="32" r="18" />
+                  </g>
+                  <g fill="#24372d">
+                    <ellipse cx="22" cy="29" rx="2.05" ry="3.1" />
+                    <ellipse cx="42" cy="29" rx="2.05" ry="3.1" />
+                    <path
+                      d="M24 37q8 11 16 0"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.4"
+                      stroke-linecap="round"
+                    />
+                  </g>
+                </svg>
+                <div>
+                  <strong>Good</strong>
+                  <p>Took the long way home.</p>
+                </div>
+              </div>
+              <p class="outcome" data-pending>
+                Save unconfirmed. Keep this tab open.
+              </p>
+              <button type="button" class="advance" hidden>
+                Retry same save
+              </button>
+            </div>
+            <div class="ticket" role="status" aria-atomic="true">
+              <div class="row">
+                <strong class="verdict">Recorded result</strong
+                ><span class="step">02 / 04</span>
+              </div>
+              <dl>
+                <div class="row">
+                  <dt>Save requests</dt>
+                  <dd data-count>1</dd>
+                </div>
+                <div class="row">
+                  <dt>Roots shows</dt>
+                  <dd data-app>Unconfirmed</dd>
+                </div>
+                <div class="row">
+                  <dt>Read after reload</dt>
+                  <dd data-read>Not checked</dd>
+                </div>
+                <div class="row" data-final hidden>
+                  <dt>Writes on reload</dt>
+                  <dd>0</dd>
+                </div>
+                <div class="row" data-final hidden>
+                  <dt>Active records</dt>
+                  <dd>1</dd>
+                </div>
+                <div class="row" data-final hidden>
+                  <dt>Daedlo outcome</dt>
+                  <dd data-outcome>Success</dd>
+                </div>
+              </dl>
+            </div>
+            <div
+              class="comparison"
+              role="group"
+              aria-label="Compare readback outcomes"
+              hidden
+            >
+              <button type="button" aria-pressed="true">Matching read</button>
+              <button type="button" aria-pressed="false">Missing note</button>
+            </div>
+          </div>
+        </div>
+        <div class="wrap below">
+          <a href="#evidence">Inspect the recording ↓</a>
+          <a href="https://platform-dev.givtaj.workers.dev/" rel="noreferrer"
+            >Try Roots separately ↗</a
+          >
+        </div>
+      </section>
+      <section
+        id="evidence"
+        class="wrap evidence"
+        aria-labelledby="evidence-title"
+      >
+        <p class="kicker">Browser captures</p>
+        <h2 id="evidence-title">What Roots <i class="editorial">showed.</i></h2>
+        <p>
+          These are the original check-in panels from a local Chromium run. The
+          replay above uses a simplified version of the screen.
+        </p>
+        <div class="frames">
+          <a href="/checkin-draft.png"
+            >01 &nbsp; Draft ↗
+            <img
+              src="/checkin-draft.png"
+              alt="The Good feeling and a draft note before saving."
+              loading="lazy"
+            />
+          </a>
+          <a href="/checkin-uncertain.png"
+            >02 &nbsp; Reply lost ↗
+            <img
+              src="/checkin-uncertain.png"
+              alt="Roots holds the original note and offers Retry same save."
+              loading="lazy"
+            />
+          </a>
+          <a href="/checkin-saved.png"
+            >03 &nbsp; After reload ↗
+            <img
+              src="/checkin-saved.png"
+              alt="The saved Good check-in still shows Took the long way home."
+              loading="lazy"
+            />
+          </a>
+        </div>
+        <h3>How we checked</h3>
+        <p>
+          We used the Daedlo alpha.13 source runtime with a check-in model, a
+          local Roots build and a disposable D1 database. A normal save sent one
+          request. Dropping the reply and retrying sent two with identical
+          contents and request ID. Each run ended with one active row for that
+          day.
+        </p>
+        <p>
+          After reload, an independent API read matched the original record ID,
+          date, feeling and note. In a separate test, we removed the note from a
+          copy of that read. The comparison failed and Daedlo reported an
+          unknown outcome. The stored note stayed intact.
+        </p>
+        <div class="links">
+          <a href="/checkin-evidence.json">Inspect the evidence JSON ↗</a>
+          <a href="/demo.html#roots-recording">Earlier Journal save ↗</a>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer-links wrap">
+      <div>
+        <p>Daedlo · Make “it works” something you can show.</p>
+        <p class="byline">
+          Built by <a href="https://givtaj.github.io/">Aidin Givtaj</a> ·
+          <a href="https://givtaj.github.io/projects/daedlo/">Case study</a>
+        </p>
+      </div>
+      <nav aria-label="Footer navigation">
+        <div>
+          <p class="footer-group" id="footer-product">Product</p>
+          <ul aria-labelledby="footer-product">
+            <li><a href="/install.html">Get started</a></li>
+            <li><a href="/demo.html">Recorded runs</a></li>
+            <li><a href="/docs">Docs</a></li>
+            <li><a href="/updates.html">Updates</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="footer-group" id="footer-project">Project</p>
+          <ul aria-labelledby="footer-project">
+            <li><a href="https://github.com/givtaj/daedlo">GitHub</a></li>
+            <li>
+              <a href="https://github.com/givtaj/daedlo/blob/main/ROADMAP.md"
+                >Roadmap</a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/givtaj/daedlo/releases">Releases</a>
+            </li>
+            <li>
+              <a
+                href="https://github.com/givtaj/daedlo/blob/main/CONTRIBUTING.md"
+                >Contribute</a
+              >
+            </li>
+            <li>
+              <a
+                href="https://github.com/givtaj/daedlo/blob/main/docs/licensing.md"
+                >Licence</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <p class="footer-group" id="footer-contact">Contact</p>
+          <ul aria-labelledby="footer-contact">
+            <li>
+              <a href="https://github.com/givtaj/daedlo/blob/main/SUPPORT.md"
+                >Support</a
+              >
+            </li>
+            <li><a href="/privacy.html">Privacy &amp; contact</a></li>
+          </ul>
+        </div>
+      </nav>
+    </footer>
+  </body>
+</html>

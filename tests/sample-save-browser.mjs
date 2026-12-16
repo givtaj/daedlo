@@ -12,6 +12,7 @@ import {
 import { createServer } from "node:net";
 import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
+import { text } from "node:stream/consumers";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
@@ -32,6 +33,65 @@ async function within(promise, ms, message) {
     clearTimeout(timer);
   }
 }
+
+test("A missing Rust install stops the sample with install steps before startup", async (t) => {
+  const artifacts = join(root, "artifacts");
+  await mkdir(artifacts, { recursive: true });
+  // An empty directory as the whole PATH: no cargo, as on a machine without Rust.
+  const bin = await mkdtemp(join(artifacts, "sample-save-no-rust-"));
+  const sampleRoot = join(artifacts, "sample-save");
+  const runs = () =>
+    readdir(sampleRoot).catch((err) => {
+      if (err.code === "ENOENT") return [];
+      throw err;
+    });
+  const previous = await runs();
+  const child = spawn(
+    process.execPath,
+    [
+      "packages/runtime/src/cli.mjs",
+      "--project",
+      "examples/sample-save/project.mjs",
+    ],
+    {
+      cwd: root,
+      env: { ...process.env, PATH: bin },
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+  const exited = once(child, "close");
+  t.after(async () => {
+    if (child.exitCode === null && child.signalCode === null)
+      child.kill("SIGTERM");
+    await within(exited, 12000, "Sample CLI failed to close");
+  });
+  const [stdout, stderr] = await within(
+    Promise.all([text(child.stdout), text(child.stderr)]),
+    60000,
+    "Sample without Rust did not exit",
+  );
+  assert.deepEqual(await exited, [1, null], stderr);
+  assert.match(stderr, /Rust is not installed/);
+  assert.match(stderr, /no cargo command was found/i);
+  assert.match(stderr, /https:\/\/sh\.rustup\.rs/);
+  assert.match(stderr, /open a new terminal and run npm run sample:save/);
+  assert.doesNotMatch(
+    stderr,
+    /^\s+at /m,
+    "A missing tool is a setup problem, not a crash: print no stack trace.",
+  );
+  assert.doesNotMatch(stderr, /ENOENT/);
+  assert.doesNotMatch(
+    stdout,
+    /Evidence directory|Building the disposable note model/,
+    "The sample must stop before it starts anything.",
+  );
+  assert.deepEqual(
+    await runs(),
+    previous,
+    "A run that cannot build must not leave an evidence directory behind.",
+  );
+});
 
 test("SIGTERM to the CLI cancels the sample compiler during startup", async (t) => {
   const artifacts = join(root, "artifacts");
@@ -78,7 +138,7 @@ socket.once("close", () => process.exit(1));
     {
       cwd: root,
       env: { ...process.env, PATH: bin + ":" + process.env.PATH },
-      stdio: ["ignore", "ignore", "inherit"],
+      stdio: ["ignore", "pipe", "inherit"],
     },
   );
   const exited = once(owner, "close");
@@ -87,6 +147,10 @@ socket.once("close", () => process.exit(1));
     if (owner.exitCode === null && owner.signalCode === null)
       owner.kill("SIGTERM");
     await within(exited, 12000, "Sample CLI failed to close");
+  });
+  const progress = Promise.withResolvers();
+  createInterface({ input: owner.stdout }).on("line", (line) => {
+    if (line.startsWith("Still building (10 s).")) progress.resolve(line);
   });
   const socket = await within(
     connected,
@@ -102,6 +166,12 @@ socket.once("close", () => process.exit(1));
   const build = dirname(target);
   const evidence = dirname(build);
   assert.equal(dirname(evidence), join(artifacts, "sample-save"));
+  // A first build can take half a minute with Cargo's output captured, so the
+  // sample says it is still working instead of leaving the terminal silent.
+  assert.match(
+    await within(progress.promise, 15000, "A slow build printed no progress"),
+    /downloads the pinned Rust version/,
+  );
   owner.kill("SIGTERM");
   assert.equal(
     (
@@ -262,6 +332,18 @@ test("npm sample:save leaves the verified result and guarded refusal inspectable
   assert.match(
     await page.locator("#effect-label").innerText(),
     /not.attempted/i,
+  );
+  // The refusal is the expected result, so it must not read as a broken run.
+  assert.equal(await page.locator("#outcome-kind").innerText(), "Refused");
+  assert.equal(
+    await page.locator("#progress-label").innerText(),
+    "0 of 2 steps finished",
+  );
+  assert.deepEqual(
+    await page
+      .locator("#flow-steps > li")
+      .evaluateAll((items) => items.map((item) => item.dataset.stepStatus)),
+    ["not-run", "not-run"],
   );
   assert.deepEqual(errors, []);
   const statusUrl = new URL("/status", viewer).href;

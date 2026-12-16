@@ -7,7 +7,7 @@
       name="description"
       content="Inspect recorded Daedlo flows in Roots and Architecture Studio: completed steps, saved data and independent evidence after browser reload."
     />
-    <meta name="theme-color" content="#f6f3eb" />
+    <meta name="theme-color" content="#071210" />
     <meta property="og:title" content="Recorded runs — Daedlo" />
     <meta
       property="og:description"
@@ -15,6 +15,15 @@
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://daedlo.com/demo.html" />
+    <meta property="og:site_name" content="Daedlo" />
+    <meta property="og:image" content="https://daedlo.com/social-card.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Did it save? A mint Save key on a mechanical press prints a receipt with three check marks."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://daedlo.com/demo.html" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/site.css" />
@@ -36,7 +45,7 @@
         <a class="docs-link" href="/docs">Docs</a>
         <a href="https://github.com/givtaj/daedlo">GitHub</a>
         <a class="install-link" href="/install.html"
-          >Start with Codex <span aria-hidden="true">↗</span></a
+          >Get started <span aria-hidden="true">↗</span></a
         >
       </nav>
     </header>
@@ -45,12 +54,16 @@
         <div>
           <h1 id="demo-title">Recorded <i class="editorial">runs.</i></h1>
           <p class="recordings-lead">
-            See Daedlo inspect a local API in Swagger UI. Then follow a Roots
-            Journal entry through a browser reload, or inspect an Architecture
-            Studio model saved to disk.
+            Replay a Roots check-in after a lost reply. Inspect a local API in
+            Swagger UI, a Journal entry after reload or an Architecture Studio
+            model saved to disk.
           </p>
         </div>
         <nav class="run-index" aria-label="Recorded runs">
+          <a href="/checkin.html"
+            ><span class="run-date">14 Dec 2026</span><span>Roots check-in</span
+            ><span aria-hidden="true">↗</span></a
+          >
           <a href="#current-viewer"
             ><span class="run-date">18 Nov 2026</span><span>Swagger UI</span
             ><span aria-hidden="true">↓</span></a
@@ -113,20 +126,20 @@
           <figure class="recording-capture">
             <a
               href="/viewer-alpha11-workspace.webp"
-              aria-label="Open the current Swagger UI viewer capture at full size"
+              aria-label="Open the whole current Swagger UI viewer capture at full size"
               ><img
-                src="/viewer-alpha11-workspace.webp"
-                alt="Alpha.11 control room showing connections, a controlled Swagger UI browser, the flow and its result."
-                width="1995"
-                height="1305"
+                src="/viewer-alpha11-result.png"
+                alt="Result panel of the alpha.11 control room: execution Completed, step 3 of 3. Current run result: documented API response verified, no write expected. Application effect: not attempted."
+                width="1234"
+                height="296"
                 fetchpriority="high"
             /></a>
             <figcaption>
-              <span>Daedlo alpha.11 · Swagger UI · HTTP 200</span
+              <span>Result panel · Daedlo alpha.11 · Swagger UI · HTTP 200</span
               ><a
                 href="/viewer-alpha11-workspace.webp"
-                aria-label="Full-size current viewer capture"
-                >Full size <span aria-hidden="true">↗</span></a
+                aria-label="Whole current viewer capture at full size"
+                >Whole capture <span aria-hidden="true">↗</span></a
               >
             </figcaption>
           </figure>
@@ -176,7 +189,7 @@
         <div class="recording-byline">
           <p class="run-label">Roots Journal</p>
           <p>
-            <time datetime="2026-11-09">9 Nov 2026</time> · alpha.9 candidate ·
+            Recorded <time datetime="2026-11-09">9 Nov 2026</time> · alpha.9 candidate ·
             synthetic data
           </p>
         </div>
@@ -216,21 +229,27 @@
           <figure class="recording-capture">
             <a
               href="/demo-roots-save.png"
-              aria-label="Open the original Roots keyboard-save capture at full size"
+              aria-label="Open the whole original Roots keyboard-save capture at full size"
               ><img
-                src="/demo-roots-save.png"
-                alt="Recorded Daedlo viewer showing the Roots Journal calendar, saved entry and completed ten-step keyboard-save flow."
-                width="1440"
-                height="900"
+                src="/demo-roots-result.png"
+                alt="Result panel of the recorded Roots keyboard save: execution Completed, step 10 of 10. Application effect: saved."
+                width="875"
+                height="192"
             /></a>
             <figcaption>
-              <span>Recorded in the alpha.9 viewer · not a live session</span
+              <span>Result panel · recorded in the alpha.9 viewer · not a live session</span
               ><a
                 href="/demo-roots-save.png"
-                aria-label="Full-size Roots capture"
-                >Full size <span aria-hidden="true">↗</span></a
+                aria-label="Whole Roots capture at full size, with the Journal calendar and the ten-step flow"
+                >Whole capture <span aria-hidden="true">↗</span></a
               >
             </figcaption>
+            <details>
+              <summary>See the entry in the recorded viewer</summary>
+              <a href="/demo-roots-save.png">
+                <img src="/demo-roots-save.png" alt="Open the original viewer capture showing the Journal entry, the completed keyboard flow and its result." width="1440" height="900" loading="lazy" />
+              </a>
+            </details>
           </figure>
         </div>
         <div class="recording-notes">
@@ -299,20 +318,20 @@
           <figure class="recording-capture">
             <a
               href="/demo-verified-save.png"
-              aria-label="Open the original Architecture Studio five-stage capture at full size"
+              aria-label="Open the whole original Architecture Studio five-stage capture at full size"
               ><img
-                src="/demo-verified-save.png"
-                alt="Recorded Daedlo viewer with Architecture Studio showing the saved model, persisted revision 3 and the five-stage presentation marked Completed."
-                width="1265"
-                height="712"
+                src="/demo-verified-save-crop.png"
+                alt="Recorded Daedlo viewer, cropped to the Architecture Studio editor showing the saved model and the five-stage presentation marked Completed at stage 5 of 5."
+                width="948"
+                height="564"
                 loading="lazy"
             /></a>
             <figcaption>
-              <span>Original viewer capture · five stages completed</span
+              <span>Original viewer capture, cropped · five stages completed</span
               ><a
                 href="/demo-verified-save.png"
-                aria-label="Full-size Architecture Studio run capture"
-                >Full size <span aria-hidden="true">↗</span></a
+                aria-label="Whole Architecture Studio run capture at full size, with persisted revision 3"
+                >Whole capture <span aria-hidden="true">↗</span></a
               >
             </figcaption>
           </figure>
@@ -354,20 +373,20 @@
           <figure class="recording-capture">
             <a
               href="/demo-restored-fields.png"
-              aria-label="Open the original capture of the reopened editor at full size"
+              aria-label="Open the whole original capture of the reopened editor at full size"
               ><img
-                src="/demo-restored-fields.png"
-                alt="Recorded Daedlo viewer showing the reopened Architecture Studio editor, revision 3 and the successful check of its persisted model fields."
-                width="1265"
-                height="958"
+                src="/demo-restored-fields-crop.png"
+                alt="Recorded Daedlo viewer, cropped to the reopened Architecture Studio editor and its application outcome: editor opened with persisted model fields."
+                width="970"
+                height="810"
                 loading="lazy"
             /></a>
             <figcaption>
-              <span>Original viewer capture · editor reopened after reload</span
+              <span>Original viewer capture, cropped · editor reopened after reload</span
               ><a
                 href="/demo-restored-fields.png"
-                aria-label="Full-size reopened editor capture"
-                >Full size <span aria-hidden="true">↗</span></a
+                aria-label="Whole reopened editor capture at full size, with persisted revision 3"
+                >Whole capture <span aria-hidden="true">↗</span></a
               >
             </figcaption>
           </figure>
@@ -417,40 +436,60 @@
       </section>
     </main>
     <footer class="site-footer-links wrap">
-      <p>Daedlo · Make “it works” something you can show.</p>
+      <div>
+        <p>Daedlo · Make “it works” something you can show.</p>
+        <p class="byline">
+          Built by <a href="https://givtaj.github.io/">Aidin Givtaj</a> ·
+          <a href="https://givtaj.github.io/projects/daedlo/">Case study</a>
+        </p>
+      </div>
       <nav aria-label="Footer navigation">
-        <ul aria-label="Product and guides">
-          <li><a aria-current="page" href="/demo.html">Recorded runs</a></li>
-          <li><a href="/workflow.html">Workflow illustrations</a></li>
-          <li><a href="/teaching.html">Teaching plan</a></li>
-          <li><a href="/index.html#story">Our story</a></li>
-          <li><a href="/guide.html">Integration guide</a></li>
-          <li><a href="/compose.html">Docker Compose</a></li>
-          <li><a href="/updates.html">Updates</a></li>
-        </ul>
-        <ul aria-label="Project and support">
-          <li><a href="https://github.com/givtaj/daedlo">GitHub</a></li>
-          <li>
-            <a href="https://github.com/givtaj/daedlo/releases">Releases</a>
-          </li>
-          <li>
-            <a href="https://github.com/givtaj/daedlo/blob/main/CONTRIBUTING.md"
-              >Contribute</a
-            >
-          </li>
-          <li>
-            <a href="https://github.com/givtaj/daedlo/blob/main/SUPPORT.md"
-              >Support</a
-            >
-          </li>
-          <li>
-            <a
-              href="https://github.com/givtaj/daedlo/blob/main/docs/licensing.md"
-              >Apache-2.0 core</a
-            >
-          </li>
-          <li><a href="/privacy.html">Privacy &amp; contact</a></li>
-        </ul>
+        <div>
+          <p class="footer-group" id="footer-product">Product</p>
+          <ul aria-labelledby="footer-product">
+            <li><a href="/install.html">Get started</a></li>
+            <li><a aria-current="page" href="/demo.html">Recorded runs</a></li>
+            <li><a href="/docs">Docs</a></li>
+            <li><a href="/updates.html">Updates</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="footer-group" id="footer-project">Project</p>
+          <ul aria-labelledby="footer-project">
+            <li><a href="https://github.com/givtaj/daedlo">GitHub</a></li>
+            <li>
+              <a href="https://github.com/givtaj/daedlo/blob/main/ROADMAP.md"
+                >Roadmap</a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/givtaj/daedlo/releases"
+                >Releases</a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/givtaj/daedlo/blob/main/CONTRIBUTING.md"
+                >Contribute</a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/givtaj/daedlo/blob/main/docs/licensing.md"
+                >Licence</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <p class="footer-group" id="footer-contact">Contact</p>
+          <ul aria-labelledby="footer-contact">
+            <li>
+              <a href="https://github.com/givtaj/daedlo/blob/main/SUPPORT.md"
+                >Support</a
+              >
+            </li>
+            <li><a href="/privacy.html">Privacy &amp; contact</a></li>
+          </ul>
+        </div>
       </nav>
     </footer>
   </body>

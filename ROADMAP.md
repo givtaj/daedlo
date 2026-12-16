@@ -19,12 +19,14 @@ change an accepted installation or make a candidate available to customers.
 
 ### Active development
 
-- **Persistent target history and recovery — in development.** Keep durable run
-  records in a customer-owned workspace and recover interrupted ownership without
-  replaying application actions. Journals and crash-recovery work are local
-  development; a SQLite target catalog, browsable multi-target history and exact
-  release acceptance remain further steps. These capabilities are not included
-  in the current public kit.
+- **Persistent target history and recovery — separate prerelease.**
+  [Daedlo Universal alpha.7](docs/universal-alpha7-release.md) is an optional
+  local installation that keeps durable run records for several targets in a
+  customer-owned workspace, with backup, restore and a live-recording example.
+  The [standalone recorder](docs/standalone-recorder-alpha7.md) alpha.7 is
+  published beside it. These are not part of the basic public kit. Launching a
+  recorded session from the workspace and authenticated history remain open,
+  and a newer recorder on `main` is unreleased.
 - **Docker Compose service — in development.** Run Daedlo beside an application's
   existing services, with explicit networking and ownership. Container startup,
   browser access, restart and shutdown acceptance must complete before a supported
@@ -59,10 +61,12 @@ existing work and agree scope with a maintainer before a substantial change.
 
 ## Later work
 
-[Teaching mode](docs/teaching-mode.md) is planned. Broader operating-system and
-agent-host onboarding need their own acceptance, as do additional application
-integrations. A hosted subscription service is not part of the Apache-2.0 local
-core. The [historical subscription discussion](docs/subscription-plan.md) is
+[Teaching mode](docs/teaching-mode.md) is planned. The website's
+[teaching plan](https://daedlo.com/teaching.html) shows its first proposed
+lesson. Broader operating-system and agent-host onboarding need their own
+acceptance, as do additional application integrations. A hosted subscription
+service is not part of the Apache-2.0 local core. The
+[historical subscription discussion](docs/subscription-plan.md) is
 deferred and does not define a current paid offer.
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md) and a focused proposal.

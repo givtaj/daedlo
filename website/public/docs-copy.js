@@ -1,4 +1,4 @@
-for (const pre of document.querySelectorAll(".universal-body pre")) {
+for (const pre of document.querySelectorAll(".universal-body pre, .docs-body pre")) {
   const code = pre.querySelector("code");
   if (!code) continue;
 

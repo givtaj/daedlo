@@ -180,6 +180,8 @@ async function fixture(
     promoted11 = alpha11,
     alpha12 = false,
     promoted12 = alpha12,
+    alpha13 = false,
+    promoted13 = alpha13,
   } = {},
 ) {
   alpha10 ||= alpha11;
@@ -231,6 +233,7 @@ async function fixture(
     ...(alpha10 ? ["0.1.4-alpha.10"] : []),
     ...(alpha11 ? ["0.1.4-alpha.11"] : []),
     ...(alpha12 ? ["0.1.4-alpha.12"] : []),
+    ...(alpha13 ? ["0.1.4-alpha.13"] : []),
   ];
   for (const version of versions) {
     const files = kit(
@@ -245,6 +248,7 @@ async function fixture(
         "0.1.4-alpha.10",
         "0.1.4-alpha.11",
         "0.1.4-alpha.12",
+        "0.1.4-alpha.13",
       ].includes(version)
         ? "daedlo"
         : "browser-driver",
@@ -269,7 +273,8 @@ async function fixture(
       (version === "0.1.4-alpha.9" && !promoted9) ||
       (version === "0.1.4-alpha.10" && !promoted10) ||
       (version === "0.1.4-alpha.11" && !promoted11) ||
-      (version === "0.1.4-alpha.12" && !promoted12)
+      (version === "0.1.4-alpha.12" && !promoted12) ||
+      (version === "0.1.4-alpha.13" && !promoted13)
     )
       continue;
     const asset = (name) => ({
@@ -289,6 +294,7 @@ async function fixture(
         "0.1.4-alpha.10",
         "0.1.4-alpha.11",
         "0.1.4-alpha.12",
+        "0.1.4-alpha.13",
       ].includes(version)
         ? { ...contracts, manager: 2 }
         : contracts,
@@ -337,6 +343,7 @@ async function fixture(
       ...(alpha10 ? { "0.1.4-alpha.10": { ...contracts, manager: 2 } } : {}),
       ...(alpha11 ? { "0.1.4-alpha.11": { ...contracts, manager: 2 } } : {}),
       ...(alpha12 ? { "0.1.4-alpha.12": { ...contracts, manager: 2 } } : {}),
+      ...(alpha13 ? { "0.1.4-alpha.13": { ...contracts, manager: 2 } } : {}),
     },
     initialCheckpoint: {
       generation: 1,
@@ -491,7 +498,7 @@ test("renewal CLI live remains strict unless availability waiting is selected", 
   );
   assert.equal(result.status, "PASS");
   assert.equal(result.servedAssets, f.live.served.size);
-  assert.equal(result.privateBoundaries, 9);
+  assert.equal(result.privateBoundaries, 10);
   assert.equal(Object.hasOwn(result, "availability"), false);
   let misses = 0;
   f.live.intercept = (url) => {
@@ -533,6 +540,7 @@ test("renewal CLI live forwards availability waiting and retains the failed obse
     notFound: [
       { attempt: 1, path: "/compose.html", status: 404, elapsedMs: 0 },
     ],
+    stale: [],
   });
   assert.deepEqual(f.live.sleeps, [5000]);
   const [receipt] = await liveAvailabilityEvents(f);
@@ -1034,7 +1042,11 @@ test("network live verification identifies canonical assets and private boundary
   for (const file of receipt.manifest.files) {
     if (
       file.path.startsWith("public/") &&
-      !["public/_headers", "public/.assetsignore"].includes(file.path)
+      ![
+        "public/_headers",
+        "public/_redirects",
+        "public/.assetsignore",
+      ].includes(file.path)
     )
       served.set(
         origin + "/" + file.path.slice(7),
@@ -1122,7 +1134,9 @@ test("live verifier checks exact deployed assets, canonical HTML redirects, cach
   for (const file of receipt.manifest.files) {
     if (
       !file.path.startsWith("public/") ||
-      ["public/_headers", "public/.assetsignore"].includes(file.path)
+      ["public/_headers", "public/_redirects", "public/.assetsignore"].includes(
+        file.path,
+      )
     )
       continue;
     served.set(
@@ -1216,7 +1230,7 @@ test("live verifier checks exact deployed assets, canonical HTML redirects, cach
       status: "PASS",
       generation: 2,
       servedAssets: served.size,
-      privateBoundaries: 9,
+      privateBoundaries: 10,
     },
   );
   assert.deepEqual(
@@ -1241,7 +1255,9 @@ test("live verifier checks exact deployed assets, canonical HTML redirects, cach
           { output: f.options.output },
           { ...f.dependencies, fetchImpl },
         ),
-        { message: "Live public asset differs from prepared manifest" },
+        {
+          message: `Live public asset differs from prepared manifest: /${name}`,
+        },
         `${name} must reject same-length live tampering`,
       );
     } finally {
@@ -1275,7 +1291,11 @@ async function liveAvailabilityFixture(t) {
   for (const file of receipt.manifest.files) {
     if (
       file.path.startsWith("public/") &&
-      !["public/_headers", "public/.assetsignore"].includes(file.path)
+      ![
+        "public/_headers",
+        "public/_redirects",
+        "public/.assetsignore",
+      ].includes(file.path)
     ) {
       served.set(
         origin + "/" + file.path.slice(7),
@@ -1378,6 +1398,7 @@ test("post-activation availability waits for an expected public 404 then verifie
     notFound: [
       { attempt: 1, path: "/compose.html", status: 404, elapsedMs: 0 },
     ],
+    stale: [],
   });
   assert.deepEqual(f.live.sleeps, [5000]);
   assert.equal(
@@ -1690,6 +1711,7 @@ test("post-activation availability retains separate invocation receipts without 
     attempts: 1,
     elapsedMs: 0,
     notFound: [],
+    stale: [],
   });
   const receipts = await liveAvailabilityEvents(f);
   assert.equal(receipts.length, 2);
@@ -1733,6 +1755,218 @@ test("post-activation availability rejects a changed prepared signature before a
     ["started", "fail"],
   );
   assert.equal(receipt.events.at(-1).failure.code, "verification_failed");
+});
+
+// Cloudflare can keep answering from the previous Worker version for a few
+// seconds after activation. Only the exact feed that the pre-activation check
+// confirmed is live identifies such a response as the previous deployment.
+function serveBytes(f, url, bytes) {
+  const response = f.live.exact(url);
+  response.headers.set("content-length", String(bytes.length));
+  return new Response(bytes, { status: 200, headers: response.headers });
+}
+function previousPage(f, url) {
+  return Buffer.concat([
+    f.live.served.get(url),
+    Buffer.from("<!-- previous deployment -->\n"),
+  ]);
+}
+
+test("post-activation availability waits while the edge still serves the exact previous signed feed", async (t) => {
+  const f = await liveAvailabilityFixture(t);
+  assert.notDeepEqual(f.baseline, f.live.served.get(feed));
+  let feedReads = 0;
+  f.live.intercept = (url) => {
+    if (url === feed && feedReads++ === 0)
+      return serveBytes(f, url, f.baseline);
+  };
+  const result = await verifyAvailable(f);
+  assert.equal(result.status, "PASS");
+  assert.equal(result.servedAssets, f.live.served.size);
+  assert.deepEqual(result.availability, {
+    attempts: 2,
+    elapsedMs: 5000,
+    notFound: [],
+    stale: [{ attempt: 1, path: "/updates/preview.json", elapsedMs: 0 }],
+  });
+  assert.equal(feedReads, 2, "The stale feed response is its own evidence");
+  assert.deepEqual(f.live.sleeps, [5000]);
+  const [receipt] = await liveAvailabilityEvents(f);
+  assert.deepEqual(
+    receipt.events.map((event) => event.event),
+    ["started", "stale", "pass"],
+  );
+  assert.doesNotMatch(receipt.text, /signature|daedlo-signed-catalog/);
+});
+
+test("post-activation availability waits for a changed asset while the feed proves the previous deployment", async (t) => {
+  for (const variant of ["same size", "larger"]) {
+    await t.test(variant, async (t) => {
+      const f = await liveAvailabilityFixture(t);
+      const page = origin + "/compose.html";
+      const previous =
+        variant === "larger"
+          ? previousPage(f, page)
+          : Buffer.from(f.live.served.get(page)).fill(0x20, 0, 1);
+      assert.notDeepEqual(previous, f.live.served.get(page));
+      f.live.intercept = (url) => {
+        if (f.live.elapsed > 0) return;
+        if (url === page) return serveBytes(f, url, previous);
+        if (url === feed) return serveBytes(f, url, f.baseline);
+      };
+      const result = await verifyAvailable(f);
+      assert.equal(result.status, "PASS");
+      assert.deepEqual(result.availability, {
+        attempts: 2,
+        elapsedMs: 5000,
+        notFound: [],
+        stale: [{ attempt: 1, path: "/compose.html", elapsedMs: 0 }],
+      });
+      assert.deepEqual(f.live.sleeps, [5000]);
+      const [receipt] = await liveAvailabilityEvents(f);
+      assert.deepEqual(
+        receipt.events.map((event) => event.event),
+        ["started", "stale", "pass"],
+      );
+    });
+  }
+});
+
+test("post-activation availability fails a changed asset at once when the feed is already new", async (t) => {
+  for (const variant of ["same size", "larger"]) {
+    await t.test(variant, async (t) => {
+      const f = await liveAvailabilityFixture(t);
+      const page = origin + "/compose.html";
+      const changed =
+        variant === "larger"
+          ? previousPage(f, page)
+          : Buffer.from(f.live.served.get(page)).fill(0x20, 0, 1);
+      let pageReads = 0;
+      f.live.intercept = (url) => {
+        if (url === page) {
+          pageReads++;
+          return serveBytes(f, url, changed);
+        }
+      };
+      await assert.rejects(verifyAvailable(f), {
+        message:
+          "Live public asset differs from prepared manifest: /compose.html",
+      });
+      assert.equal(pageReads, 1);
+      assert.deepEqual(f.live.sleeps, []);
+      const [receipt] = await liveAvailabilityEvents(f);
+      assert.deepEqual(
+        receipt.events.map((event) => event.event),
+        ["started", "fail"],
+      );
+      assert.deepEqual(receipt.events.at(-1).failure, {
+        code: "asset_mismatch",
+        path: "/compose.html",
+      });
+    });
+  }
+});
+
+test("post-activation availability never mistakes an unrecognized feed for the previous deployment", async (t) => {
+  for (const variant of ["feed", "changed asset witness"]) {
+    await t.test(variant, async (t) => {
+      const f = await liveAvailabilityFixture(t);
+      const unknown = Buffer.from(f.baseline);
+      unknown[unknown.length - 2] ^= 1;
+      const page = origin + "/compose.html";
+      f.live.intercept = (url) => {
+        if (url === feed) return serveBytes(f, url, unknown);
+        if (variant === "changed asset witness" && url === page)
+          return serveBytes(f, url, previousPage(f, page));
+      };
+      await assert.rejects(
+        verifyAvailable(f),
+        /differs from prepared manifest/,
+      );
+      assert.deepEqual(f.live.sleeps, []);
+      const [receipt] = await liveAvailabilityEvents(f);
+      assert.deepEqual(
+        receipt.events.map((event) => event.event),
+        ["started", "fail"],
+      );
+      assert.equal(receipt.events.at(-1).failure.code, "asset_mismatch");
+    });
+  }
+});
+
+test("post-activation availability stops waiting for a previous deployment at the shared limits", async (t) => {
+  const f = await liveAvailabilityFixture(t);
+  let feedReads = 0;
+  f.live.intercept = (url) => {
+    if (url === feed) {
+      feedReads++;
+      return serveBytes(f, url, f.baseline);
+    }
+  };
+  await assert.rejects(verifyAvailable(f), /deadline|attempt_limit/);
+  assert.ok(feedReads > 1 && feedReads <= 25);
+  assert.ok(f.live.elapsed <= 120000);
+  assert.ok(
+    f.live.sleeps.every(
+      (milliseconds) => milliseconds > 0 && milliseconds <= 5000,
+    ),
+  );
+  const [receipt] = await liveAvailabilityEvents(f);
+  assert.match(
+    receipt.events.at(-1).failure.code,
+    /^(deadline_exceeded|attempt_limit_exceeded)$/,
+  );
+  assert.equal(
+    receipt.events.filter((event) => event.event === "stale").length,
+    feedReads,
+  );
+  assert.ok(!receipt.events.some((event) => event.event === "pass"));
+});
+
+test("post-activation availability counts missing and previous-deployment observations in one window", async (t) => {
+  const f = await liveAvailabilityFixture(t);
+  f.live.intercept = (url) => {
+    if (url === origin + "/compose.html" && f.live.elapsed === 0)
+      return new Response("", { status: 404 });
+    if (url === feed && f.live.elapsed === 5000)
+      return serveBytes(f, url, f.baseline);
+  };
+  const result = await verifyAvailable(f);
+  assert.equal(result.status, "PASS");
+  assert.deepEqual(result.availability, {
+    attempts: 3,
+    elapsedMs: 10000,
+    notFound: [
+      { attempt: 1, path: "/compose.html", status: 404, elapsedMs: 0 },
+    ],
+    stale: [{ attempt: 2, path: "/updates/preview.json", elapsedMs: 5000 }],
+  });
+  const [receipt] = await liveAvailabilityEvents(f);
+  assert.deepEqual(
+    receipt.events.map((event) => event.event),
+    ["started", "not_ready", "stale", "pass"],
+  );
+});
+
+test("ordinary live verification names a previous-deployment response without waiting", async (t) => {
+  const f = await liveAvailabilityFixture(t);
+  f.live.intercept = (url) => {
+    if (url === feed) return serveBytes(f, url, f.baseline);
+  };
+  await assert.rejects(
+    verifyLiveNinjaRenewal({ output: f.options.output }, f.live.dependencies),
+    {
+      message:
+        "Live public asset differs from prepared manifest: /updates/preview.json",
+    },
+  );
+  assert.equal(
+    f.live.requests.filter(({ url }) => url === feed).length,
+    1,
+    "Strict one-pass verification makes no extra witness request",
+  );
+  assert.deepEqual(f.live.sleeps, []);
+  assert.deepEqual(await liveAvailabilityEvents(f), []);
 });
 
 test("predeploy rejects altered durable checkpoint receipt", async (t) => {
@@ -1781,10 +2015,6 @@ test("workflow limits events, credentials, concurrency and deployed configuratio
   assert.match(
     text,
     /elif test "\$NINJA_PROMOTE_ALPHA5" = "true"; then\n\s+node scripts\/release\/ninja-promotion\.mjs --release 0\.1\.4-alpha\.5/,
-  );
-  assert.match(
-    text,
-    /case "\$PROMOTE_ALPHA4:\$PROMOTE_ALPHA5:\$PROMOTE_ALPHA6:\$PROMOTE_ALPHA7:\$PROMOTE_ALPHA9:\$PROMOTE_ALPHA10:\$PROMOTE_ALPHA11:\$PROMOTE_ALPHA12" in/,
   );
   assert.ok(
     text.indexOf("Validate one explicit promotion selection") <
@@ -2260,6 +2490,7 @@ test("alpha6 workflow selection refuses every combined promotion before credenti
           PROMOTE_ALPHA10: "false",
           PROMOTE_ALPHA11: "false",
           PROMOTE_ALPHA12: "false",
+          PROMOTE_ALPHA13: "false",
         };
         const run = () =>
           execFileSync("bash", ["-c", script], { env, stdio: "pipe" });
@@ -2423,6 +2654,7 @@ test("alpha7 workflow selection rejects every combined promotion before credenti
       PROMOTE_ALPHA10: "false",
       PROMOTE_ALPHA11: "false",
       PROMOTE_ALPHA12: "false",
+      PROMOTE_ALPHA13: "false",
       ...Object.fromEntries(
         [4, 5, 6, 7].map((number, index) => [
           "PROMOTE_ALPHA" + number,
@@ -2485,7 +2717,9 @@ test("only explicit alpha9 promotion extends complete alpha7 history and verific
   for (const file of preparedReceipt.manifest.files) {
     if (
       !file.path.startsWith("public/") ||
-      ["public/_headers", "public/.assetsignore"].includes(file.path)
+      ["public/_headers", "public/_redirects", "public/.assetsignore"].includes(
+        file.path,
+      )
     )
       continue;
     served.set(
@@ -2659,7 +2893,7 @@ test("alpha9 workflow selection rejects every combined promotion before credenti
     const env = {
       ...process.env,
       ...Object.fromEntries(
-        [4, 5, 6, 7, 9, 10, 11, 12].map((number, index) => [
+        [4, 5, 6, 7, 9, 10, 11, 12, 13].map((number, index) => [
           "PROMOTE_ALPHA" + number,
           mask & (1 << index) ? "true" : "false",
         ]),
@@ -2701,13 +2935,14 @@ test("alpha9 workflow selection rejects every combined promotion before credenti
           PROMOTE_ALPHA10: "false",
           PROMOTE_ALPHA11: "false",
           PROMOTE_ALPHA12: "false",
+          PROMOTE_ALPHA13: "false",
         },
         stdio: "pipe",
       }),
     );
 });
 
-test("publisher source allows exactly historical assets plus three reviewed alpha12 files", async () => {
+test("publisher source allows exactly historical assets plus three reviewed alpha13 files", async () => {
   const text = await fs.readFile(
     join(repo, "website/public/.assetsignore"),
     "utf8",
@@ -2724,6 +2959,7 @@ test("publisher source allows exactly historical assets plus three reviewed alph
     "0.1.4-alpha.10",
     "0.1.4-alpha.11",
     "0.1.4-alpha.12",
+    "0.1.4-alpha.13",
   ];
   const allowed = text
     .split("\n")
@@ -2909,7 +3145,7 @@ test("alpha10 workflow checks all 64 selections before credentials", async () =>
     .split("\n")
     .map((line) => line.replace(/^          /, ""))
     .join("\n");
-  const selectors = [4, 5, 6, 7, 9, 10, 11, 12];
+  const selectors = [4, 5, 6, 7, 9, 10, 11, 12, 13];
   for (let mask = 0; mask < 64; mask++) {
     const selected = selectors.filter((_, index) => mask & (1 << index));
     const env = {
@@ -3158,7 +3394,7 @@ test("alpha11 ordinary renewal authenticates retained alpha10 checkpoint", async
   );
 });
 
-test("alpha12 workflow checks all 256 selections before credentials", async () => {
+test("alpha13 workflow checks all 512 selections before credentials", async () => {
   const text = await fs.readFile(
     join(repo, ".github/workflows/ninja-renew.yml"),
     "utf8",
@@ -3171,8 +3407,8 @@ test("alpha12 workflow checks all 256 selections before credentials", async () =
     .split("\n")
     .map((line) => line.replace(/^          /, ""))
     .join("\n");
-  const selectors = [4, 5, 6, 7, 9, 10, 11, 12];
-  for (let mask = 0; mask < 256; mask++) {
+  const selectors = [4, 5, 6, 7, 9, 10, 11, 12, 13];
+  for (let mask = 0; mask < 1 << selectors.length; mask++) {
     const selected = selectors.filter((_, index) => mask & (1 << index));
     const env = {
       ...process.env,
@@ -3202,6 +3438,18 @@ test("alpha12 workflow checks all 256 selections before credentials", async () =
       }),
     );
   }
+  assert.match(
+    text,
+    /promote_alpha13:\n\s+description:[^\n]+\n\s+type: boolean\n\s+default: false/,
+  );
+  assert.match(
+    text,
+    /NINJA_PROMOTE_ALPHA13:.*github.event_name == 'workflow_dispatch'.*inputs.promote_alpha13/,
+  );
+  assert.match(
+    text,
+    /elif test "\$NINJA_PROMOTE_ALPHA13" = "true"; then\n\s+node scripts\/release\/ninja-promotion\.mjs --promote-alpha13/,
+  );
   assert.match(
     text,
     /promote_alpha12:\n\s+description:[^\n]+\n\s+type: boolean\n\s+default: false/,
@@ -3410,6 +3658,74 @@ test("alpha12 cannot be introduced by ordinary renewal or by skipping signed alp
   f.bodies.set(feed, f.envelope());
   await assert.rejects(
     prepareNinjaRenewal({ ...f.options, promoteAlpha12: true }, f.dependencies),
+    /requires explicit next-release promotion/,
+  );
+  await assert.rejects(fs.lstat(f.options.output), { code: "ENOENT" });
+});
+
+const alpha13Inventory = {
+  alpha4: true,
+  alpha5: true,
+  alpha6: true,
+  alpha7: true,
+  alpha9: true,
+  alpha10: true,
+  alpha11: true,
+  alpha12: true,
+  alpha13: true,
+  promoted13: false,
+};
+
+test("alpha13 promotion retains the signed alpha12 baseline and the next ordinary renewal retains every entry", async (t) => {
+  const f = await fixture(t, alpha13Inventory);
+  const previous = join(f.root, "alpha12-checkpoint.json");
+  await fs.writeFile(previous, f.baseline);
+  const result = await prepareNinjaRenewal(
+    { ...f.options, checkpointPath: previous, promoteAlpha13: true },
+    f.dependencies,
+  );
+  const catalogPath = join(result.sitePath, "public/updates/preview.json");
+  const bytes = await fs.readFile(catalogPath);
+  const { signed } = JSON.parse(bytes);
+  assert.deepEqual(signed.releases.slice(0, -1), f.signed.releases);
+  assert.equal(signed.releases.length, 11);
+  assert.equal(signed.releases.at(-1).version, "0.1.4-alpha.13");
+  assert.equal(signed.releases.at(-1).contracts.manager, 2);
+  assert.equal(
+    (await verifyNinjaRenewal({ output: f.options.output }, f.dependencies))
+      .status,
+    "PASS",
+  );
+  f.bodies.set(feed, bytes);
+  const next = await prepareNinjaRenewal(
+    {
+      privateKeyPath: f.privateKeyPath,
+      checkpointPath: join(f.options.output, "checkpoint/catalog.json"),
+      output: join(f.root, "renewed"),
+    },
+    f.dependencies,
+  );
+  const renewed = JSON.parse(
+    await fs.readFile(join(next.sitePath, "public/updates/preview.json")),
+  );
+  assert.equal(renewed.signed.generation, signed.generation + 1);
+  assert.deepEqual(renewed.signed.releases, signed.releases);
+});
+
+test("alpha13 requires its explicit selector, all earlier pins and the signed alpha12 entry", async (t) => {
+  const f = await fixture(t, alpha13Inventory);
+  await assert.rejects(prep(f), /requires explicit next-release promotion/);
+  await assert.rejects(
+    prepareNinjaRenewal(
+      { ...f.options, promoteAlpha12: true, promoteAlpha13: true },
+      f.dependencies,
+    ),
+    /Only one explicit release promotion/,
+  );
+  f.signed.releases.pop();
+  f.bodies.set(feed, f.envelope());
+  await assert.rejects(
+    prepareNinjaRenewal({ ...f.options, promoteAlpha13: true }, f.dependencies),
     /requires explicit next-release promotion/,
   );
   await assert.rejects(fs.lstat(f.options.output), { code: "ENOENT" });

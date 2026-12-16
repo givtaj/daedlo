@@ -115,9 +115,15 @@ Only PRs consisting of ordinary edits to `docs/plan.md` and/or
 CI-policy checks still run, and both required Node statuses explicitly report
 that source/browser/package checks were **NOT RUN**. The selector checks the
 actual merge and includes base-branch changes; uncertain, empty, renamed,
-deleted or newly added paths retain full verification. All other Markdown,
-including installation instructions and skill references, stays on the full path.
-These records still affect the source digest; a light PR pass is not evidence
+deleted or newly added records retain full verification. PRs limited to
+`website/` and `.claude/` (optionally with those two records) use the website
+path instead: regular files there may also be added or deleted, and the Node 24
+lane runs `npm run check`, the website tests that run on the committed files
+and the publisher's own pre-credential checks. The publisher repeats these on
+the staged site before it deploys. Renames, links, executable modes and any
+other path retain full verification. All other Markdown, including installation
+instructions and skill references, stays on the full path. These records and
+website files still affect the source digest; a light PR pass is not evidence
 for a newly built package. Main and manual runs verify that exact source fully.
 
 **Browser checks** need the built Rust workspace and matching Chromium:
@@ -130,11 +136,15 @@ npm run test:controls
 npm run test:cli
 npm run test:viewer
 npm run test:ninja:ui
+npm run test:universal
 ```
 
 Run affected groups during development and all groups for a runtime, protocol or
 viewer change before review. Inspect the visible viewer for presentation changes;
 a headless assertion alone does not establish that its layout is usable.
+The standalone Universal recorder is packed from `packages/runtime/src`, and
+`npm run test:universal` holds the only checks for its run-journal barriers and
+slow-status recovery. `npm test` does not run them.
 
 **Release and archive checks** are separate from customer acceptance. Install
 **Python 3** as `python3` on `PATH` and have `tar` available before running this

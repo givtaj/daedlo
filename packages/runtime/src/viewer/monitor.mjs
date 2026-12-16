@@ -74,6 +74,14 @@ async function mutate(path, body) {
 function displayResult(result) {
   if (!result) return;
   const outcome = result.outcome;
+  const effect = result.effect;
+  // A guard refusal with no write attempted is a settled result, not an
+  // unknown one. It is still never shown as an application success.
+  const kind =
+    outcome?.kind ||
+    (result.execution === "rejected" && effect?.status === "not_attempted"
+      ? "refused"
+      : "unknown");
   $("outcome-label").textContent =
     outcome?.label ||
     result.error ||
@@ -81,10 +89,9 @@ function displayResult(result) {
     (result.execution === "rejected"
       ? "Command rejected before execution"
       : "No confirmed application outcome");
-  $("outcome-kind").textContent = title(outcome?.kind || "unknown");
+  $("outcome-kind").textContent = title(kind);
   $("outcome-kind").hidden = false;
-  $("outcome-kind").className = `pill outcome-${outcome?.kind || "unknown"}`;
-  const effect = result.effect;
+  $("outcome-kind").className = `pill outcome-${kind}`;
   const effectText =
     typeof effect === "object" && effect
       ? effect.label || effect.status || effect.kind || text(effect)
@@ -105,7 +112,85 @@ function displayResult(result) {
     operations.append(item);
   }
   operations.hidden = !operations.children.length;
-  $("last-result").dataset.outcome = outcome?.kind || "unknown";
+  displayFirstFailure(result.firstFailure);
+  displayPage(result);
+  $("last-result").dataset.outcome = kind;
+}
+
+// A step that did not pass can keep the page's visible text and a screenshot
+// with form fields hidden, so the reason is visible beside the result.
+function displayPage(result) {
+  const page = result?.page;
+  $("result-page").hidden = !page;
+  $("result-page-text").textContent = !page
+    ? ""
+    : page.text
+      ? `“${page.text}${page.truncated ? "…" : ""}”`
+      : "The page showed no text.";
+  const image = $("result-page-screenshot");
+  const source =
+    page?.screenshot === true && result.runId
+      ? `/run-screenshot?runId=${encodeURIComponent(result.runId)}`
+      : "";
+  if ((image.getAttribute("src") || "") !== source) {
+    if (source) image.setAttribute("src", source);
+    else image.removeAttribute("src");
+  }
+  image.hidden = !source;
+}
+
+const dispositions = {
+  not_dispatched: "Not dispatched",
+  dispatched: "Dispatched",
+  unknown: "Unknown",
+};
+const shown = (value) =>
+  typeof value === "string" ? value : JSON.stringify(value);
+
+// The report retains this record independently of truncated events. It states
+// what the integration checked; persistence evidence stays in the effect line.
+function displayFirstFailure(failure) {
+  const panel = $("first-failure");
+  const details = $("first-failure-details");
+  details.replaceChildren();
+  panel.hidden = !failure;
+  if (!failure) {
+    $("first-failure-check").textContent = "";
+    delete panel.dataset.check;
+    return;
+  }
+  panel.dataset.check = failure.check ?? "";
+  $("first-failure-check").textContent =
+    failure.label ||
+    (failure.check ? text(failure.check) : "Unidentified check");
+  const lines = [
+    `Check: ${failure.check ? text(failure.check) : "unidentified"}`,
+    `Step ${Number(failure.step) + 1}${failure.command ? ` (${text(failure.command)})` : ""} · ${failure.phase === "after_effect" ? "after a guarded write" : "before any guarded write"}`,
+  ];
+  if ("expected" in failure || "observed" in failure)
+    lines.push(
+      `Expected ${"expected" in failure ? shown(failure.expected) : "not reported"} · Observed ${"observed" in failure ? shown(failure.observed) : "not reported"}`,
+    );
+  if (failure.locator)
+    lines.push(`Locator matches: ${failure.locator.matches}`);
+  if (failure.request)
+    lines.push(
+      `Request: ${[
+        failure.request.method,
+        failure.request.route,
+        failure.request.status !== undefined
+          ? `status ${failure.request.status}`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}`,
+    );
+  lines.push(
+    `Business write: ${dispositions[failure.write] || "Unknown"}${Number.isInteger(failure.writes) ? ` (${failure.writes} ${failure.writes === 1 ? "write" : "writes"})` : ""}`,
+  );
+  if (failure.detailsOmitted)
+    lines.push("Unsupported or private details were omitted");
+  for (const line of lines) details.append(node("li", "", line));
 }
 
 // Render ownership from one snapshot. A command response can arrive after a
@@ -197,6 +282,8 @@ function renderResults(driver) {
     $("outcome-kind").className = "pill";
     $("effect-operations").replaceChildren();
     $("effect-operations").hidden = true;
+    displayFirstFailure(null);
+    displayPage(null);
   }
 }
 
@@ -1095,15 +1182,22 @@ function renderExecution(driver, connected) {
   const progress = driver.progress;
   const index = progress?.completed ?? progress?.index ?? progress?.step ?? 0;
   const total = progress?.total || 0;
+  const finished = Boolean(
+    !driver.busy &&
+      driver.lastResult?.runId &&
+      driver.lastResult.runId === driver.runId,
+  );
   $("progress-bar").classList.toggle("running", Boolean(driver.busy));
   $("progress-bar").classList.toggle("paused", Boolean(driver.paused));
   $("progress-label").textContent =
     progress?.label ||
     (total
-      ? `Step ${index} of ${total}`
+      ? finished
+        ? `${index} of ${total} steps finished`
+        : `Step ${index} of ${total}`
       : driver.busy
         ? "Executing and observing the application…"
-        : driver.lastResult?.runId && driver.lastResult.runId === driver.runId
+        : finished
           ? "Run finished; step progress unavailable"
           : "Ready for a command");
   renderResults(driver);

@@ -1129,6 +1129,70 @@ main {
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
+.first-failure {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border: 1px solid #eee1bd;
+  border-radius: 7px;
+  background: #fffaf0;
+  color: #72511c;
+  overflow-wrap: anywhere;
+}
+.first-failure h4 {
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+#first-failure-check {
+  margin: 3px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+#first-failure-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.last-result:has(.result-page:not([hidden])) {
+  max-height: min(460px, 70vh);
+}
+.result-page {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border: 1px solid #dfe5ec;
+  border-radius: 7px;
+  background: #f7f9fb;
+  color: #34495e;
+  overflow-wrap: anywhere;
+}
+.result-page h4 {
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+#result-page-text {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+#result-page-screenshot {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  margin: 6px 0 0;
+  border: 1px solid #dfe5ec;
+  border-radius: 4px;
+}
+#result-page-screenshot[hidden] {
+  display: none;
+}
 .last-result .pill {
   margin-left: auto;
   font-size: 8px;
@@ -1148,6 +1212,13 @@ main {
 .outcome-unknown {
   color: #9c9178;
   background: #f8f5ef;
+}
+/* Settled and safe: the guard held and nothing was written. Distinct from
+   success, which is reserved for a verified application outcome. */
+.outcome-refused {
+  color: #3d6f78;
+  background: #eaf3f4;
+  border-color: #d3e5e8;
 }
 .notice,
 .action-message {

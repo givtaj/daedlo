@@ -90,7 +90,7 @@ const suites = [
   [
     "installed-viewer-grid",
     "viewer-grid-browser.mjs",
-    28,
+    29,
     ["../src/viewer/server.mjs"],
   ],
   [
@@ -199,6 +199,13 @@ export async function runInstalledControls({
             from: '"../src/viewer/address.mjs"',
             to: JSON.stringify(
               pathToFileURL(join(installed, "src/viewer/address.mjs")).href,
+            ),
+          },
+          {
+            kind: "installed-project-ready-location",
+            from: '"../src/project-ready.mjs"',
+            to: JSON.stringify(
+              pathToFileURL(join(installed, "src/project-ready.mjs")).href,
             ),
           },
         );

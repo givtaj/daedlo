@@ -334,6 +334,12 @@ export async function createManagedLaunch({runtime,resources,settings,installati
       join(invalidRoot, "Cargo.toml"),
       `[package]\nname="native-invalid-model"\nversion="0.1.0"\nedition="2021"\n[workspace]\n[dependencies]\ndaedlo-engine={path=${JSON.stringify(engineCrate)}}\nserde_json="1"\n`,
     );
+    // Resolve the fixture from the repository's locked versions. Without a
+    // lock, an offline build fails once a cached version is yanked upstream.
+    await fs.copyFile(
+      join(repo, "Cargo.lock"),
+      join(invalidRoot, "Cargo.lock"),
+    );
     const build = await promisify(execFile)(
       "cargo",
       [

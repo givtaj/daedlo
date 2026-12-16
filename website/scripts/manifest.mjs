@@ -21,8 +21,15 @@ export const PUBLIC_FILES = new Set([
   "recordings.css",
   "guidebook.css",
   "save-press.webp",
+  "press-base.webp",
+  "press-key.webp",
+  "press-paper.webp",
+  "press-lost.webp",
+  "save-press.js",
+  "social-card.jpg",
   "viewer-alpha11-workspace.webp",
   "viewer-alpha11-connections.webp",
+  "viewer-alpha11-result.png",
   "universal-notebook-history.png",
   "instrument-serif-italic.woff2",
   "instrument-serif-license.txt",
@@ -31,12 +38,22 @@ export const PUBLIC_FILES = new Set([
   "docs.html",
   "docs.css",
   "docs-copy.js",
+  "copy.js",
+  "sample-rejected.png",
   "docs/universal.html",
   "compose.html",
   "privacy.html",
   "install.html",
   "updates.html",
   "demo.html",
+  "checkin.html",
+  "checkin.css",
+  "checkin.js",
+  "checkin-evidence.json",
+  "checkin-draft.png",
+  "checkin-saved.png",
+  "checkin-uncertain.png",
+  "checkin-today.png",
   "demo-2026-10-11.html",
   "demo.css",
   "teaching.html",
@@ -44,8 +61,11 @@ export const PUBLIC_FILES = new Set([
   "demo-evidence.json",
   "demo-roots-evidence.json",
   "demo-roots-save.png",
+  "demo-roots-result.png",
   "demo-verified-save.png",
+  "demo-verified-save-crop.png",
   "demo-restored-fields.png",
+  "demo-restored-fields-crop.png",
   "404.html",
   "styles.css",
   "workflow.js",
@@ -54,13 +74,51 @@ export const PUBLIC_FILES = new Set([
   "robots.txt",
   "sitemap.xml",
   "_headers",
+  "_redirects",
   ".assetsignore",
 ]);
-export const CONTROL_FILES = new Set(["_headers", ".assetsignore"]);
+export const CONTROL_FILES = new Set([
+  "_headers",
+  "_redirects",
+  ".assetsignore",
+]);
+const PUBLIC_DIRECTORIES = new Set(["docs", "downloads", "updates"]);
 
 export function publicAssetPath(pathname) {
   const name = pathname.slice(1) || "index.html";
   return PUBLIC_FILES.has(name + ".html") ? name + ".html" : name;
+}
+
+/** Parse public/_redirects, which sends old or shared addresses to a page.
+ * Cloudflare reads it at deployment, ignores lines it cannot parse and follows
+ * a redirect even where a page exists. So only exact, temporary (302) aliases
+ * from an unused one-segment path to an existing page are accepted. */
+export function parseRedirects(text) {
+  const rules = new Map();
+  for (const line of text.split("\n")) {
+    const rule = line.trim();
+    if (!rule || rule.startsWith("#")) continue;
+    const [from, to, status, ...rest] = rule.split(/\s+/);
+    const source = /^\/([a-z0-9-]+)\/?$/.exec(from)?.[1];
+    const page = /^\/([a-z0-9-]+)$/.exec(to ?? "")?.[1];
+    if (rest.length || status !== "302")
+      throw new Error(`Only temporary (302) redirects are supported: ${rule}`);
+    if (
+      !source ||
+      PUBLIC_FILES.has(publicAssetPath("/" + source)) ||
+      PUBLIC_DIRECTORIES.has(source)
+    )
+      throw new Error(`Redirect source must be an unused page path: ${rule}`);
+    if (
+      !page ||
+      ["index", "404"].includes(page) ||
+      !PUBLIC_FILES.has(page + ".html")
+    )
+      throw new Error(`Redirect destination must be a public page: ${rule}`);
+    if (rules.has(from)) throw new Error(`Duplicate redirect source: ${rule}`);
+    rules.set(from, to);
+  }
+  return rules;
 }
 
 async function staticAsset(publicRoot, name) {
@@ -124,6 +182,10 @@ export async function createWebsiteManifest({
       }
       continue;
     }
+    if (name === "_redirects")
+      parseRedirects(
+        (await readRegularFile(join(publicRoot, name))).toString("utf8"),
+      );
     if (name === "docs") {
       const directory = join(publicRoot, name);
       await requireDirectory(directory);

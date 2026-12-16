@@ -20,23 +20,32 @@ function section(html, title) {
   return found[1];
 }
 
-test("alpha12 homepage identifies the new release without relabelling the recorded alpha9 flow", async () => {
+test("alpha13 homepage identifies the new release without relabelling the recorded alpha9 flow", async () => {
   const html = await read("public/index.html");
-  const current = section(html, "latest-release-title");
-  assert.match(text(current), /Available now · 0\.1\.4-alpha\.12/);
-  assert.match(current, /releases\/tag\/v0\.1\.4-alpha\.12/);
-  assert.match(text(current), /status/i);
-  assert.match(text(current), /setup/i);
-  assert.match(html, /href="\/updates\.html#alpha12-tools-title"/);
+  // The homepage names the current release in one line. Its notes and the
+  // tools update live on the release page and the updates page.
+  const current = html.match(
+    /<p\b[^>]*\bid="latest-release"[^>]*>([\s\S]*?)<\/p>/,
+  )?.[1];
+  assert.ok(current, "The homepage must name the current release.");
+  assert.match(text(current), /Available now · 0\.1\.4-alpha\.13/);
+  assert.match(current, /releases\/tag\/v0\.1\.4-alpha\.13/);
   const record = html.match(
     /<section\b[^>]*\bid="record"[^>]*>([\s\S]*?)<\/section>/i,
   )?.[1];
   assert.ok(record, "The recorded evidence needs its own homepage section.");
   assert.match(text(record), /Roots/i);
   assert.match(text(record), /recorded/i);
-  assert.match(text(record), /alpha\.9 candidate/i);
-  assert.match(record, /<time\b[^>]*datetime="2026-11-09"/);
-  assert.match(record, /demo-roots-save\.png/);
+  const evidence = JSON.parse(await read("public/checkin-evidence.json"));
+  assert.equal(evidence.runtime.version, "0.1.4-alpha.13");
+  assert.match(text(record), /alpha\.13 source/i);
+  assert.ok(record.includes('datetime="' + evidence.recordedOn + '"'));
+  assert.match(record, /href="\/checkin\.html"/);
+  assert.match(record, /href="\/checkin-evidence\.json"/);
+  assert.doesNotMatch(record, /alpha\.9|demo-roots-|keyboard save|10 of 10/i);
+  const archive = section(await read("public/demo.html"), "roots-recording-title");
+  assert.match(text(archive), /alpha\.9 candidate/i);
+  assert.match(archive, /datetime="2026-11-09"/);
 });
 
 test("existing users get an explicit tools bootstrap that preserves the original managed installation", async () => {
@@ -66,7 +75,12 @@ test("existing users get an explicit tools bootstrap that preserves the original
 });
 
 test("recovery guidance requires review and independent safety while preserving uncertain evidence", async () => {
-  for (const file of ["templates/install.html", "templates/updates.html"]) {
+  assert.doesNotMatch(
+    await read("templates/install.html"),
+    /managed-recovery-title/,
+    "Recovery for existing installations is kept on the updates page only.",
+  );
+  for (const file of ["templates/updates.html"]) {
     const html = section(await read(file), "managed-recovery-title");
     const copy = text(html);
     assert.match(copy, /abandon-review[\s\S]*abandon/);
@@ -100,10 +114,10 @@ test("model migration guidance requires full review and preserves the same store
   assert.match(html, /blob\/v{{VERSION}}\/docs\/model-migration\.md/);
 });
 
-test("the copied onboarding prompt preserves existing ownership and reads the packaged recovery guides", async () => {
-  const html = await read("templates/install.html");
+test("the managed-update prompt preserves existing ownership and reads the packaged recovery guides", async () => {
+  const html = await read("templates/updates.html");
   const prompt = html.match(
-    /id="onboarding-prompt"[\s\S]*?>\s*([\s\S]*?)<\/pre/,
+    /id="managed-prompt"[\s\S]*?>\s*([\s\S]*?)<\/pre/,
   )?.[1];
   assert.ok(prompt);
   assert.match(prompt, /docs\/native-setup\.md/);
@@ -135,4 +149,27 @@ test("alpha12 update guide covers safe tools bootstrap, status diagnostics, reco
   assert.match(copy, /permission/i);
   assert.match(copy, /browser cache/i);
   assert.match(html, /blob\/v\{\{VERSION\}\}\/docs\/native-setup\.md/);
+});
+
+test("alpha13 tools guide keeps preflight opt-in and separates the three fixture phases", async () => {
+  const html = section(
+    await read("templates/updates.html"),
+    "alpha13-tools-title",
+  );
+  const copy = text(html);
+  assert.match(copy, /alpha\.12 tools/i);
+  assert.match(copy, /same configuration, registration, store/);
+  assert.match(copy, /acceptance, health and live/);
+  assert.match(copy, /preflight --config/);
+  assert.match(copy, /Revert update/);
+  assert.match(copy, /fixture_preflight/);
+  assert.match(html, /#continuing-development-and-future-daedlo-updates/);
+  assert.match(
+    html,
+    /blob\/v\{\{VERSION\}\}\/docs\/native-setup\.md#prepare-a-fresh-fixture/,
+  );
+  assert.match(
+    await read("templates/install.html"),
+    /updates\.html#alpha13-tools-title/,
+  );
 });
