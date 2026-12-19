@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
+import { once } from "node:events";
+import { readFile } from "node:fs/promises";
+import { createServer as createSocketServer } from "node:net";
 import { chromium } from "playwright";
 import { createDriverSession } from "../../packages/runtime/src/index.mjs";
 import { createProject } from "./project.mjs";
 
 const fixtureLogin = "daedlo-fixture-account";
 delete process.env.DAEDLO_GITHUB_LOGIN;
+// Never let a developer's own repository reach these fixtures.
+delete process.env.DAEDLO_GITHUB_TEST_REPOSITORY;
 assert.throws(
   createProject,
   /DAEDLO_GITHUB_LOGIN/,
@@ -37,7 +42,15 @@ function html(head, body) {
     "</body></html>"
   );
 }
-const browser = await chromium.launch();
+// Keep every browser request offline. Playwright does not route the target of a
+// fulfilled redirect, so anything that escapes routing must fail here instead
+// of reaching the real GitHub.
+const offline = createSocketServer((socket) => socket.destroy());
+offline.listen(0, "127.0.0.1");
+await once(offline, "listening");
+const browser = await chromium.launch({
+  proxy: { server: "http://127.0.0.1:" + offline.address().port },
+});
 async function fixture(homeDocument, destination, exercise, options = {}) {
   const context = await browser.newContext({ serviceWorkers: "block" });
   let session;
@@ -275,7 +288,12 @@ async function checkRepositoryFailures() {
       "correct metadata on wrong route",
       listWith(repoLink(requestedRepo)),
       {
-        response: { status: 302, headers: { location: "/" + otherRepo } },
+        // A fulfilled redirect would bypass routing. Move after the click is read.
+        response: landing(
+          '<script>setTimeout(() => location.replace("/' +
+            otherRepo +
+            '"), 1000)</script>',
+        ),
         otherResponse: repoPage(requestedRepo),
       },
       "unknown",
@@ -305,7 +323,686 @@ async function checkRepositoryFailures() {
   }
 }
 
+// Test issues: synthetic GitHub pages that create issues in memory. The adapter
+// reads them back only through GitHub pages opened in the same browser context.
+const testRepo = "fixture-org/private-tests";
+const otherTestRepo = "fixture-org/other-tests";
+const listQuery = "is:issue sort:created-desc";
+// The adapter's bounded wait for GitHub's issues list.
+const listAttempts = 6;
+const escapeHtml = (value) =>
+  value.replace(
+    /[&<>"']/g,
+    (c) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[c],
+  );
+
+// The fake GitHub keeps issues per repository and every request its pages get.
+function createGitHub() {
+  return {
+    issues: new Map(),
+    // normal | duplicate | issue_unavailable | list_unavailable
+    mode: "normal",
+    // List reads that still omit a newly created issue, as GitHub's list can.
+    lag: 0,
+    // The author issue pages show, when it differs from the creator.
+    pageAuthor: null,
+    requests: [],
+  };
+}
+
+// The configured value is matched case-insensitively; pass undefined to unset it.
+function issueProject(...configured) {
+  const repository = configured.length ? configured[0] : testRepo.toUpperCase();
+  if (repository === undefined)
+    delete process.env.DAEDLO_GITHUB_TEST_REPOSITORY;
+  else process.env.DAEDLO_GITHUB_TEST_REPOSITORY = repository;
+  return createProject();
+}
+
+const repositoryPages = (
+  repository,
+  { account, label, metadata, next = 1 },
+) => {
+  const head =
+    meta(account) +
+    '<meta name="octolytics-dimension-repository_nwo" content="' +
+    repository +
+    '">' +
+    (metadata === null
+      ? ""
+      : '<meta name="octolytics-dimension-repository_public" content="' +
+        metadata +
+        '">');
+  const nav =
+    '<nav aria-label="Repository"><a href="/' +
+    repository +
+    '">Code</a><a href="/' +
+    repository +
+    '/issues">Issues <span class="Counter">0</span></a></nav>';
+  const page = (body) => ({
+    contentType: "text/html",
+    body: html(head, nav + body),
+  });
+  const row = (issue) =>
+    '<li><h3><a data-testid="issue-pr-title-link" href="/' +
+    repository +
+    "/issues/" +
+    issue.number +
+    '">' +
+    escapeHtml(issue.title) +
+    "</a></h3><span>#" +
+    issue.number +
+    ' · <a data-testid="created-by-login" href="/' +
+    issue.author +
+    '">' +
+    issue.author +
+    "</a> opened</span></li>";
+  return {
+    home: page(
+      '<div id="repo-title-component"><strong itemprop="name"><a href="/' +
+        repository +
+        '">' +
+        repository.split("/")[1] +
+        "</a></strong>" +
+        (label ? '<span class="Label">' + label + "</span>" : "") +
+        "</div><main>README</main>",
+    ),
+    // Newest first, as the adapter's query asks.
+    issues: (issues) =>
+      page(
+        '<main><a href="/' +
+          repository +
+          '/issues/new">New issue</a>' +
+          (issues.length
+            ? '<ul aria-label="Issues">' +
+              issues
+                .toSorted((a, b) => b.number - a.number)
+                .map(row)
+                .join("") +
+              "</ul>"
+            : '<div class="blankslate"><h3>No results</h3></div>') +
+          "</main>",
+      ),
+    form: page(
+      '<main><h1>Create new issue</h1><form method="post" action="/' +
+        repository +
+        "/issues/" +
+        next +
+        '"><label for="title">Add a title</label>' +
+        '<input id="title" name="title">' +
+        '<textarea aria-label="Add a description" name="body"></textarea>' +
+        '<button type="submit">Create</button></form></main>',
+    ),
+    issue: (issue, author) =>
+      page(
+        '<main><h1><bdi data-testid="issue-title">' +
+          escapeHtml(issue.title) +
+          "</bdi> <span>#" +
+          issue.number +
+          '</span></h1><div><a data-testid="issue-body-header-author" href="/' +
+          author +
+          '">' +
+          author +
+          "</a> opened this issue</div></main>",
+      ),
+    missing: {
+      status: 404,
+      contentType: "text/html",
+      body: html(meta(account), "<main>Page not found</main>"),
+    },
+  };
+};
+
+// The list omits an issue for its first `lag` reads.
+function listed(issues) {
+  return issues.filter((issue) => {
+    if (issue.lag <= 0) return true;
+    issue.lag--;
+    return false;
+  });
+}
+
+async function issueFixture(github, project, exercise, options = {}) {
+  const {
+    start = "home",
+    repository = testRepo,
+    account = fixtureLogin,
+    label = "Private",
+    metadata = "false",
+  } = options;
+  const context = await browser.newContext({ serviceWorkers: "block" });
+  const posts = [];
+  const first = github.requests.length;
+  let session, flowTab;
+  try {
+    await context.route("**/*", async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      let tab = null;
+      try {
+        tab = request.frame().page();
+      } catch {}
+      github.requests.push({
+        host: url.host,
+        method: request.method(),
+        path: url.pathname,
+        query: url.searchParams.get("q"),
+        // Requests from any tab other than the one the flow drives.
+        readback: tab !== flowTab,
+      });
+      const [, owner, name, section, item, ...extra] = url.pathname.split("/");
+      const slug = owner + "/" + name;
+      if (
+        url.origin !== new URL(project.url).origin ||
+        ![testRepo, otherTestRepo].includes(slug) ||
+        extra.length
+      )
+        return route.abort();
+      const issues = github.issues.get(slug) ?? [];
+      const pages = repositoryPages(slug, {
+        account,
+        label,
+        metadata,
+        next: issues.length + 1,
+      });
+      // The form posts to the next issue's URL: a fulfilled redirect would
+      // bypass routing.
+      if (request.method() === "POST") {
+        if (section !== "issues" || item !== String(issues.length + 1))
+          return route.abort();
+        const title = new URLSearchParams(request.postData() ?? "").get(
+          "title",
+        );
+        const created = [
+          {
+            number: issues.length + 1,
+            title: title.trim(),
+            author: account,
+            lag: github.lag,
+          },
+        ];
+        if (github.mode === "duplicate")
+          created.push({ ...created[0], number: created[0].number + 1 });
+        github.issues.set(slug, [...issues, ...created]);
+        posts.push(slug);
+        return route.fulfill(pages.issue(created[0], account));
+      }
+      if (request.method() !== "GET") return route.abort();
+      if (section === undefined) return route.fulfill(pages.home);
+      if (section === "issues" && item === undefined) {
+        if (github.mode === "list_unavailable") return route.abort();
+        return route.fulfill(pages.issues(listed(issues)));
+      }
+      if (section === "issues" && item === "new")
+        return route.fulfill(pages.form);
+      const issue = issues.find((i) => String(i.number) === item);
+      if (section === "issues" && issue)
+        return route.fulfill(
+          github.mode === "issue_unavailable"
+            ? pages.missing
+            : pages.issue(issue, github.pageAuthor ?? issue.author),
+        );
+      return route.abort();
+    });
+    flowTab = await context.newPage();
+    const paths = { home: "", issues: "/issues", form: "/issues/new" };
+    await flowTab.goto(
+      new URL("/" + repository + paths[start], project.url).href,
+    );
+    session = await createDriverSession({
+      page: flowTab,
+      context,
+      enginePath: project.enginePath,
+      adapter: project.createAdapter({ page: flowTab, context }),
+    });
+    session.setSpeed("fast");
+    await exercise(session, flowTab, {
+      posts,
+      requests: () => github.requests.slice(first),
+    });
+    const tabs = context.pages();
+    assert.equal(tabs.length, 1, "Every readback tab is closed");
+    assert.equal(tabs[0], flowTab);
+  } finally {
+    try {
+      await session?.close();
+    } finally {
+      await context.close();
+      // A later fixture starts with every stored issue listed.
+      for (const issues of github.issues.values())
+        for (const issue of issues) issue.lag = 0;
+    }
+  }
+}
+
+const enabled = (snapshot, id) =>
+  snapshot.commands.find((c) => c.id === id) ??
+  snapshot.recipes.find((r) => r.id === id);
+
+function assertNoPrivateValues(value, name) {
+  const text = JSON.stringify(value).toLowerCase();
+  assert.equal(text.includes(testRepo), false, name + ": repository");
+  assert.equal(text.includes(fixtureLogin), false, name + ": login");
+}
+
+const listPath = "/" + testRepo + "/issues";
+// Readback requests around the create POST: the list before it, then the issue
+// page and the list after it, all from tabs other than the flow's.
+function readbackRequests(requests) {
+  const post = requests.findIndex((r) => r.method === "POST");
+  const reads = (from, to, test) =>
+    requests.slice(from, to).filter((r) => r.readback && test(r));
+  const list = (r) => r.method === "GET" && r.path === listPath;
+  const issue = (r) =>
+    r.method === "GET" && r.path.startsWith(listPath + "/") && !list(r);
+  return {
+    post,
+    listBefore: reads(0, post < 0 ? undefined : post, list),
+    listAfter: post < 0 ? [] : reads(post + 1, undefined, list),
+    issueAfter: post < 0 ? [] : reads(post + 1, undefined, issue),
+    all: requests.filter((r) => r.readback),
+  };
+}
+
+// What GitHub's issues list shows, read from a separate page of the fixture.
+async function listedIssues(page) {
+  const tab = await page.context().newPage();
+  try {
+    await tab.goto(
+      new URL(listPath + "?q=" + encodeURIComponent(listQuery), project.url)
+        .href,
+    );
+    return await tab
+      .locator('[data-testid="issue-pr-title-link"]')
+      .evaluateAll((links) =>
+        links.map((link) => link.getAttribute("href") + " " + link.textContent),
+      );
+  } finally {
+    await tab.close();
+  }
+}
+
+async function createAndExpectUnknown(github, project, name) {
+  const stored = github.issues.get(testRepo).length;
+  let reads;
+  await issueFixture(
+    github,
+    project,
+    async (session, page, { posts, requests }) => {
+      const before = await session.snapshot();
+      const result = await session.execute(
+        "create_issue",
+        { title: "Daedlo check" },
+        before.revision,
+      );
+      assert.equal(result.execution, "completed", name);
+      assert.equal(result.outcome.kind, "unknown", name);
+      assert.equal(result.effect.status, "uncertain", name);
+      assert.deepEqual(posts, [testRepo], name);
+      assert.ok(github.issues.get(testRepo).length > stored, name);
+      assert.equal(
+        new URL(page.url()).pathname,
+        listPath + "/" + (stored + 1),
+        name,
+      );
+      reads = readbackRequests(requests());
+      assert.ok(reads.listBefore.length >= 1, name + ": list before");
+      assert.equal(reads.issueAfter.length, 1, name + ": issue page");
+      assertNoPrivateValues(
+        [result, session.report({ runId: result.runId })],
+        name,
+      );
+    },
+    { start: "form" },
+  );
+  return reads;
+}
+
+async function checkTestIssues() {
+  const github = createGitHub();
+  // Daedlo's own code must not call any network API in this check.
+  const fetches = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    fetches.push(String(input?.url ?? input));
+    throw Error("Network requests from Node are blocked in this check.");
+  };
+  try {
+    const project = issueProject();
+
+    // Saved: the recipe clicks Issues, New issue and Create, then reads the
+    // issue page and the issues list back in another tab.
+    await issueFixture(
+      github,
+      project,
+      async (session, page, { posts, requests }) => {
+        const before = await session.snapshot();
+        assert.equal(before.state.id, "github.signed_in_as_expected");
+        assert.equal(enabled(before, "open_issues").enabled, true);
+        assert.equal(enabled(before, "create_test_issue").enabled, true);
+        const result = await session.runRecipe(
+          "create_test_issue",
+          before.revision,
+        );
+        assert.equal(result.ok, true, result.error);
+        assert.equal(result.execution, "completed");
+        assert.equal(result.outcome.kind, "success");
+        assert.equal(
+          result.outcome.label,
+          "Exactly one matching issue confirmed",
+        );
+        assert.equal(result.effect.status, "saved");
+        assert.deepEqual(posts, [testRepo]);
+        assert.deepEqual(
+          github.issues.get(testRepo).map((issue) => issue.title),
+          ["Daedlo check"],
+        );
+        assert.equal(new URL(page.url()).pathname, listPath + "/1");
+        const reads = readbackRequests(requests());
+        assert.ok(reads.post > 0, "the issue was posted");
+        assert.ok(reads.listBefore.length >= 1, "list read before the click");
+        assert.deepEqual(
+          reads.issueAfter.map((r) => r.path),
+          [listPath + "/1"],
+          "the new issue page is loaded fresh",
+        );
+        assert.equal(reads.listAfter.length, 1, "list read after the click");
+        for (const read of [...reads.listBefore, ...reads.listAfter])
+          assert.equal(read.query, listQuery, "all states, newest first");
+        assertNoPrivateValues(
+          [
+            result,
+            await session.snapshot(),
+            session.report({ runId: result.runId }),
+            session.report(),
+          ],
+          "saved recipe",
+        );
+      },
+    );
+
+    // Saved from separate commands; GitHub stores the trimmed title.
+    await issueFixture(github, project, async (session, page, { posts }) => {
+      for (const [command, params] of [
+        ["open_issues", {}],
+        ["open_new_issue", {}],
+        ["create_issue", { title: "  Second check  " }],
+      ]) {
+        const { revision } = await session.snapshot();
+        const result = await session.execute(command, params, revision);
+        assert.equal(result.outcome?.kind, "success", command);
+        assert.equal(
+          result.effect.status,
+          command === "create_issue" ? "saved" : "not_attempted",
+          command,
+        );
+      }
+      assert.equal(posts.length, 1);
+      assert.equal(github.issues.get(testRepo).at(-1).title, "Second check");
+    });
+    console.log(
+      "PASS test issue saved; issue page and issues list read back in a separate tab agree",
+    );
+
+    // An empty title is refused by the model: nothing is typed, clicked or read.
+    for (const title of ["", "   "]) {
+      const stored = github.issues.get(testRepo).length;
+      await issueFixture(
+        github,
+        project,
+        async (session, page, { posts, requests }) => {
+          const listBefore = await listedIssues(page);
+          const before = await session.snapshot();
+          const from = requests().length;
+          assert.equal(enabled(before, "create_issue").enabled, true);
+          const result = await session.execute(
+            "create_issue",
+            { title },
+            before.revision,
+          );
+          assert.equal(result.ok, false);
+          assert.equal(result.execution, "rejected");
+          assert.equal(result.error_code, "title_required");
+          assert.equal(result.effect.status, "not_attempted");
+          assert.deepEqual(posts, []);
+          assert.deepEqual(
+            requests()
+              .slice(from)
+              .filter((r) => r.readback),
+            [],
+            "no readback tab",
+          );
+          assert.equal(github.issues.get(testRepo).length, stored);
+          assert.equal(await page.locator("#title").inputValue(), "");
+          assert.equal(new URL(page.url()).pathname, listPath + "/new");
+          assert.deepEqual(await listedIssues(page), listBefore);
+        },
+        { start: "form" },
+      );
+    }
+    console.log(
+      "PASS empty issue title rejected before any input, write or readback; the list is unchanged",
+    );
+
+    // Guards: wrong repository, public repository and wrong account.
+    for (const [name, options, code] of [
+      ["wrong repository", { repository: otherTestRepo }, "wrong_repository"],
+      [
+        "public repository",
+        { label: "Public", metadata: "true" },
+        "not_private",
+      ],
+      ["no visibility metadata", { metadata: null }, "not_private"],
+      ["wrong account", { account: "other-account" }, "wrong_account"],
+    ]) {
+      for (const [start, command, params] of [
+        ["home", "open_issues", {}],
+        ["issues", "open_new_issue", {}],
+        ["form", "create_issue", { title: "Daedlo check" }],
+      ]) {
+        const stored = (github.issues.get(options.repository ?? testRepo) ?? [])
+          .length;
+        await issueFixture(
+          github,
+          project,
+          async (session, page, { posts, requests }) => {
+            const before = await session.snapshot();
+            const address = page.url();
+            assert.equal(enabled(before, command).enabled, false, name);
+            if (start === "home")
+              assert.equal(
+                enabled(before, "create_test_issue").enabled,
+                false,
+                name,
+              );
+            const result = await session.execute(
+              command,
+              params,
+              before.revision,
+            );
+            assert.equal(result.execution, "rejected", name);
+            assert.equal(result.error_code, code, name + " " + command);
+            assert.equal(result.effect.status, "not_attempted", name);
+            assert.deepEqual(posts, [], name);
+            assert.deepEqual(readbackRequests(requests()).all, [], name);
+            assert.equal(page.url(), address, name);
+            assert.equal(
+              (github.issues.get(options.repository ?? testRepo) ?? []).length,
+              stored,
+              name,
+            );
+          },
+          { ...options, start },
+        );
+      }
+    }
+    // On its own page the test repository must show the Private label.
+    await issueFixture(
+      github,
+      project,
+      async (session) => {
+        const before = await session.snapshot();
+        assert.equal(enabled(before, "open_issues").enabled, false);
+        const result = await session.execute(
+          "open_issues",
+          {},
+          before.revision,
+        );
+        assert.equal(result.error_code, "not_private");
+        assert.equal(result.effect.status, "not_attempted");
+      },
+      { label: null },
+    );
+    console.log(
+      "PASS wrong repository, public repository and wrong account refused before any click",
+    );
+
+    // The issues list can lag: a new issue listed within the wait is saved.
+    github.lag = 2;
+    await issueFixture(
+      github,
+      project,
+      async (session, page, { posts, requests }) => {
+        const before = await session.snapshot();
+        const result = await session.execute(
+          "create_issue",
+          { title: "Daedlo check" },
+          before.revision,
+        );
+        assert.equal(result.outcome.kind, "success");
+        assert.equal(result.effect.status, "saved");
+        assert.deepEqual(posts, [testRepo]);
+        const { listAfter } = readbackRequests(requests());
+        assert.equal(listAfter.length, 3, "two lagging reads, then listed");
+        console.log(
+          "PASS issues list lagging 2 reads confirmed on list read 3 of " +
+            listAttempts,
+        );
+      },
+      { start: "form" },
+    );
+
+    // Readback that disagrees or is incomplete is never success.
+    github.lag = 1000;
+    const started = Date.now();
+    const lagging = await createAndExpectUnknown(
+      github,
+      project,
+      "list never catches up",
+    );
+    assert.equal(lagging.listAfter.length, listAttempts);
+    const waited = Date.now() - started;
+    assert.ok(waited < 20_000, "bounded wait: " + waited + " ms");
+    github.lag = 0;
+    console.log(
+      "PASS issues list still lagging after " +
+        listAttempts +
+        " reads gives unknown",
+    );
+    for (const [name, change] of [
+      ["two matching issues", { mode: "duplicate" }],
+      ["issue page shows another author", { pageAuthor: "other-account" }],
+      ["issue page unavailable", { mode: "issue_unavailable" }],
+    ]) {
+      Object.assign(github, change);
+      await createAndExpectUnknown(github, project, name);
+      Object.assign(github, { mode: "normal", pageAuthor: null });
+    }
+    console.log(
+      "PASS duplicate title, another author and a missing issue page give unknown",
+    );
+
+    // Without the list read before the click there is no baseline: no click.
+    github.mode = "list_unavailable";
+    await issueFixture(
+      github,
+      project,
+      async (session, page, { posts }) => {
+        const before = await session.snapshot();
+        const result = await session.execute(
+          "create_issue",
+          { title: "Daedlo check" },
+          before.revision,
+        );
+        assert.equal(result.ok, false);
+        assert.equal(result.execution, "rejected");
+        assert.equal(result.effect.status, "not_attempted");
+        assert.equal(result.firstFailure?.check, "issues_list_before_create");
+        assert.equal(result.firstFailure?.write, "not_dispatched");
+        assert.deepEqual(posts, []);
+        assert.equal(await page.locator("#title").inputValue(), "");
+      },
+      { start: "form" },
+    );
+    github.mode = "normal";
+    console.log("PASS unreadable issues list before the click: nothing typed");
+
+    // Configuration: issue actions need owner/name; account actions do not.
+    for (const value of [undefined, "not-a-repository", "a/b/c"]) {
+      const configured = issueProject(value);
+      await issueFixture(
+        github,
+        configured,
+        async (session, page, { posts }) => {
+          const before = await session.snapshot();
+          assert.equal(before.state.id, "github.signed_in_as_expected");
+          for (const id of ["open_issues", "create_test_issue"]) {
+            assert.equal(enabled(before, id).enabled, false, String(value));
+            assert.match(
+              enabled(before, id).reason,
+              /DAEDLO_GITHUB_TEST_REPOSITORY/,
+            );
+          }
+          const verified = await session.execute(
+            "verify_account",
+            {},
+            before.revision,
+          );
+          assert.equal(verified.outcome.kind, "success");
+          const refused = await session.execute(
+            "open_issues",
+            {},
+            before.revision,
+          );
+          assert.equal(refused.execution, "rejected");
+          assert.match(refused.error_code, /^test_repository_(unset|invalid)$/);
+          assert.deepEqual(posts, []);
+        },
+      );
+    }
+    console.log(
+      "PASS issue actions unavailable without a valid DAEDLO_GITHUB_TEST_REPOSITORY",
+    );
+
+    // No request in any of these runs went to GitHub's API, from the browser
+    // or from Node, and the adapter has no API client or token.
+    assert.ok(github.requests.some((r) => r.readback));
+    assert.deepEqual(
+      github.requests.filter((r) => r.host !== "github.com"),
+      [],
+    );
+    assert.deepEqual(fetches, []);
+    const adapter = await readFile(
+      new URL("./project.mjs", import.meta.url),
+      "utf8",
+    );
+    assert.doesNotMatch(adapter, /api\.github\.com|\bfetch\(|_TOKEN\b/);
+    console.log("PASS no request to api.github.com; the save check uses pages");
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.DAEDLO_GITHUB_TEST_REPOSITORY;
+  }
+}
+
 try {
+  await checkTestIssues();
   await checkExactRepository();
   await checkRepositoryFilter(true);
   await checkRepositoryFilter(false);
@@ -534,5 +1231,9 @@ try {
     "PASS missing destination witnesses, changed account and unexpected route",
   );
 } finally {
-  await browser.close();
+  try {
+    await browser.close();
+  } finally {
+    offline.close();
+  }
 }

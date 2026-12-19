@@ -199,6 +199,57 @@ staged site, and `acceptance.mjs`, `site-style-browser.mjs`,
 `public-launch-browser.mjs` and `onboarding-browser.mjs` passed (Node 24.22.2,
 Playwright 1.65.0, Chromium 158).
 
+## Test issues in a private GitHub repository · December 12, 2026
+
+**Offline checks passed. The live run on github.com has not happened yet.**
+The [GitHub integration](../integrations/github/README.md) model is now
+version 4. A **Create a test issue** recipe opens the Issues tab, then the
+**New issue** form, then creates the issue, in the one private repository named
+by `DAEDLO_GITHUB_TEST_REPOSITORY`. The Rust model refuses each step unless the
+configured account is signed in, the URL and GitHub's repository metadata both
+name that repository, and GitHub marks it private. A blank title is refused as
+`title_required` before anything is typed. The save is checked through
+GitHub's pages only, with no API call and no token: before the click the
+adapter reads the repository's issues list in a separate tab and notes the
+highest issue number; after it, another tab loads the new issue's page (same
+repository, exact title, author `DAEDLO_GITHUB_LOGIN`) and the issues list (all
+states, newest first), read up to 6 times 1.5 seconds apart while the new issue
+is not listed yet. Success requires both pages to agree on exactly one issue
+with that title by that account above the noted number, numbered as the page
+the click landed on.
+
+Opening the issue form takes two commands because the runtime re-authorizes
+every click against a fresh observation. GitHub's tab links navigate inside the
+page, so a second click in the same command would race the first navigation.
+
+The [protocol checks](../integrations/github/model-test.mjs) failed first
+against the version 3 model, which lacked the commands, then passed. In the
+[isolated Chromium cases](../integrations/github/synthetic-test.mjs), synthetic
+GitHub pages, including the issue page and issues list the readback loads,
+covered a saved issue confirmed by both pages, blank titles rejected with
+nothing typed, posted or read and the list unchanged, and wrong-repository,
+public-repository, missing-metadata and wrong-account refusals before any
+click. A list that lags two reads and then shows the issue gave success on its
+third read. Two matching issues, an issue page showing another author, a
+missing issue page and a list still lagging after 6 reads each gave `unknown`
+with the effect `uncertain`. An unreadable list before the click stopped the
+run with nothing typed. No request went to `api.github.com`, from the browser
+or from Node, and every readback tab was closed. Against the earlier
+token-based adapter the saved case failed with `unknown`; with duplicate
+detection, the issue page's author or the wait removed, the matching cases
+failed. Reports and snapshots contained neither the repository nor the login.
+
+**Found while testing: the existing browser check reached github.com.**
+Playwright 1.65.0 does not route the target of a redirect returned by
+`route.fulfill`. The "correct metadata on wrong route" case therefore fetched
+a real GitHub page, signed out, and failed in 3 of 5 runs on `main`. That case
+now moves to the other repository in the page, and the test browser uses a
+proxy that refuses every connection, so any unserved request fails offline.
+
+The GitHub selectors for the **Private** label, the Issues tab, the issue form,
+the issue title and author, and the issues list rows and their authors come
+from GitHub's known markup and still need the live run to confirm them.
+
 ## Website type and spacing pass (package E) · December 12, 2026
 
 **PASS — local checks on the Mac mini with the full staged site (rc.1 to
