@@ -6,13 +6,13 @@
     <title>Did it save? — Daedlo</title>
     <meta
       name="description"
-      content="Watch a browser flow and check what the application kept. Run a sample save in three commands, or inspect a recorded keyboard save in Roots, our own app."
+      content="Watch a browser flow and check what the application kept. Run a sample save in three commands, or replay a Roots check-in after a lost reply."
     />
     <meta name="theme-color" content="#071210" />
     <meta property="og:title" content="Did it save? — Daedlo" />
     <meta
       property="og:description"
-      content="Watch a browser flow and check what the application kept. Run a sample save in three commands, or inspect a recorded keyboard save in Roots, our own app."
+      content="Watch a browser flow and check what the application kept. Run a sample save in three commands, or replay a Roots check-in after a lost reply."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://daedlo.com/" />
@@ -74,7 +74,7 @@
               <a href="#record">See a recorded run <span aria-hidden="true">↓</span></a>
             </div>
             <p class="needs">
-              <b>3 commands</b> · macOS or Linux · Node 22 or 24 · no account
+              <b>3 commands</b> · macOS or Linux · Node 22 or 24 · Rust · no account
             </p>
           </div>
           <div class="experiment" role="region" aria-label="Synthetic save demo" aria-describedby="experiment-note">
@@ -135,60 +135,64 @@
         <div class="band">
           <p class="meta">Recorded run</p>
           <p class="small">
-            Roots · recorded <time datetime="2026-11-09">9 Nov 2026</time> ·
-            alpha.9 candidate · synthetic data
+            Roots · recorded <time datetime="2026-12-14">14 Dec 2026</time> ·
+            alpha.13 source · synthetic data
           </p>
         </div>
-        <h2 id="record-title">One save, <i class="editorial">three answers.</i></h2>
+        <h2 id="record-title">Two attempts, <i class="editorial">one check-in.</i></h2>
         <p class="lead">
-          We saved a Journal entry with the keyboard. Reloading the browser
-          returned the same row with zero new writes.
+          We saved a daily check-in in Roots, our own app. The test dropped
+          the server’s reply. Would trying again create a duplicate?
         </p>
         <div class="proof">
           <div class="receipt wide">
-            <p class="seal"><span>Evidence <b>checked</b> 9 Nov</span></p>
-            <p class="receipt-head">Receipt · keyboard save</p>
+            <p class="seal"><span>Evidence <b>checked</b> 14 Dec</span></p>
+            <p class="receipt-head">Receipt · daily check-in</p>
             <ol>
               <li>
                 <p class="q">
                   <span class="tick" aria-hidden="true"
                     ><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6" /></svg></span
-                  >Did the flow run?
+                  >What did the browser send?
                 </p>
-                <p class="a">10 of 10 steps completed</p>
-                <p class="src">source: the controlled browser</p>
+                <p class="a">2 identical requests</p>
+                <p class="src">The retry used the same request ID.</p>
               </li>
               <li>
                 <p class="q">
                   <span class="tick" aria-hidden="true"
                     ><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6" /></svg></span
-                  >Did the app say it saved?
+                  >Did Roots show a save?
                 </p>
-                <p class="a">The Journal showed the entry</p>
-                <p class="src">source: the application’s own state</p>
+                <p class="a">Confirmed on retry</p>
+                <p class="src">Roots kept the original feeling and note.</p>
               </li>
               <li>
                 <p class="q">
                   <span class="tick" aria-hidden="true"
                     ><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6" /></svg></span
-                  >Is the record really there?
+                  >What did Daedlo find?
                 </p>
-                <p class="a">1 new row, still there after reload</p>
-                <p class="src">source: an independent API read</p>
+                <p class="a">1 check-in, 0 writes on reload</p>
+                <p class="src">An independent API read matched the draft.</p>
               </li>
             </ol>
             <div class="receipt-foot">
-              <p>One keyboard save in Roots, our own app.</p>
-              <a href="/demo.html#roots-recording"
-                >Inspect the Roots recording <span aria-hidden="true">↗</span></a
+              <a href="/checkin-evidence.json"
+                >Inspect the evidence (JSON) <span aria-hidden="true">↗</span></a
               >
             </div>
           </div>
           <figure class="viewer">
-            <a href="/demo-roots-save.png">
-              <img src="/demo-roots-save.png" alt="The recorded Roots viewer with one entry in Journal and ten completed steps. Open the full-size capture." width="1440" height="900" loading="lazy" />
+            <a class="capture" href="/checkin-today.png">
+              <img src="/checkin-today.png" alt="Roots Today before the retry. Good is selected, the note is intact and the past three weeks appear beside it. Open the full-size capture." width="1366" height="905" loading="lazy" />
             </a>
-            <figcaption>Recorded viewer · alpha.9 candidate <a href="/demo-roots-evidence.json">Evidence JSON ↗</a></figcaption>
+            <figcaption>
+              <span>Roots Today · reply lost</span>
+              <a class="replay-link" href="/checkin.html"
+                >Replay the check-in <span aria-hidden="true">↗</span></a
+              >
+            </figcaption>
           </figure>
         </div>
       </section>
@@ -208,7 +212,7 @@
               <h3>Download the sample</h3>
               <p>
                 <a
-                  href="https://github.com/givtaj/daedlo/archive/00ca36b9055ecc78912997d3e382ced938d747dc.zip"
+                  href="https://github.com/givtaj/daedlo/archive/585d09a4beef70dd1eea571d6b82d7680a1b46f6.zip"
                   >Sample source (ZIP)</a
                 >. You need Node.js 22 or 24 with npm,
                 <a href="https://rustup.rs">rustup</a> and a C linker (Xcode
@@ -219,7 +223,7 @@
             <li>
               <h3>Run three commands</h3>
               <p>
-                In the extracted <code class="nowrap">daedlo-00ca36b…</code>
+                In the extracted <code class="nowrap">daedlo-585d09a…</code>
                 folder, in order.
               </p>
               <div class="command">
@@ -229,8 +233,8 @@ npm run sample:save</code></pre>
               </div>
               <p>
                 On an Apple silicon Mac with a fast connection, the first run
-                took about half a minute, mostly downloading Chromium and Rust
-                (about 435 MB). The last command goes quiet while Rust builds.
+                took under a minute, mostly downloading Chromium and Rust
+                (about 435 MB). While Rust builds, the last command prints a progress line every 10 seconds.
                 Later runs take about 7 seconds.
               </p>
             </li>
@@ -256,7 +260,7 @@ npm run sample:save</code></pre>
               <p>
                 To run a new save, choose <strong>Discard draft</strong>, then
                 <strong>Save an example note</strong>. Press <kbd>Ctrl+C</kbd>
-                in the terminal when you finish. Both reports stay on disk.
+                in the terminal before you close it. Both reports stay on disk.
               </p>
             </li>
           </ol>
@@ -393,7 +397,9 @@ npm run sample:save</code></pre>
           <p>
             We built Daedlo to answer questions we kept asking about Roots, our
             own app. Would a draft survive a trip away? Could a lost save
-            response be retried without a duplicate?
+            response be retried without a duplicate? See the
+            <a href="/demo.html#roots-recording">November Journal recording</a>
+            in the archive.
           </p>
           <a id="workflow" href="/workflow.html"
             >Explore the two workflow illustrations</a
@@ -402,7 +408,13 @@ npm run sample:save</code></pre>
       </section>
     </main>
     <footer class="site-footer-links wrap">
-      <p>Daedlo · Make “it works” something you can show.</p>
+      <div>
+        <p>Daedlo · Make “it works” something you can show.</p>
+        <p class="byline">
+          Built by <a href="https://givtaj.github.io/">Aidin Givtaj</a> ·
+          <a href="https://givtaj.github.io/projects/daedlo/">Case study</a>
+        </p>
+      </div>
       <nav aria-label="Footer navigation">
         <div>
           <p class="footer-group" id="footer-product">Product</p>

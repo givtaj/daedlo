@@ -1,5 +1,204 @@
 # Verification record
 
+## First users: ready check, page evidence, `passed`, full reports · December 14, 2026
+
+**PASS on the Mac mini (Node 22.20.0, Rust 1.96.0) and against the hosted Roots
+demo.** Issues 100 to 107 came from building the Roots demo integration. The CLI
+now waits for an optional `ready(page)` check before its first step, a step that
+did not pass keeps the page text (500 characters, form fields left out) and a
+JPEG screenshot with form fields masked, every result carries `passed`,
+`--report` keeps every completed run, `x.fill(..., { instant: true })` enters a
+long value in one guarded step, models can declare `writes` per command, and
+`--exit-after-startup` closes the CLI once scripted checks finish.
+
+Before the fix, 18 of the 19 new unit and CLI tests failed on main with real
+assertions, for example "No session before the app has drawn 1 !== 0", "Unknown
+option: --exit-after-startup", "f.driver.onRunCompleted is not a function", an
+effect reported `saved` instead of `not_attempted` for read-only commands, and a
+4,001-character fill typed one key at a time. The 19th checks that undeclared
+commands keep calling the effect hook, which main already does.
+
+The full CI test list ran on the Mac at 13c3fea. `npm run check`, Rust fmt,
+clippy, test and build passed, `npm test` passed 382 of 382, the Roots example
+11 of 11, and e2e, motion, controls, CLI (21 of 21), viewer (49 of 49),
+authorization and cleanup, Ninja UI, both starter suites, sample save, both
+managed-starter suites and evidence passed. Universal passed 300 of 300 twice.
+The Swagger, GitHub and Roots-demo engines built and their tests passed,
+including the 7 synthetic Roots cases (the GitHub engine has no tests, so it
+only shows that it compiles).
+
+That run found one failure the branch caused: the packaged consumer copy of
+`cli-stalled-finalization.test.mjs` kept the new `../src/project-ready.mjs`
+import, which `tests/release-installed-controls.test.mjs` caught.
+`tests/installed-controls-acceptance.mjs` now rewrites it like the other two
+imports. It also showed that the new page panel sat inside the result card's
+132 px cap, so the card now drops the cap while the panel shows. At 7bf3193, `npm
+run check`, release and alpha4 tests (911 passed, 1 skipped for missing
+migration bundle settings), the viewer grid (29 of 29) and the three packaged
+consumer steps from `ci.yml` (bundle, installation kit, installed acceptance
+with the starter and Swagger) passed from a clean checkout. At 3c36a85, which
+only removes a wrong wait from `viewer-first-failure-browser.mjs`, that test and
+`npm run check` passed, and its screenshot shows the whole panel without
+scrolling inside the card.
+
+Against the hosted Roots demo, 3 rounds of `cli.mjs --project
+integrations/roots-demo/project.mjs --exit-after-startup --report` each exited
+by itself with code 0 in 16 to 17 s and printed PASS for every check. Each
+report held 17 runs with `runsOmitted` 0 while the session itself evicted one.
+Two runs a round have `passed: false`, both expected: Roots' empty-note
+validation and the 4,001-character note that Daedlo refuses. Both kept the page
+text and a screenshot. In a round with the viewer, Ctrl+C closed the CLI with
+code 0.
+
+## Roots Today on the Daedlo homepage · December 14, 2026
+
+[Generation 78](https://github.com/givtaj/daedlo/actions/runs/49360879541)
+on `d7dc4c0` activated at 100% but **failed** live verification. The
+new homepage image returned 404 throughout the two-minute window. The
+other 95 files matched. The signed catalog matched its checkpoint.
+The preview read the file from disk, while Wrangler excluded it. The
+extended website check reproduced the missing rule for `checkin-today.png`
+and now checks each public file in the manifest against `.assetsignore`.
+With the exact image rule added, 139 staged tests passed. Local Wrangler
+served the expected image bytes. The homepage, replay and archive passed
+in Chromium at 1366, 390 and 320 pixels including a no-script fallback.
+
+The [first deployment](https://github.com/givtaj/daedlo/actions/runs/49353706421)
+of [#108](https://github.com/givtaj/daedlo/pull/108) on `333008c` activated
+generation 77 at 100%. The live step saw a missing draft capture and then a
+sitemap mismatch, so the workflow **failed**. The official live verifier later
+**passed** in one pass on the same publication, using the saved signed
+checkpoints and a reconstruction matching the complete publisher manifest.
+All 95 public assets and 10 private paths passed. The replay worked in
+Chromium at 1366, 390 and 320 CSS pixels and with scripts disabled.
+
+That deployment linked to the new check-in from below the November Journal
+example. The new homepage tests failed on the old provenance and missing
+Today capture. They now pass locally. The receipt, image, replay and evidence
+at `/#record` refer to the same lost reply. The original November recording
+remains in the [archive](../website/public/demo.html#roots-recording).
+
+The [recording](../website/public/checkin-evidence.json) was repeated with
+Daedlo `97a626e`, Chromium 151 and the same isolated Roots build. The recorder
+excludes the fixture account footer and captures both Today columns after the
+lost reply. The normal save, retry and injected comparison reproduced their
+original results. The test database was removed. The staged site passed
+139 tests, the manifest and acceptance checks, Chromium replay, keyboard,
+touch emulation, no-script, public launch and style checks. Both Rust model
+tests, `npm run check` and the website test inventory also passed.
+
+## Roots demo Journal compatibility · December 14, 2026
+
+**PASS locally** for the [Journal adapter](../integrations/roots-demo/README.md)
+after integrating main `8efd980`. A local copy of the adapter from `98f20a0`
+created a demo on the redesigned Roots build, then failed the start check
+with “Page not recognised”. Its observation expected the old email and banner
+sentence. The adapter now verifies the demo address through the read-only
+Profile field in a separate tab when it sees the new banner. Fresh Journal
+evidence must come from the same demo account.
+
+On Roots `b26e1539`, a full local Worker and disposable D1, the three browser
+checks passed. The valid entry appeared once in a fresh tab, the empty note
+produced validation with no change, and the 4,001-character input was refused
+before save. A mismatched owner could not confirm a write. An invited account
+stayed outside demo mode. The test used the merged engine binary and a copy
+of the adapter with its target changed to the fixture's loopback origin.
+The browser allowed only that origin. The test fixture completed cleanup.
+
+The offline suite also passed with the previous screen, the new countdown,
+a changed identity, an ordinary account, duplicates, delayed reads, a busy
+demo and a bot check. All five Journal and two check-in Rust tests passed,
+as did `npm run check`, adapter formatting, public metadata, 139 staged site
+tests and the check-in replay browser test. The replay's previously recorded
+source and assets are unchanged. No check in this run sent a write to the
+hosted demo. Deployment and hosted CI remain unverified for this candidate.
+
+## Roots daily check-in replay · December 14, 2026
+
+**PASS locally** for the [check-in recording](../integrations/roots/checkin/README.md)
+and [public replay](../website/public/checkin.html). Daedlo source base
+`a619a4d` with the local check-in integration ran against Roots
+`b26e1539bc89`. The [sanitized receipt](../website/public/checkin-evidence.json)
+records both source revisions, build digests, browser version, three outcomes
+and the SHA-256 of each reviewed panel. The separate Journal evidence is unchanged.
+
+Before implementation, the browser could not find a link from the homepage to
+the new recording. The content check also failed on the missing archive link.
+The new interactive page leaves the existing archive script-free.
+
+Node 24.22.2 and Chromium 151 ran the Daedlo alpha.13 source driver and Rust
+model against full-mode Roots, a local Worker and disposable D1. Each case used
+a fresh browser context and a synthetic owner on 14 December in Europe/Madrid
+with seed 42. A normal save sent one request. A dropped reply after a 201 left
+the original draft locked and the save uncertain. Retrying sent a byte-identical
+body and returned the same record. Both cases reloaded without writes and
+matched an independent API read. In a third case, removing the note from a
+copy of the read made the comparison fail and Daedlo report `unknown`.
+All three ended with one active row per owner for that day. Fixture cleanup
+completed. This checks the recorded executions only.
+
+The integration passed two Rust model tests, formatting and Clippy. The
+committed-tree website inventory, `npm run check` and public metadata check
+passed. Without staged releases, 136 of 139 website tests passed. The three
+that require release files passed after staging the 12 cached public archives
+and signed feed. All 139 staged tests passed. The website acceptance script
+checked 98 public entries. Style, public launch (45 checks), onboarding (23)
+and the new replay passed in local Chromium 158. The replay exercised keyboard
+and touch controls at 1366, 390 and 320 px, the injected comparison, the
+JavaScript-disabled fallback and a guard against unexpected network access.
+
+Hosted CI, deployment, actual phones, Safari and installed-package acceptance
+were outside this local check.
+
+## daedlo.com/get-started sends visitors to Get started · December 13, 2026
+
+**PASS locally — Cloudflare's local runtime and the full staged site on the Mac
+mini. Live readback is pending until the next daily publish.** The tester
+invitation links to `/get-started`, which returned 404 because the page is
+`install.html`, served at `/install`. `website/public/_redirects` now sends
+`/get-started` and `/get-started/` to `/install` with a temporary 302. Wrangler
+reads the file from the asset folder like `_headers` and never uploads it as an
+asset. The manifest accepts only 302 redirects from an unused one-segment path
+to an existing page, the local preview follows the same rules, and the live
+check expects `/_redirects` to return 404.
+
+Under `wrangler dev` 4.158.0, the version the daily publish pins, on the staged
+site: `/get-started` and `/get-started/` returned 302 to `/install` and kept
+`?from=invite`, following the redirect reached the Get started page, `/install`
+returned 200 with the CSP and `nosniff` headers, `/install.html` returned 307 to
+`/install`, and `/_redirects`, `/_headers` and an unknown path returned 404 with
+the 404 page. Wrangler parsed 2 valid redirect rules. The match is
+case-sensitive, so `/GET-STARTED` stays a 404. `wrangler deploy --dry-run`
+passed without credentials and logged that it ignores `_redirects` as an asset;
+it does not check the rules, which Cloudflare reads at deployment.
+
+`npm run check` passed. Release tests passed 419 of 419 (the publisher suites
+and the website test inventory). Website tests passed 138 of 138 on the staged
+site (rc.1 to alpha.13 and a signed feed), and 135 of 138 unstaged, with the
+usual three staged-only failures. `acceptance.mjs` counted 91 public entries,
+including `_redirects`. `site-style-browser.mjs`, `public-launch-browser.mjs`
+(45 of 45) and `onboarding-browser.mjs` (23 of 23) passed (Node 24.22.2).
+
+## Sample ZIP moved to the source that prints build progress · December 13, 2026
+
+**PASS — a fresh download of the new sample ZIP and local checks on the Mac
+mini with the full staged site (rc.1 to alpha.13 and the live signed feed).**
+The homepage, Get started and docs now link the sample ZIP of `585d09a`, the
+merge of pull request 93, and name its folder `daedlo-585d09a…`. They say the
+last command prints a progress line every 10 seconds while Rust builds,
+instead of saying it goes quiet.
+
+The ZIP was downloaded with curl and extracted as
+`daedlo-585d09a4beef70dd1eea571d6b82d7680a1b46f6`. With empty Cargo and rustup
+folders, the third command downloaded Rust 1.96.0, printed `Still building`
+lines at 10, 20 and 30 s, and printed the monitor URL after 35.4 s. The viewer
+ended on Rejected with the Refused label, Ctrl+C stopped the sample in 0.15 s,
+and both reports were written. A warm run took 6.2 s and printed no progress
+line because it finished in under 10 s. Website tests passed 135 of 135 on the
+staged site, and `acceptance.mjs`, `site-style-browser.mjs`,
+`public-launch-browser.mjs` and `onboarding-browser.mjs` passed (Node 24.22.2,
+Playwright 1.65.0, Chromium 158).
+
 ## Test issues in a private GitHub repository · December 12, 2026
 
 **Offline checks passed. The live run on github.com has not happened yet.**
@@ -50,6 +249,79 @@ proxy that refuses every connection, so any unserved request fails offline.
 The GitHub selectors for the **Private** label, the Issues tab, the issue form,
 the issue title and author, and the issues list rows and their authors come
 from GitHub's known markup and still need the live run to confirm them.
+
+## Website type and spacing pass (package E) · December 12, 2026
+
+**PASS — local checks on the Mac mini with the full staged site (rc.1 to
+alpha.13 and the live signed feed).** Section headings that were tracked at
+-0.05em to -0.055em on Get started, Docker Compose, updates, privacy, the
+teaching page and Recorded runs now use -0.045em, and the Recorded runs serif
+italics use -0.02em, matching the homepage. On phones, the docs page's command
+blocks scroll sideways instead of wrapping mid-token, and the docs and
+Universal contents links, the breadcrumb, Copy buttons, back links and the kit's
+checksum links are at least 44 px tall. The docs page's four command blocks,
+the sample's three commands among them, have Copy buttons from the existing
+`docs-copy.js`. The note under the first-run prompt is set at 15 px in ink,
+up from 12 px in grey, because it now carries the Codex advice.
+
+`site-style-browser.mjs` gained two checks: no visible h2 or h3 on a current
+page is tracked tighter than about -0.045em or has a serif italic tighter than
+about -0.02em, and on a 390 px screen the docs commands scroll and those links
+are at least 44 px tall. Before the CSS changed it failed with "compose.html
+heading tracking is too tight"; afterwards it passed. `public-launch-browser.mjs`
+now also runs the docs copy check on the docs page; it passed, as did
+`onboarding-browser.mjs`, `acceptance.mjs` and all 135 website tests.
+
+## First-tester run of the live site, and Codex on the agent prompt · December 12, 2026
+
+**PASS — the sample, followed from daedlo.com exactly as written, on an M4 Mac
+mini (macOS 27.2.1, Node 22.20.0, npm 10.9.3, Xcode Command Line Tools
+installed).** Every run used empty npm, Playwright, Cargo and rustup folders, a
+freshly downloaded sample ZIP of `00ca36b`, and a shell with no Rust on its
+path. Timings: ZIP 1.3 s (5 MB), `npm ci` 1.5 s (16 MB),
+`npx playwright install chromium` 14.5 s (308 MB), first `npm run sample:save`
+29.9 s to the viewer URL (113 MB, of which 27 s printed nothing after
+`Building the disposable note model…`), second run 7.0 s, Ctrl+C 0.2 s. The
+three commands took about 46 s and 437 MB. Without Rust the sample stopped in
+0.3 s with the rustup command; installing rustup that way took 11.7 s and
+132 MB. The viewer opened on **Rejected** with the **Refused** badge and
+`Pending draft`; **Discard draft** then **Save an example note** ended
+Completed, Saved, "Exactly one matching note confirmed". `saved.json` and
+`rejected.json` matched the docs (`completed / success / saved`;
+`rejected / recipe_disabled / not_attempted`). Not covered: a Mac without Xcode
+Command Line Tools or Node, Intel Macs, Linux and Windows, and Finder
+extraction (curl and unzip give the same folder).
+
+**Changes from that run.** The sample now prints a progress line every 10 s
+while it builds; before the change the cancellation test, extended to wait
+for that line, failed with "A slow build printed no progress", and afterwards
+the three sample browser tests passed. The ZIP link then still named
+`00ca36b`, so the site kept saying the last command goes quiet until the pin
+moved to `585d09a` on December 13. The homepage and
+Get started say the first run took under a minute, the homepage's requirements
+line names Rust, its step 3 says to press Ctrl+C before closing the terminal,
+and the docs give the cached run as about seven seconds. Website tests passed
+132 of 135; the 3 failures need a staged release, as before.
+
+**Codex ran the first-run prompt once, unattended: installation PASS, browser
+launch BLOCKED inside its sandbox, flow and refusal PASS once launched outside
+it.** Codex CLI 0.177.1, its configured model at medium reasoning, default
+`workspace-write` sandbox with network access, on a 60-line Node notes app
+(`POST /api/notes` refuses an empty title with 422). The prompt was the live
+page's text plus one line naming the flow, the refused case, the kit folder and
+that no one would reply. In 4 minutes and 3 setup attempts it verified the kit,
+built `qa/daedlo` (Rust model, adapter, launcher, README) and left the app's
+manifest unchanged. Its launch failed with `MachPortRendezvousServer:
+Permission denied`, and its two requests to run outside the sandbox could not
+be approved in `codex exec`. Running its own `sh qa/daedlo/launch.sh` outside
+the sandbox, the flow ended `completed / success / saved` with one
+`First note` read back and still listed after reload, and on a new launch the
+empty title ended `completed / validation / rejected` with nothing written.
+Caveats: this Codex profile already held Daedlo notes and skills from earlier
+work, so it was not a newcomer's agent; Cargo and Chromium caches were warm;
+nobody watched the viewer while Codex worked. The Get started note, the docs and
+the README now say Codex ran it this way and to approve its request to run the
+launch outside the sandbox. Gemini CLI has not run the prompt.
 
 ## Daily publish waits out the previous Worker version · December 9, 2026
 

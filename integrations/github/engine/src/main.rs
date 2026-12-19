@@ -374,6 +374,7 @@ impl ApplicationModel for GitHub {
             params,
             changes_session: false,
             recipe_only: false,
+            writes: None,
         });
         ModelDescriptor {
             id: "github_session_check".into(),

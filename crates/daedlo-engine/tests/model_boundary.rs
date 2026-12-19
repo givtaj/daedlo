@@ -463,3 +463,20 @@ fn typed_model_receives_validated_scope_for_authorization_and_verification() {
         "{result}"
     );
 }
+
+#[test]
+fn hello_carries_declared_writes_and_omits_undeclared_ones() {
+    let mut descriptor = serde_json::to_value(descriptor()).unwrap();
+    descriptor["commands"][0]["writes"] = json!(false);
+    descriptor["commands"][3]["writes"] = json!(true);
+    let engine = Engine::new(Model {
+        descriptor: serde_json::from_value(descriptor).unwrap(),
+    });
+    let commands = engine.dispatch(request("hello", json!({})))["descriptor"]["commands"].clone();
+    assert_eq!(commands[0]["writes"], json!(false));
+    assert_eq!(commands[3]["writes"], json!(true));
+    assert!(commands[1].get("writes").is_none(), "{commands}");
+    let mut invalid = serde_json::to_value(self::descriptor()).unwrap();
+    invalid["commands"][0]["writes"] = json!("yes");
+    assert!(serde_json::from_value::<ModelDescriptor>(invalid).is_err());
+}

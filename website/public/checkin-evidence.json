@@ -1,0 +1,62 @@
+{
+  "synthetic": true,
+  "recordedOn": "2026-12-14",
+  "timezone": "Europe/Madrid",
+  "seed": 42,
+  "runtime": {
+    "source": "97a626ee0470a73212c97f6cad9c2e7dd3db136c",
+    "node": "v24.22.2",
+    "version": "0.1.4-alpha.13",
+    "modelSha256": "5ac0529269fd24a233e7c947339d8968b2adffc3203c501eb222805ffcfd3870",
+    "recorderSha256": "0a1cab1b5f3c2c458e8259dc2200c51cb76b5d7253935cd5bcbadcabfb080b07",
+    "chromium": "151.0.7922.34"
+  },
+  "application": {
+    "sourceBase": "85dfe9e0bbcb9a7495cce06ea6a8aef79886e9ca",
+    "build": "local full-mode candidate",
+    "workerSha256": "adcd7ae9bb8d6538d5f6ee930ee0dd5fbc764e59835cac9dff594b7e41f348df",
+    "assetsSha256": "8d7d047dd1535c6c4d5000e4b00e8037ba41967ac19ae30da132baa73feccda0"
+  },
+  "runs": {
+    "normal": {
+      "saveRequests": 1,
+      "writesOnReload": 0,
+      "activeRecords": 1,
+      "originalIntentMatched": true,
+      "injectedMissingNote": false,
+      "afterReload": "success",
+      "saveOutcome": "success",
+      "initialEffect": "saved"
+    },
+    "lostReply": {
+      "saveRequests": 2,
+      "writesOnReload": 0,
+      "activeRecords": 1,
+      "originalIntentMatched": true,
+      "injectedMissingNote": false,
+      "afterReload": "success",
+      "saveOutcome": "recoverable_error",
+      "initialEffect": "uncertain",
+      "retryOutcome": "success",
+      "sameRequest": true
+    },
+    "missingNote": {
+      "saveRequests": 2,
+      "writesOnReload": 0,
+      "activeRecords": 1,
+      "originalIntentMatched": true,
+      "injectedMissingNote": true,
+      "afterReload": "unknown",
+      "saveOutcome": "recoverable_error",
+      "initialEffect": "uncertain",
+      "retryOutcome": "success",
+      "sameRequest": true
+    }
+  },
+  "captures": {
+    "draft": "3831ea07f5737028073ec714ce615bcd2563df307b471766eb50864717bed29d",
+    "today": "8d9bfb845dcbd46981dd9fae619f3372a8ab81ee1dff60d8dc147c6014db16f2",
+    "uncertain": "6984ad766577eba6ca9e343804dca79b82c92b6c8686cef6faaea9a72326d9f2",
+    "saved": "59dd052c3410bef250a7d7e41628e02a0c9e66a1c8d39b75674b866ecc2d266b"
+  }
+}

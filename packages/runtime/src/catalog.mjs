@@ -91,6 +91,8 @@ export function validateDescriptor(d, adapter) {
         "invalid_descriptor",
         "Command recipe-only scope must be boolean.",
       );
+    if (c.writes !== undefined && typeof c.writes !== "boolean")
+      reject("invalid_descriptor", "Command writes must be boolean.");
     if (!object(c.params) || typeof adapter.handlers?.[c.id] !== "function")
       reject(
         "missing_handler",

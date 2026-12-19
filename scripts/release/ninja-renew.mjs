@@ -333,6 +333,7 @@ const SOURCE_FILES = [...PUBLIC_FILES]
 const PRIVATE_PATHS = [
   "/.env",
   "/_headers",
+  "/_redirects",
   "/.assetsignore",
   "/wrangler.jsonc",
   "/updates/private.pem",

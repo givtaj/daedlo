@@ -36,6 +36,17 @@ and evidence summary preserve the Architecture Studio recording from 11 October
 their own identities. The separate sketches on `/workflow.html` are labelled
 as illustrations. Private traces and customer source must never enter this tree.
 
+## Roots check-in replay
+
+The homepage and recorded runs index link to `/checkin.html`. The replay
+presents a normal result and an injected missing-note comparison after a
+lost reply. The controls only change the page in memory. The separate link to
+the hosted Roots demo leaves the replay. The evidence section includes three
+panels from the real browser and the [sanitized results](public/checkin-evidence.json).
+The [recording instructions](../integrations/roots/checkin/README.md) describe
+the source runtime, local Worker, synthetic fixture and publishing boundary.
+The earlier Journal recording keeps its existing URL and evidence.
+
 ## Interactive save press
 
 The homepage simulates editing Lake to River in memory in the current tab.
@@ -261,6 +272,7 @@ node website/tests/acceptance.mjs
 node website/tests/onboarding-browser.mjs --website-root website
 node website/tests/public-launch-browser.mjs --website-root website
 node website/tests/site-style-browser.mjs --website-root website
+node website/tests/checkin-browser.mjs --website-root website
 node --check website/public/onboarding.js
 node --check website/public/workflow.js
 node --check website/scripts/serve.mjs
@@ -281,9 +293,16 @@ ephemeral port unless `DAEDLO_PREVIEW_PORT` is set. Stop only that owned process
 
 Edit `templates/install.html` and rerun staging to render the page; never edit the
 generated page directly. Keep every new public asset explicitly listed in both
-`scripts/manifest.mjs` and `public/.assetsignore`. `_headers` and `.assetsignore`
-are deployment control files, not downloadable content. The strict manifest also
-includes `wrangler.jsonc`; freeze its bytes together with the public assets.
+`scripts/manifest.mjs` and `public/.assetsignore`. `_headers`, `_redirects` and
+`.assetsignore` are deployment control files, not downloadable content. The strict
+manifest also includes `wrangler.jsonc`; freeze its bytes together with the public
+assets.
+
+`public/_redirects` sends `/get-started`, the address in the tester invitation, to
+the Get started page at `/install`. Cloudflare reads it at deployment, skips lines
+it cannot parse and follows a redirect even where a page exists, so the manifest
+accepts only temporary (302) redirects from an unused one-segment path to an
+existing page. The local preview follows the same rules.
 
 `wrangler.jsonc` is the retained Cloudflare configuration for `daedlo.com`.
 Provider preflight, deployment, rollback identity and live download readback are

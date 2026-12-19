@@ -6,7 +6,7 @@ import test from "node:test";
 
 const sourceSite = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const site = resolve(process.env.DAEDLO_WEBSITE_ROOT ?? sourceSite, "public");
-const sampleCommit = "00ca36b9055ecc78912997d3e382ced938d747dc";
+const sampleCommit = "585d09a4beef70dd1eea571d6b82d7680a1b46f6";
 const plain = (html) =>
   html
     .replace(/<[^>]*>/g, "")
@@ -149,8 +149,8 @@ test("the sample save is the first thing a docs reader meets, with requirements 
   for (const sentence of [
     "The sample has been run on Apple silicon Macs and, in CI, on Ubuntu 24.04. Intel Macs and Windows are untested. Node 26 has not been tried. The pinned Playwright has no Chromium build for macOS 13, Ubuntu 20.04, Debian 11 or anything older.",
     "The README inside the ZIP starts with the same three commands",
-    "The third command prints Building the disposable note model… and then stays silent while Rust builds the model.",
-    "With everything cached, a run took about eight seconds on an Apple silicon Mac.",
+    "The third command prints Building the disposable note model… and then a Still building line every 10 seconds while Rust builds the model.",
+    "With everything cached, a run took about seven seconds on an Apple silicon Mac.",
     "The sample runs from source, so its reports name the source’s runtime version, which can differ from the released kit.",
     "Rust is not installed means no cargo command was found on this terminal’s PATH: install rustup as the message says and open a new terminal.",
     "If a version manager offers to switch to the Node version in the source’s .nvmrc, either answer works.",
@@ -267,6 +267,12 @@ test("the setup routes state what is assisted and what is unverified", async () 
       "Browser app with your coding agent Open your application repository in your coding agent (Codex, Claude Code, Gemini CLI or a similar one) on an Apple silicon Mac with macOS 14 or later. Run the agent on that Mac, not as a cloud task: the viewer opens at a local address.",
     ),
     "The browser route must name the macOS floor and rule out cloud tasks.",
+  );
+  assert.ok(
+    setup.includes(
+      "Codex’s sandbox cannot start Chromium, so approve Codex’s request to run the Daedlo launch outside it.",
+    ),
+    "On 12 December 2026 Codex built a working integration but its sandbox kept Chromium from starting.",
   );
   assert.match(setup, /unverified on Linux and Intel Macs/);
   assert.match(setup, /one case the app should refuse/);

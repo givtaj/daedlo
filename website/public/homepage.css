@@ -488,9 +488,9 @@ h2 .editorial {
 .proof {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.25fr);
-  gap: 5%;
+  gap: 4%;
   align-items: center;
-  margin-top: 56px;
+  margin-top: 52px;
 }
 .proof .wide ol {
   grid-template-columns: 1fr;
@@ -522,7 +522,7 @@ h2 .editorial {
 .viewer {
   margin: 0;
   border-radius: 14px;
-  padding: clamp(14px, 2vw, 28px);
+  padding: clamp(12px, 1.5vw, 22px);
   background: radial-gradient(ellipse at 75% 30%, #165745, var(--night));
   box-shadow: 0 16px 40px #0e3c2a15;
   color: #daeee7;
@@ -538,16 +538,32 @@ h2 .editorial {
 .viewer figcaption {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
   margin-top: 16px;
   font: 12px/1.5 var(--mono);
 }
-.viewer a {
-  color: var(--mint);
+.viewer .capture {
+  display: block;
+}
+.viewer .replay-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 18px;
+  background: var(--mint);
+  color: var(--night);
+  border-radius: 30px;
+  font: 650 15px/1.35 var(--sans);
+  text-decoration: none;
+}
+.viewer .replay-link:hover {
+  background: var(--paper);
 }
 .viewer a:focus-visible {
-  display: block;
   outline-color: var(--mint);
 }
 #record .lead {
@@ -566,11 +582,23 @@ h2 .editorial {
 }
 @media (max-width: 970px) {
   .proof {
-    grid-template-columns: 1fr;
-    gap: 32px;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 26px;
+    gap: 56px;
+  }
+  #record .lead {
+    margin-bottom: 0;
+  }
+  .viewer {
+    grid-row: 1;
   }
   .viewer figcaption {
     font-size: 11px;
+  }
+}
+@media (max-width: 520px) {
+  .viewer .replay-link {
+    width: 100%;
   }
 }
 .try {

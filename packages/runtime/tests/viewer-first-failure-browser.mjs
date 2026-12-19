@@ -1,6 +1,7 @@
 // Real Chromium checks over a synthetic note page; not customer acceptance.
 // Covers a strict-locator failure before any write, a post-write assertion,
-// and the viewer's rendering of the retained first failed check.
+// and the viewer's rendering of the retained first failed check and of the
+// page text and screenshot kept for a step that did not pass.
 import assert from "node:assert/strict";
 import http from "node:http";
 import { once } from "node:events";
@@ -66,6 +67,7 @@ test("viewer shows the first failed check from pre-write and post-write Chromium
       page: app,
       context: app.context(),
       enginePath,
+      pageEvidence: true,
       adapter: {
         model: { id: "test", version: "1" },
         observe: async () => ({
@@ -188,6 +190,31 @@ test("viewer shows the first failed check from pre-write and post-write Chromium
       await ui.locator("#effect-label").innerText(),
       /Execution: Failed · Application effect: Uncertain/,
     );
+    assert.match(post.page.text, /^Synthetic notes Draft Save$/);
+    assert.equal(post.page.screenshot, true);
+    await ui.waitForFunction(() => {
+      const image = document.querySelector("#result-page-screenshot");
+      return (
+        !document.querySelector("#result-page").hidden &&
+        !image.hidden &&
+        image.complete &&
+        image.naturalWidth > 0
+      );
+    });
+    assert.equal(
+      await ui.locator("#result-page-text").innerText(),
+      "“Synthetic notes Draft Save”",
+    );
+    // The card grows past its compact cap so the page shows without an inner scroll.
+    const card = await ui.evaluate(() => {
+      const element = document.querySelector("#last-result");
+      return {
+        height: element.getBoundingClientRect().height,
+        cap: getComputedStyle(element).maxHeight,
+      };
+    });
+    assert.notEqual(card.cap, "132px");
+    assert.ok(card.height > 132, `Result card height ${card.height}`);
     const report = JSON.stringify(driver.report({ runId: post.runId }));
     assert.doesNotMatch(report, new RegExp(secret));
     assert.doesNotMatch(report, /api\/notes/);

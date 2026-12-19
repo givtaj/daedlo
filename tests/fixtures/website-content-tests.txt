@@ -1,3 +1,4 @@
+The Roots check-in replay has its own synthetic evidence and an injected comparison
 a missing first-run report is explained before managed recovery
 a public visitor can find the source and contributor guidance from the homepage
 a symlink cannot substitute the directory containing the reviewed Universal guide
@@ -57,6 +58,7 @@ manifest rejects uncurated public entry session.log
 model migration guidance requires full review and preserves the same store and rollback
 native supervisor fixes require a separate tools bootstrap and current safety proof
 older migration remains explicitly historical and standalone Swagger remains separate
+only temporary static redirects to existing pages are accepted
 preview returns actual curated ZIP, checksum and metadata MIME types and rejects private paths
 preview serves signed metadata and public key with separate cache rules, never private paths
 production header rules keep the mutable feed fresh and immutable releases cached
@@ -106,6 +108,7 @@ the hosted asset rules and sitemap admit the exact Universal guide
 the integration guide corrects the frozen alpha.11 Swagger filenames
 the integration guide pairs a write and a read with their actual evidence
 the integration guide retains bounded reusable Swagger support
+the invitation address /get-started leads to the Get started page
 the link preview is a curated 1200 by 630 JPEG small enough for chat apps
 the managed-update prompt preserves existing ownership and reads the packaged recovery guides
 the nested Universal guide and existing docs index have distinct clean routes and manifest entries
@@ -114,6 +117,7 @@ the note under the prompt says the prompt is new and where to report problems
 the outcome list and the closing callout say what a tester can rely on
 the public docs give readers on-site paths to an example, setup and troubleshooting
 the recording index links each run to its own evidence before its original capture
+the redirect rules are a deployment control file, not a public download
 the reviewed homepage artwork and typeface are served from the curated site
 the sample save comes before the agent route on the get-started page
 the sample save is the first thing a docs reader meets, with requirements CI actually covers
