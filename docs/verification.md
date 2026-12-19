@@ -1,5 +1,32 @@
 # Verification record
 
+## Published Roots Today and live Journal verification · December 14, 2026
+
+**PASS** on [daedlo.com/#record](https://daedlo.com/#record) after
+[#111](https://github.com/givtaj/daedlo/pull/111). [Generation 79](https://github.com/givtaj/daedlo/actions/runs/49362274765)
+on `0a36e27` activated version `1d98f839-b24d-41e3-a427-54391b1dab23` at
+100%. After two transient 404s the publisher verified 96 public assets and
+10 private paths. A separate complete live pass succeeded on its first try.
+The signed checkpoint matched the live feed. The curated downloads and
+release selection stayed unchanged. [Main CI](https://github.com/givtaj/daedlo/actions/runs/49362227212)
+passed all five jobs, including installed-package checks on Node 22 and 24.
+
+Live Chromium at 1366, 390 and 320 CSS pixels followed the homepage receipt
+to the illustrated check-in, replayed the retry and independent read, and
+verified that the altered comparison produced Unknown. The archived Journal
+capture remained accessible. The no-script route worked. The public links
+from the homepage to the replay and the Roots welcome page sent no writes.
+
+The Roots dev Worker was published after the website passed. The same browser
+checks passed again. [#110](https://github.com/givtaj/daedlo/pull/110) at
+`d165a68` left the website unchanged. The six Journal model tests and offline
+adapter checks passed. The merged source CLI then ran against the hosted Roots
+demo using three temporary accounts. A fresh tab showed one matching saved
+entry. The blank note produced validation, and Daedlo refused the 4,001-character
+note before clicking. Both negative cases left the count unchanged. The lost
+reply on the website remains a recording from an isolated fixture. Touch
+checks used emulation. Physical phones and Safari were outside this run.
+
 ## First users: ready check, page evidence, `passed`, full reports · December 14, 2026
 
 **PASS on the Mac mini (Node 22.20.0, Rust 1.96.0) and against the hosted Roots
@@ -1467,6 +1494,40 @@ with empty output. Running the CLI file in the installed workspace package with
 Node produced help, history and backup results. Use the
 [corrected alpha.6 CLI commands](universal-alpha6-cli.md).
 
+## Generation 53 public asset investigation — 2026-11-25
+
+**November 24 renewal — FAIL.** The scheduled run deployed `main` commit
+`b4f46bce6deb763508dfb84077e2705d27a8ebdf`. At 15:01:39 UTC Cloudflare
+confirmed Worker `445a15f0-8b07-43f8-8787-390aacdeef1f` serving 100% of
+traffic in deployment `23572284-4811-4eff-8bc7-91f595da8afd`. The live check
+then reported “Live public asset differs from prepared manifest”. It stopped
+on the first attempt after 5.652 seconds. The log and retained event omit
+the failed path, observed byte count and digest. The original cause and
+customer impact remain unknown. [Original job](https://github.com/givtaj/daedlo/actions/runs/45420382307/job/138537989605)
+
+**November 25 readback — PASS.** At 08:33:52 UTC Cloudflare still reported
+the same deployment and traffic allocation. The reconstructed manifest matched
+all 71 rows from the failed run. At 08:35 UTC the project's live verifier passed
+all 68 public assets and nine private-path checks on its first attempt on each
+host, including cache and security headers. The provider check directed the
+same verifier's GETs to the provider hostname and checked redirects on
+that host. Separate GETs confirmed the sizes and SHA-256 digests of all
+33 release downloads on each host. [Apex feed](https://daedlo.com/updates/preview.json)
+
+Both hosts served the exact generation-53 checkpoint, SHA-256
+`06a8a990100a3cfafb0a2c723b52cd31d2a35c65701bb66437b9339071063d3b`.
+The pinned Ed25519 key verified its signature. All ten release entries matched
+generation 52, with alpha.12 latest. The catalog expires December 1 at
+15:01:15 UTC.
+
+Only `/updates.html` and `/updates/preview.json` changed digest between the
+two hosted manifests. Both kept their previous sizes. Ordinary GETs and GETs
+requesting cache revalidation returned generation-53 bytes for both paths on
+both hosts. Either changed file could explain a stale response, but the
+original evidence cannot identify the file or establish that a cache caused
+the mismatch. Leave this deployment in place and allow the normal renewal
+schedule to advance from the authenticated checkpoint.
+
 ## Installed model migration waits for Revert · 2026-11-25
 
 On the first Node 22.23.4 run at merge commit `11561f6`, the Update page
@@ -1554,6 +1615,39 @@ serialized phase files. The later Revert results are recorded above.
 
 [Native browser regression](../tests/native-fixture-preflight-acceptance.mjs) ·
 [Fixture tests](../tests/release-native-fixture.test.mjs)
+
+## Alpha.12 production catalog recovery and renewal — 2026-11-23
+
+The scheduled renewal persisted signed generation 51 and uploaded Worker
+`e6c76f78-305a-465f-8b02-60f6bee885f1`. Cloudflare returned `100146` on the
+version lookup before it created a deployment. Production continued to serve
+generation 50. Both checkpoints verified against the pinned publisher key, and
+all ten release entries matched. [Failed renewal](https://github.com/givtaj/daedlo/actions/runs/45200061420)
+
+Recovery used the original upload and the unexpired generation-51 checkpoint.
+The reconstructed site matched all 71 entries in the failed run's manifest.
+At 17:00:36 UTC Cloudflare activated that Worker at 100% in deployment
+`2970d30b-6ef8-457e-910e-72693ed702c2`. The apex and provider hostname
+served the exact checkpoint. The apex passed all 68 public asset checks and
+nine private-path checks on the first attempt.
+
+The first fresh dispatch timed out waiting for HTTP headers on the alpha.2 ZIP
+during preparation. It persisted no checkpoint and skipped Worker upload and
+activation. A subsequent HTTPS GET returned the exact pinned archive, and the
+apex still matched generation 51. [Preparation timeout](https://github.com/givtaj/daedlo/actions/runs/45223138751)
+
+The normal renewal on `main` at `b4f46bc` restored that checkpoint and
+published generation **52**, which expires **2026-11-30 at 17:05:39 UTC**. At 17:05:50 UTC the workflow verified Worker
+`d2ea2892-2810-46f8-b611-29a466cad2c2` at 100% in deployment
+`710fb10c-f941-4b8a-b5c4-0751928cc012`. All 68 public assets and nine
+private-path checks passed on the first attempt.
+[Successful renewal](https://github.com/givtaj/daedlo/actions/runs/45223632012)
+
+Independent checks verified the signatures for generations 50, 51 and 52.
+All ten release entries stayed identical, with alpha.12 latest. The apex and
+provider hostname served the generation-52 checkpoint byte for byte (SHA-256
+`021af9802b120b1bcfaae730a3c7fe558c272884265d20b8393dd11f7d5c8a4b`).
+All 33 public release files matched their pinned sizes and digests.
 
 ## Native fixture preflight candidate — 2026-11-19
 
