@@ -177,7 +177,14 @@ isolated acceptance gates.
 The [Get started page](https://daedlo.com/install) identifies the kit
 available to download. These notes also cover changes in the source checkout.
 
-Alpha.13 adds opt-in fresh-fixture preflight to the native release tools.
+Alpha.14 is the next candidate and is not released yet. Its runtime can use
+your open Chrome tab, wait for single-page apps with `ready()`, keep the page
+and the first failed check when a step does not pass, and keep every run in
+`--report`. Read `passed`, not `ok`, in project checks. A Rust model that builds
+`CommandDescriptor` with a struct literal adds `writes: None` when rebuilt.
+[Alpha.14 candidate](docs/alpha-release.md)
+
+Alpha.13 added opt-in fresh-fixture preflight to the native release tools.
 A project selector prepares separate inputs for acceptance, health and live use.
 Daedlo checks the request and registered source again before consuming each
 input. Prepare the fixture before setup or launch, then issue the save explicitly.

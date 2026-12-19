@@ -83,7 +83,7 @@ Do not bypass a digest or compatibility failure. A successful check establishes
 package integrity and measured toolchain compatibility, not your application's
 behavior. Keep the verified kit in a durable location for installation and rebuilds.
 
-## Alpha.13 tools bootstrap for existing managed installations
+## Alpha.14 tools bootstrap for existing managed installations
 
 Use the verified **tools bootstrap** above for the new controller, installer
 and managed reference. A runtime-only update keeps the previous controller and
@@ -126,13 +126,15 @@ node installed-tools/node_modules/{{TOOLS_NAME}}/lib/native.mjs preflight --conf
 Use the separate acceptance, health and live inputs for their intended phases.
 Wait for preflight to succeed before setup or launch. A save requires an
 explicit action. Keep the original configuration and restore it at its original
-path after a guarded stop before reopening the slot with alpha.12 tools.
+path after a guarded stop before reopening the slot with alpha.13 tools.
 
-Alpha.13 uses alpha.12's
+Alpha.14 uses alpha.13's
 Playwright dependency closure and manager contract. Review the installed `docs/native-setup.md`,
 `docs/managed-abandonment.md` and `docs/model-migration.md` before using the new
 operations. A reviewed model migration uses the accepted exact runtime and the
 same store; it does not automatically download a runtime update.
+A model rebuilt against the alpha.14 core that builds `CommandDescriptor` with a
+struct literal adds `writes: None`.
 
 ## Existing alpha.3 managed installations
 

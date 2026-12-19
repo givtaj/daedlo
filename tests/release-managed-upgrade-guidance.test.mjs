@@ -6,11 +6,11 @@ for (const path of [
   "docs/public-downloads/START_HERE.md",
   "docs/public-downloads/AGENT_START.md",
 ]) {
-  test(`${path} requires the alpha.13 tools bootstrap for native fixture preflight`, async () => {
+  test(`${path} requires the alpha.14 tools bootstrap and keeps native fixture preflight`, async () => {
     const guide = (
       await fs.readFile(new URL("../" + path, import.meta.url), "utf8")
     ).replace(/\s+/g, " ");
-    assert.match(guide, /alpha\.13[\s\S]*tools bootstrap/i);
+    assert.match(guide, /alpha\.14[\s\S]*tools bootstrap/i);
     assert.match(
       guide,
       /runtime-only update keeps the previous controller and setup tools/i,
