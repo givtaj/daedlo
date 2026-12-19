@@ -21,6 +21,7 @@
 // --alpha12-upgrade uses the published alpha.11 tools/runtime baseline, bootstraps
 // alpha.12 tools, upgrades and rolls back, then reopens the slot with alpha.11 tools.
 // --alpha13-upgrade repeats this complete lifecycle from the public alpha.12 kit.
+// --alpha14-upgrade repeats it from the public alpha.13 kit.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
@@ -57,6 +58,7 @@ for (const arg of args)
       "--alpha11-upgrade",
       "--alpha12-upgrade",
       "--alpha13-upgrade",
+      "--alpha14-upgrade",
       "--alpha9-dependency-migration",
     ].includes(arg),
     "Unsupported upgrade acceptance argument",
@@ -77,6 +79,7 @@ const alpha10Upgrade = args.includes("--alpha10-upgrade");
 const alpha11Upgrade = args.includes("--alpha11-upgrade");
 const dependencyMigration = args.includes("--alpha9-dependency-migration");
 const bootstrapPairs = [
+  { previous: 13, next: 14 },
   { previous: 12, next: 13 },
   { previous: 11, next: 12 },
 ];
@@ -186,6 +189,8 @@ const baselinePins = {
     "4c9c747f7530984db09e859783f447ba720c87bc5b41b609039453644230249c",
   "0.1.4-alpha.12":
     "fa69913ddcea6cf52df9879d9a36eec3b2a47423854deeccdb2bc8c00d3a7d2b",
+  "0.1.4-alpha.13":
+    "1aa0589071f0101e4782ad22f548938741d000d29ecd8185aaec7436314e5727",
 };
 assert.ok(
   Object.hasOwn(baselinePins, baselineVersion),
@@ -378,6 +383,7 @@ const result = {
   alpha11Upgrade,
   alpha12Upgrade: bootstrapPair?.next === 12,
   alpha13Upgrade: bootstrapPair?.next === 13,
+  alpha14Upgrade: bootstrapPair?.next === 14,
   baselineRuntimeVersion: baselineVersion,
   baselineToolsVersion,
   dependencyMigration,
