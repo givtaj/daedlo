@@ -88,9 +88,10 @@ async function readRepositoryMarker(page) {
 
 const visibilityMetadata =
   'head meta[name="octolytics-dimension-repository_public"]';
-// GitHub's visibility label sits beside the repository name on its Code page.
+// GitHub's visibility label sits beside the repository name on its Code page
+// (classic and current GitHub).
 const visibilityLabels =
-  ':is(#repo-title-component, :has(> [itemprop="name"])) > .Label';
+  ':is(#repo-title-component, :has(> [itemprop="name"])) > :is(.Label, [data-testid="repo-visibility-label"])';
 
 async function readVisibilityMetadata(page) {
   const values = [];
@@ -126,13 +127,16 @@ const issueTitles = '[data-testid="issue-title"], .js-issue-title';
 // The author link in the issue header (current and classic GitHub).
 const issueAuthors =
   '[data-testid="issue-body-header-author"], .gh-header-meta a.author';
-// Issues list rows: the title link, its row and the author in that row.
+// Issues list rows: the title link, its row and the author in that row, and
+// the empty list. Each list includes the markup GitHub served on 20 Dec 2026.
 const listTitleLinks =
-  'a[data-testid="issue-pr-title-link"], .js-issue-row a.js-navigation-open';
+  'a[data-testid="issue-pr-title-link"], a[data-testid="issue-listitem-title-link"], .js-issue-row a.js-navigation-open';
 const listRow =
   'xpath=ancestor::*[self::li or contains(concat(" ", normalize-space(@class), " "), " js-issue-row ")][1]';
-const listAuthors = '[data-testid="created-by-login"], .opened-by a';
-const emptyList = ".blankslate, .Blankslate";
+const listAuthors =
+  '[data-testid="created-by-login"], [data-testid="author-filter-link"], .opened-by a';
+const emptyList =
+  '.blankslate, .Blankslate, [data-listview-component="items-list"] [data-component="Blankslate"]';
 const nextListPage = 'a[rel="next"]';
 
 async function readIssueTitle(page) {
@@ -158,13 +162,13 @@ function identity(value, expectedAccount) {
 
 async function textIdentity(locator, expectedAccount) {
   const result = [];
-  for (const match of await locator.filter({ visible: true }).all())
+  for (const match of await locator.filter({ visible: true }).all()) {
+    const text = await match.textContent({ timeout: indicatorTimeout });
+    // GitHub's issues list starts each author with a visually hidden label.
     result.push(
-      identity(
-        await match.textContent({ timeout: indicatorTimeout }),
-        expectedAccount,
-      ),
+      identity(text?.replace(/^\s*Filter by author\s/, ""), expectedAccount),
     );
+  }
   return summarize(result);
 }
 
@@ -532,6 +536,12 @@ async function readIssueList(tab, repository, expectedAccount) {
     if (known && !isDeepStrictEqual(known, row)) return null;
     rows.set(shown.number, row);
   }
+  // A list with neither a recognized row nor the empty state was not read.
+  if (
+    !rows.size &&
+    !(await tab.locator(emptyList).filter({ visible: true }).count())
+  )
+    return null;
   const more =
     (await tab.locator(nextListPage).filter({ visible: true }).count()) > 0;
   return listShown(tab.url(), repository) ? { rows, more } : null;

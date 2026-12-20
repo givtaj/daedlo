@@ -347,7 +347,7 @@ const escapeHtml = (value) =>
 function createGitHub() {
   return {
     issues: new Map(),
-    // normal | duplicate | issue_unavailable | list_unavailable
+    // normal | duplicate | issue_unavailable | list_unavailable | foreign_link
     mode: "normal",
     // List reads that still omit a newly created issue, as GitHub's list can.
     lag: 0,
@@ -366,9 +366,12 @@ function issueProject(...configured) {
   return createProject();
 }
 
+// markup: "earlier" is the markup the adapter was first written for; "current"
+// copies the structure of GitHub's public pages on 20 Dec 2026; "unknown" is an
+// issues list the adapter does not recognize.
 const repositoryPages = (
   repository,
-  { account, label, metadata, next = 1 },
+  { account, label, metadata, next = 1, markup = "earlier" },
 ) => {
   const head =
     meta(account) +
@@ -390,29 +393,90 @@ const repositoryPages = (
     contentType: "text/html",
     body: html(head, nav + body),
   });
-  const row = (issue) =>
-    '<li><h3><a data-testid="issue-pr-title-link" href="/' +
-    repository +
-    "/issues/" +
-    issue.number +
-    '">' +
-    escapeHtml(issue.title) +
-    "</a></h3><span>#" +
-    issue.number +
-    ' · <a data-testid="created-by-login" href="/' +
-    issue.author +
-    '">' +
-    issue.author +
-    "</a> opened</span></li>";
+  const lists = {
+    earlier: {
+      row: (issue) =>
+        '<li><h3><a data-testid="issue-pr-title-link" href="/' +
+        repository +
+        "/issues/" +
+        issue.number +
+        '">' +
+        escapeHtml(issue.title) +
+        "</a></h3><span>#" +
+        issue.number +
+        ' · <a data-testid="created-by-login" href="/' +
+        issue.author +
+        '">' +
+        issue.author +
+        "</a> opened</span></li>",
+      rows: (rows) => '<ul aria-label="Issues">' + rows + "</ul>",
+      empty: '<div class="blankslate"><h3>No results</h3></div>',
+    },
+    // Absolute title links, and the author in a filter button whose text
+    // starts with a visually hidden label.
+    current: {
+      row: (issue) =>
+        '<li><div><h3><a href="https://github.com/' +
+        repository +
+        "/issues/" +
+        issue.number +
+        '" data-testid="issue-listitem-title-link"><span>' +
+        escapeHtml(issue.title) +
+        "</span></a></h3></div><div><span>" +
+        repository +
+        "#" +
+        issue.number +
+        '</span><span> · <button type="button" data-testid="author-filter-link">' +
+        '<span class="sr-only">Filter by author </span>' +
+        issue.author +
+        "</button> <span>opened</span></span></div></li>",
+      rows: (rows) =>
+        '<ul role="list" data-listview-component="items-list">' +
+        rows +
+        "</ul>",
+      empty:
+        '<div data-listview-component="items-list"><div role="status">' +
+        '<div data-component="Blankslate"><h2>No results matched your search</h2>' +
+        "</div></div></div>",
+    },
+    unknown: {
+      row: (issue) =>
+        '<li><h3><a href="/' +
+        repository +
+        "/issues/" +
+        issue.number +
+        '">' +
+        escapeHtml(issue.title) +
+        "</a></h3></li>",
+      rows: (rows) => "<ul>" + rows + "</ul>",
+      empty: "<p>No results</p>",
+    },
+  };
+  const list = lists[markup];
+  const name = repository.split("/")[1];
   return {
     home: page(
-      '<div id="repo-title-component"><strong itemprop="name"><a href="/' +
-        repository +
-        '">' +
-        repository.split("/")[1] +
-        "</a></strong>" +
-        (label ? '<span class="Label">' + label + "</span>" : "") +
-        "</div><main>README</main>",
+      markup === "current"
+        ? '<div id="repo-title-component"><div><img alt="' +
+            repository.split("/")[0] +
+            '"><div itemprop="name"><strong><a href="/' +
+            repository +
+            '">' +
+            name +
+            "</a></strong></div>" +
+            (label
+              ? '<span data-testid="repo-visibility-label" data-component="Label">' +
+                label +
+                "</span>"
+              : "") +
+            "</div></div><main>README</main>"
+        : '<div id="repo-title-component"><strong itemprop="name"><a href="/' +
+            repository +
+            '">' +
+            name +
+            "</a></strong>" +
+            (label ? '<span class="Label">' + label + "</span>" : "") +
+            "</div><main>README</main>",
     ),
     // Newest first, as the adapter's query asks.
     issues: (issues) =>
@@ -421,13 +485,13 @@ const repositoryPages = (
           repository +
           '/issues/new">New issue</a>' +
           (issues.length
-            ? '<ul aria-label="Issues">' +
-              issues
-                .toSorted((a, b) => b.number - a.number)
-                .map(row)
-                .join("") +
-              "</ul>"
-            : '<div class="blankslate"><h3>No results</h3></div>') +
+            ? list.rows(
+                issues
+                  .toSorted((a, b) => b.number - a.number)
+                  .map(list.row)
+                  .join(""),
+              )
+            : list.empty) +
           "</main>",
       ),
     form: page(
@@ -476,6 +540,7 @@ async function issueFixture(github, project, exercise, options = {}) {
     account = fixtureLogin,
     label = "Private",
     metadata = "false",
+    markup,
   } = options;
   const context = await browser.newContext({ serviceWorkers: "block" });
   const posts = [];
@@ -511,6 +576,7 @@ async function issueFixture(github, project, exercise, options = {}) {
         label,
         metadata,
         next: issues.length + 1,
+        markup,
       });
       // The form posts to the next issue's URL: a fulfilled redirect would
       // bypass routing.
@@ -538,7 +604,14 @@ async function issueFixture(github, project, exercise, options = {}) {
       if (section === undefined) return route.fulfill(pages.home);
       if (section === "issues" && item === undefined) {
         if (github.mode === "list_unavailable") return route.abort();
-        return route.fulfill(pages.issues(listed(issues)));
+        const list = pages.issues(listed(issues));
+        // The first row links to another repository's issue.
+        if (github.mode === "foreign_link")
+          list.body = list.body.replace(
+            "https://github.com/" + slug + "/issues/",
+            "https://github.com/" + otherTestRepo + "/issues/",
+          );
+        return route.fulfill(list);
       }
       if (section === "issues" && item === "new")
         return route.fulfill(pages.form);
@@ -629,7 +702,7 @@ async function listedIssues(page) {
   }
 }
 
-async function createAndExpectUnknown(github, project, name) {
+async function createAndExpectUnknown(github, project, name, markup) {
   const stored = github.issues.get(testRepo).length;
   let reads;
   await issueFixture(
@@ -660,9 +733,157 @@ async function createAndExpectUnknown(github, project, name) {
         name,
       );
     },
-    { start: "form" },
+    { start: "form", markup },
   );
   return reads;
+}
+
+// A list that loads with the right address and repository but whose rows the
+// adapter does not recognize gives no baseline: nothing is typed or clicked.
+async function checkUnrecognizedList(github, project) {
+  assert.ok(github.issues.get(testRepo).length > 0, "the list has rows");
+  await issueFixture(
+    github,
+    project,
+    async (session, page, { posts, requests }) => {
+      const before = await session.snapshot();
+      const result = await session.execute(
+        "create_issue",
+        { title: "Daedlo check" },
+        before.revision,
+      );
+      assert.ok(
+        readbackRequests(requests()).listBefore.length >= 1,
+        "the list was loaded",
+      );
+      assert.deepEqual(posts, [], "nothing created");
+      assert.equal(await page.locator("#title").inputValue(), "");
+      assert.equal(result.ok, false);
+      assert.equal(result.execution, "rejected");
+      assert.equal(result.effect.status, "not_attempted");
+      assert.equal(result.firstFailure?.check, "issues_list_before_create");
+      assert.equal(result.firstFailure?.write, "not_dispatched");
+    },
+    { start: "form", markup: "unknown" },
+  );
+  console.log(
+    "PASS issues list loaded with unrecognized rows before the click: nothing typed",
+  );
+}
+
+// GitHub's Code page on 20 Dec 2026: its Private label passes the step-1
+// check; a Public label is refused.
+async function checkCurrentLabel(github, project) {
+  await issueFixture(
+    github,
+    project,
+    async (session, page) => {
+      const before = await session.snapshot();
+      const step = enabled(before, "open_issues");
+      assert.equal(step.enabled, true, step.reason);
+      const result = await session.execute("open_issues", {}, before.revision);
+      assert.equal(result.outcome?.kind, "success", result.error_code);
+      assert.equal(result.effect.status, "not_attempted");
+      assert.equal(new URL(page.url()).pathname, listPath);
+    },
+    { markup: "current" },
+  );
+  await issueFixture(
+    github,
+    project,
+    async (session, page) => {
+      const before = await session.snapshot();
+      const result = await session.execute("open_issues", {}, before.revision);
+      assert.equal(result.error_code, "not_private");
+      assert.equal(result.effect.status, "not_attempted");
+      assert.equal(new URL(page.url()).pathname, "/" + testRepo);
+    },
+    { markup: "current", label: "Public" },
+  );
+  console.log(
+    "PASS current Code page markup: Private label passes step 1, Public is refused",
+  );
+}
+
+// GitHub's issues list on 20 Dec 2026, from an empty repository: the readback
+// finds the new issue and reports saved only when both pages agree.
+async function checkCurrentList(github, project) {
+  github.issues.delete(testRepo);
+  // First from the empty list, then with a row to note as the baseline.
+  for (const title of ["Daedlo check", "Second check"]) {
+    await issueFixture(
+      github,
+      project,
+      async (session, page, { posts, requests }) => {
+        const before = await session.snapshot();
+        const result = await session.execute(
+          "create_issue",
+          { title },
+          before.revision,
+        );
+        assert.equal(result.outcome?.kind, "success", title);
+        assert.equal(result.effect.status, "saved", title);
+        assert.deepEqual(posts, [testRepo], title);
+        assert.equal(
+          readbackRequests(requests()).listAfter.length,
+          1,
+          title + ": listed on the first read",
+        );
+      },
+      { start: "form", markup: "current" },
+    );
+  }
+  for (const [name, change] of [
+    ["two matching issues", { mode: "duplicate" }],
+    ["issue page shows another author", { pageAuthor: "other-account" }],
+  ]) {
+    Object.assign(github, change);
+    await createAndExpectUnknown(github, project, name, "current");
+    Object.assign(github, { mode: "normal", pageAuthor: null });
+  }
+  // Only links to this repository's issues are read: a row that links to
+  // another repository's issue makes the list unreadable, so nothing is typed.
+  github.mode = "foreign_link";
+  await issueFixture(
+    github,
+    project,
+    async (session, page, { posts }) => {
+      const before = await session.snapshot();
+      const result = await session.execute(
+        "create_issue",
+        { title: "Daedlo check" },
+        before.revision,
+      );
+      assert.equal(result.firstFailure?.check, "issues_list_before_create");
+      assert.equal(result.effect.status, "not_attempted");
+      assert.deepEqual(posts, []);
+      assert.equal(await page.locator("#title").inputValue(), "");
+    },
+    { start: "form", markup: "current" },
+  );
+  github.mode = "normal";
+  // The whole recipe from the Code page.
+  await issueFixture(
+    github,
+    project,
+    async (session) => {
+      const before = await session.snapshot();
+      const result = await session.runRecipe(
+        "create_test_issue",
+        before.revision,
+      );
+      assert.equal(result.ok, true, result.error);
+      assert.equal(
+        result.outcome.label,
+        "Exactly one matching issue confirmed",
+      );
+      assert.equal(result.effect.status, "saved");
+    },
+    { markup: "current" },
+  );
+  console.log(
+    "PASS current issues list markup: saved when both pages agree, unknown when not; a row linking elsewhere is refused",
+  );
 }
 
 async function checkTestIssues() {
@@ -943,6 +1164,7 @@ async function checkTestIssues() {
     );
     github.mode = "normal";
     console.log("PASS unreadable issues list before the click: nothing typed");
+    await checkUnrecognizedList(github, project);
 
     // Configuration: issue actions need owner/name; account actions do not.
     for (const value of [undefined, "not-a-repository", "a/b/c"]) {
@@ -980,6 +1202,9 @@ async function checkTestIssues() {
     console.log(
       "PASS issue actions unavailable without a valid DAEDLO_GITHUB_TEST_REPOSITORY",
     );
+
+    await checkCurrentLabel(github, project);
+    await checkCurrentList(github, project);
 
     // No request in any of these runs went to GitHub's API, from the browser
     // or from Node, and the adapter has no API client or token.
