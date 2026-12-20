@@ -1,5 +1,78 @@
 # Verification record
 
+## GitHub test issues: current markup and a list read that fails closed · December 20, 2026
+
+**Offline checks pass and the fixed selectors match GitHub's public pages,
+signed out. The signed-in run on github.com, which creates one issue in a
+private test repository: NOT RUN.**
+
+An agent, Claude Opus 5.5, checked [#112](https://github.com/givtaj/daedlo/pull/112)
+for the Daedlo orchestrator, signed out and without the owner's browser or
+account. On the public `givtaj/daedlo` pages it found three defects in the
+[GitHub integration](../integrations/github/README.md):
+
+1. The **Private**/**Public** label selector matched nothing. GitHub now renders
+   the label as `span[data-testid="repo-visibility-label"]` without the `Label`
+   class, so the label read as absent and step 1 would refuse every private
+   repository as `not_private`.
+2. The issues list selectors matched nothing. Each row now has an
+   `a[data-testid="issue-listitem-title-link"]` with an absolute link and shows
+   its author in a `data-testid="author-filter-link"` button whose text starts
+   with a visually hidden "Filter by author". The readback could never confirm
+   a save.
+3. The list read before Create failed open. A list that loaded but whose rows
+   were not recognized came back as empty, not unreadable, so the baseline
+   became 0 and the adapter typed the title and clicked Create, against the
+   README's promise that it creates nothing when the list cannot be read.
+
+New [synthetic cases](../integrations/github/synthetic-test.mjs) failed first
+on `ec6f75d`, the second and third in copies of the test that left out the new
+cases before them. A list served with the right address and repository metadata
+but rows in unrecognized markup let the adapter post an issue (`nothing
+created`: one post instead of none). A Code page in the current markup with the
+**Private** label left **Open test repository issues** disabled with "The test
+repository must show GitHub's Private label". Creating an issue on a list in
+the current markup gave `unknown` instead of `success`.
+
+At `1fd833c`, `readIssueList` returns nothing unless it recognizes at least one
+row or the empty list, so Create stops at `issues_list_before_create` with
+nothing typed. The current selectors sit next to the existing ones for the
+label, the title links, the row authors and the empty list
+(`[data-listview-component="items-list"] [data-component="Blankslate"]`), and
+the author text drops the hidden label. The number parsing already took
+absolute links and only those to the same repository's issues; a new case shows
+that a row linking to another repository's issue stops Create the same way. The
+synthetic GitHub pages now also come in the current markup: a saved issue from
+an empty list and from a list with a row, two matching issues and an issue page
+showing another author giving `unknown`, a **Public** label refused, and the
+whole recipe from the Code page saved. The Rust model is unchanged at version 4.
+
+At `1fd833c`, `npm run check` passed. Rust fmt, clippy with `-D warnings`, test
+(the GitHub engine has no tests, so it only compiles) and build passed.
+`model-test.mjs` printed 2 of 2 PASS lines. `synthetic-test.mjs` printed 18 of
+18 PASS lines, 3 of them new, and exited 0.
+
+The live re-check ran the fixed adapter's own functions in a fresh Chromium
+with no profile, GET only, with requests to `api.github.com` and
+`collector.github.com` refused. On the Code page the label selector matched one
+`repo-visibility-label` reading Public, so the label read `public`, and the
+Issues tab was found. `readIssueList` on the issues list (all states, newest
+first) read all 16 rows, the first with an absolute link; every number parsed
+and every author read as the repository owner. The issue page of #107 gave the
+repository, the exact title and the same author. A search on the same list that
+matches nothing showed "No results matched your search", which the old
+`.blankslate, .Blankslate` did not match. Served offline from that live
+capture, the new empty-list selector matched it once and `readIssueList`
+returned an empty list, not nothing. That made five signed-out page loads, the
+empty search twice because the first capture was cut short. This is evidence
+for signed-out markup only.
+
+The signed-in run on github.com, which creates one issue in a private test
+repository: NOT RUN. The selectors for the **New issue** form, its title
+field, its **Create** button and a private repository's **Private** label still
+need that run. The empty list of a repository with no issues at all and the
+next-page link of a list longer than one page were not seen live either.
+
 ## Published Roots Today and live Journal verification · December 14, 2026
 
 **PASS** on [daedlo.com/#record](https://daedlo.com/#record) after
