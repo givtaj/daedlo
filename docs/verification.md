@@ -78,14 +78,16 @@ only inside the recipe, so step 1's **Private** label check always runs first
 and the title is always `Daedlo check`. The model stays at version 4. Tests
 that ran those steps on their own now drive the recipe, and public metadata on
 the issues list or the form stops it at that step. The list-read cases check
-that step 3's own handler stopped the run: in copies of the adapter without the
-D3 guard or with the old finder, the unrecognized-rows and stray-blankslate
-cases posted an issue again. The **Public** half of the current-markup label
-case now checks that the label reads `public`; with the D1 selector undone it
-read `absent`. At `315d8e3`, `npm run check` and `prettier --check
-integrations/github` passed, Rust fmt, clippy with `-D warnings`, test (no
-tests) and build passed, `model-test.mjs` printed 2 of 2 PASS lines and
-`synthetic-test.mjs` 18 of 18, and both exited 0. The
+that step 3's own handler stopped the run: in a copy of the adapter without the
+fix for defect 3, the unrecognized-rows case posted an issue again, and with the
+old empty-list finder put back, the stray-blankslate case did. The **Public**
+half of the current-markup label case now checks that the label reads
+`public`; with the fix for defect 1 undone, it read `absent`. At `315d8e3`,
+`npm run check` and `prettier --check integrations/github` passed, Rust fmt,
+clippy with `-D warnings`, test (no tests) and build passed, `model-test.mjs`
+printed 2 of 2 PASS lines and `synthetic-test.mjs` 18 of 18, and both exited
+0. The orchestrator ran them all again at `e00817f`, which has the same code,
+with the same results. The
 [README](../integrations/github/README.md) now says when the effect is `saved`
 while the outcome is not `success`, that a duplicate GitHub lists later is not
 seen, and that the list lag is an assumption. This round loaded no page on
