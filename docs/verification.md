@@ -13,13 +13,14 @@ account. On the public `givtaj/daedlo` pages it found three defects in the
 
 1. The **Private**/**Public** label selector matched nothing. GitHub now renders
    the label as `span[data-testid="repo-visibility-label"]` without the `Label`
-   class, so the label read as absent and step 1 would refuse every private
-   repository as `not_private`.
+   class, so the label read as absent. A private repository's Code page in
+   this markup is refused at step 1 as `not_private`, as the synthetic case
+   below showed.
 2. The issues list selectors matched nothing. Each row now has an
    `a[data-testid="issue-listitem-title-link"]` with an absolute link and shows
    its author in a `data-testid="author-filter-link"` button whose text starts
-   with a visually hidden "Filter by author". The readback could never confirm
-   a save.
+   with a visually hidden "Filter by author". On this markup the readback could
+   never confirm a save.
 3. The list read before Create failed open. A list that loaded but whose rows
    were not recognized came back as empty, not unreadable, so the baseline
    became 0 and the adapter typed the title and clicked Create, against the
