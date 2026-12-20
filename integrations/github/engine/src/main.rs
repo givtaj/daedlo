@@ -373,7 +373,9 @@ impl ApplicationModel for GitHub {
             label: label.into(),
             params,
             changes_session: false,
-            recipe_only: false,
+            // Steps 2 and 3 run only inside the recipe, so step 1 has always
+            // checked the Private label on the repository's own page.
+            recipe_only: matches!(id, "open_new_issue" | "create_issue"),
             writes: None,
         });
         ModelDescriptor {

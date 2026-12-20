@@ -7,7 +7,8 @@ const origin = new URL(home).origin;
 const loginPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
 const indicatorTimeout = 1_500;
 const navigationTimeout = 10_000;
-// GitHub's issues list can show a new issue a few seconds after its page opens.
+// An assumption: GitHub's issues list may show a new issue a few seconds after
+// its page opens.
 const listAttempts = 6;
 const listInterval = 1_500;
 // How long a loaded list may take to render its rows or its empty state.
@@ -135,8 +136,10 @@ const listRow =
   'xpath=ancestor::*[self::li or contains(concat(" ", normalize-space(@class), " "), " js-issue-row ")][1]';
 const listAuthors =
   '[data-testid="created-by-login"], [data-testid="author-filter-link"], .opened-by a';
+// Only GitHub's empty-list message inside the list counts, never a blankslate
+// elsewhere on the page.
 const emptyList =
-  '.blankslate, .Blankslate, [data-listview-component="items-list"] [data-component="Blankslate"]';
+  '[data-listview-component="items-list"] [data-component="Blankslate"]';
 const nextListPage = 'a[rel="next"]';
 
 async function readIssueTitle(page) {

@@ -32,6 +32,11 @@ assert.deepEqual(
   ],
   "GitHub exposes the account, repository and test-issue actions",
 );
+assert.deepEqual(
+  hello.descriptor.commands.filter((c) => c.recipeOnly).map(({ id }) => id),
+  [openNewIssue, createIssue],
+  "Steps 2 and 3 run only in the recipe, after the Private label of step 1",
+);
 
 const home = {
   metadata: "expected",
@@ -75,6 +80,18 @@ function snapshot(facts) {
   assert.equal(result.ok, true);
   return result;
 }
+// Steps 2 and 3 of the recipe run only with its context.
+const recipeSteps = { open_new_issue: 1, create_issue: 2 };
+const recipeContext = (command) =>
+  command in recipeSteps
+    ? {
+        recipeContext: {
+          recipe: "create_test_issue",
+          step: recipeSteps[command],
+          session: "github-home",
+        },
+      }
+    : {};
 function execute(facts, command = action, params = {}) {
   const { fingerprint } = snapshot(facts);
   return request("command", {
@@ -82,6 +99,7 @@ function execute(facts, command = action, params = {}) {
     fingerprint,
     command,
     params,
+    ...recipeContext(command),
   });
 }
 function verify(
@@ -97,6 +115,7 @@ function verify(
     command,
     params,
     evidence,
+    ...recipeContext(command),
   });
 }
 
@@ -334,9 +353,11 @@ for (const [value, code] of [
     [form, createIssue, title],
   ]) {
     const configured = { ...facts, test_repository: value };
-    const command = enabled(configured, id);
-    assert.equal(command.enabled, false, `${id} without a valid repository`);
-    assert.match(command.reason, /DAEDLO_GITHUB_TEST_REPOSITORY/);
+    if (id === openIssues) {
+      const command = enabled(configured, id);
+      assert.equal(command.enabled, false, `${id} without a valid repository`);
+      assert.match(command.reason, /DAEDLO_GITHUB_TEST_REPOSITORY/);
+    }
     assert.equal(errorCode(configured, id, params), code);
   }
   const account = { ...home, test_repository: value };
@@ -416,8 +437,26 @@ for (const [after, kind] of [
   assert.equal(verify(after, openIssues, repository).outcome.kind, kind);
 }
 
+// Steps 2 and 3 are not offered on their own and are refused outside the recipe.
+for (const [facts, id, params] of [
+  [issues, openNewIssue, {}],
+  [form, createIssue, title],
+]) {
+  assert.equal(enabled(facts, id), undefined, id);
+  const { fingerprint } = snapshot(facts);
+  assert.equal(
+    request("command", {
+      observation: observation(facts),
+      fingerprint,
+      command: id,
+      params,
+    }).error_code,
+    "recipe_scope_required",
+    id,
+  );
+}
+
 // open_new_issue: the configured repository's issues list.
-assert.equal(enabled(issues, openNewIssue).enabled, true);
 assert.equal(execute(issues, openNewIssue).ok, true);
 for (const [name, facts, code] of [
   ["repository page", repository, "wrong_page"],
@@ -452,7 +491,6 @@ for (const [name, facts, code] of [
     "wrong_account",
   ],
 ]) {
-  assert.equal(enabled(facts, openNewIssue).enabled, false, name);
   assert.equal(errorCode(facts, openNewIssue), code, name);
 }
 const formOpened = verify(form, openNewIssue, issues);
@@ -470,7 +508,6 @@ for (const after of [
 }
 
 // create_issue: the title is checked before any page guard or click.
-assert.equal(enabled(form, createIssue).enabled, true);
 assert.equal(execute(form, createIssue, title).ok, true);
 for (const value of ["", "   ", "\t", "   "]) {
   assert.equal(
@@ -488,8 +525,16 @@ for (const value of ["", "   ", "\t", "   "]) {
 for (const value of ["Line one\nline two", "Tab\tinside", "Bell\u0007"]) {
   assert.equal(errorCode(form, createIssue, { title: value }), "title_invalid");
 }
-assert.equal(execute(form, createIssue, { title: "x".repeat(256) }).ok, true);
-assert.equal(execute(form, createIssue, { title: "x".repeat(257) }).ok, false);
+// A 256-character title passes the title check; only the recipe's own title
+// runs.
+assert.equal(
+  errorCode(form, createIssue, { title: "x".repeat(256) }),
+  "recipe_step_mismatch",
+);
+assert.equal(
+  errorCode(form, createIssue, { title: "x".repeat(257) }),
+  "invalid_params",
+);
 assert.equal(execute(form, createIssue, {}).ok, false);
 assert.equal(execute(form, createIssue, { title: 7 }).ok, false);
 for (const [name, facts, code] of [
@@ -538,7 +583,6 @@ for (const [name, facts, code] of [
   ["issues list", issues, "wrong_page"],
   ["issue page", created, "wrong_page"],
 ]) {
-  assert.equal(enabled(facts, createIssue).enabled, false, name);
   assert.equal(errorCode(facts, createIssue, title), code, name);
   assert.equal(
     verify(created, createIssue, facts, title, readback).ok,
@@ -552,9 +596,9 @@ assert.equal(saved.outcome.kind, "success");
 assert.equal(saved.outcome.label, "Exactly one matching issue confirmed");
 assert.equal(
   verify(created, createIssue, form, { title: "  Daedlo check " }, readback)
-    .outcome.kind,
-  "success",
-  "GitHub stores the trimmed title",
+    .error_code,
+  "recipe_step_mismatch",
+  "Only the recipe's own title is verified",
 );
 for (const [name, after, evidence, kind] of [
   ["missing readback", created, {}, "unknown"],

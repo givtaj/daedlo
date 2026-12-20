@@ -348,6 +348,7 @@ function createGitHub() {
   return {
     issues: new Map(),
     // normal | duplicate | issue_unavailable | list_unavailable | foreign_link
+    // | stray_blankslate
     mode: "normal",
     // List reads that still omit a newly created issue, as GitHub's list can.
     lag: 0,
@@ -393,6 +394,10 @@ const repositoryPages = (
     contentType: "text/html",
     body: html(head, nav + body),
   });
+  const emptyList =
+    '<div data-listview-component="items-list"><div role="status">' +
+    '<div data-component="Blankslate"><h2>No results matched your search</h2>' +
+    "</div></div></div>";
   const lists = {
     earlier: {
       row: (issue) =>
@@ -410,7 +415,7 @@ const repositoryPages = (
         issue.author +
         "</a> opened</span></li>",
       rows: (rows) => '<ul aria-label="Issues">' + rows + "</ul>",
-      empty: '<div class="blankslate"><h3>No results</h3></div>',
+      empty: emptyList,
     },
     // Absolute title links, and the author in a filter button whose text
     // starts with a visually hidden label.
@@ -434,10 +439,7 @@ const repositoryPages = (
         '<ul role="list" data-listview-component="items-list">' +
         rows +
         "</ul>",
-      empty:
-        '<div data-listview-component="items-list"><div role="status">' +
-        '<div data-component="Blankslate"><h2>No results matched your search</h2>' +
-        "</div></div></div>",
+      empty: emptyList,
     },
     unknown: {
       row: (issue) =>
@@ -541,6 +543,8 @@ async function issueFixture(github, project, exercise, options = {}) {
     label = "Private",
     metadata = "false",
     markup,
+    // "issues" or "form": that page's metadata reads public.
+    publicOn,
   } = options;
   const context = await browser.newContext({ serviceWorkers: "block" });
   const posts = [];
@@ -554,13 +558,14 @@ async function issueFixture(github, project, exercise, options = {}) {
       try {
         tab = request.frame().page();
       } catch {}
+      // Requests from any tab other than the one the flow drives.
+      const readback = tab !== flowTab;
       github.requests.push({
         host: url.host,
         method: request.method(),
         path: url.pathname,
         query: url.searchParams.get("q"),
-        // Requests from any tab other than the one the flow drives.
-        readback: tab !== flowTab,
+        readback,
       });
       const [, owner, name, section, item, ...extra] = url.pathname.split("/");
       const slug = owner + "/" + name;
@@ -571,10 +576,18 @@ async function issueFixture(github, project, exercise, options = {}) {
       )
         return route.abort();
       const issues = github.issues.get(slug) ?? [];
+      const view =
+        section !== "issues"
+          ? null
+          : item === undefined
+            ? "issues"
+            : item === "new"
+              ? "form"
+              : null;
       const pages = repositoryPages(slug, {
         account,
         label,
-        metadata,
+        metadata: publicOn && publicOn === view ? "true" : metadata,
         next: issues.length + 1,
         markup,
       });
@@ -603,13 +616,20 @@ async function issueFixture(github, project, exercise, options = {}) {
       if (request.method() !== "GET") return route.abort();
       if (section === undefined) return route.fulfill(pages.home);
       if (section === "issues" && item === undefined) {
-        if (github.mode === "list_unavailable") return route.abort();
+        if (github.mode === "list_unavailable" && readback)
+          return route.abort();
         const list = pages.issues(listed(issues));
         // The first row links to another repository's issue.
         if (github.mode === "foreign_link")
           list.body = list.body.replace(
             "https://github.com/" + slug + "/issues/",
             "https://github.com/" + otherTestRepo + "/issues/",
+          );
+        // A classic blankslate outside the list, such as a banner.
+        if (github.mode === "stray_blankslate")
+          list.body = list.body.replace(
+            "<main>",
+            '<div class="blankslate"><p>Tip</p></div><main>',
           );
         return route.fulfill(list);
       }
@@ -625,7 +645,7 @@ async function issueFixture(github, project, exercise, options = {}) {
       return route.abort();
     });
     flowTab = await context.newPage();
-    const paths = { home: "", issues: "/issues", form: "/issues/new" };
+    const paths = { home: "", issues: "/issues" };
     await flowTab.goto(
       new URL("/" + repository + paths[start], project.url).href,
     );
@@ -684,24 +704,6 @@ function readbackRequests(requests) {
   };
 }
 
-// What GitHub's issues list shows, read from a separate page of the fixture.
-async function listedIssues(page) {
-  const tab = await page.context().newPage();
-  try {
-    await tab.goto(
-      new URL(listPath + "?q=" + encodeURIComponent(listQuery), project.url)
-        .href,
-    );
-    return await tab
-      .locator('[data-testid="issue-pr-title-link"]')
-      .evaluateAll((links) =>
-        links.map((link) => link.getAttribute("href") + " " + link.textContent),
-      );
-  } finally {
-    await tab.close();
-  }
-}
-
 async function createAndExpectUnknown(github, project, name, markup) {
   const stored = github.issues.get(testRepo).length;
   let reads;
@@ -710,9 +712,8 @@ async function createAndExpectUnknown(github, project, name, markup) {
     project,
     async (session, page, { posts, requests }) => {
       const before = await session.snapshot();
-      const result = await session.execute(
-        "create_issue",
-        { title: "Daedlo check" },
+      const result = await session.runRecipe(
+        "create_test_issue",
         before.revision,
       );
       assert.equal(result.execution, "completed", name);
@@ -733,41 +734,107 @@ async function createAndExpectUnknown(github, project, name, markup) {
         name,
       );
     },
-    { start: "form", markup },
+    { markup },
   );
   return reads;
 }
 
-// A list that loads with the right address and repository but whose rows the
-// adapter does not recognize gives no baseline: nothing is typed or clicked.
-async function checkUnrecognizedList(github, project) {
-  assert.ok(github.issues.get(testRepo).length > 0, "the list has rows");
+// Without the list read before Create there is no baseline: the recipe stops
+// in step 3's own handler, before anything is typed or clicked.
+async function createAndExpectNoBaseline(github, project, name, markup) {
   await issueFixture(
     github,
     project,
     async (session, page, { posts, requests }) => {
       const before = await session.snapshot();
-      const result = await session.execute(
-        "create_issue",
-        { title: "Daedlo check" },
+      const result = await session.runRecipe(
+        "create_test_issue",
         before.revision,
       );
       assert.ok(
         readbackRequests(requests()).listBefore.length >= 1,
-        "the list was loaded",
+        name + ": the list was requested",
       );
-      assert.deepEqual(posts, [], "nothing created");
-      assert.equal(await page.locator("#title").inputValue(), "");
-      assert.equal(result.ok, false);
-      assert.equal(result.execution, "rejected");
-      assert.equal(result.effect.status, "not_attempted");
-      assert.equal(result.firstFailure?.check, "issues_list_before_create");
-      assert.equal(result.firstFailure?.write, "not_dispatched");
+      assert.deepEqual(posts, [], "nothing created: " + name);
+      assert.equal(await page.locator("#title").inputValue(), "", name);
+      assert.equal(new URL(page.url()).pathname, listPath + "/new", name);
+      assert.equal(result.ok, false, name);
+      assert.equal(result.effect.status, "not_attempted", name);
+      assert.equal(result.firstFailure?.command, "create_issue", name);
+      assert.equal(
+        result.firstFailure?.check,
+        "issues_list_before_create",
+        name,
+      );
+      assert.equal(result.firstFailure?.write, "not_dispatched", name);
     },
-    { start: "form", markup: "unknown" },
+    { markup },
+  );
+}
+
+// A list that loads with the right address and repository but whose rows the
+// adapter does not recognize gives no baseline: nothing is typed or clicked,
+// also when a blankslate shows elsewhere on the page.
+async function checkUnrecognizedList(github, project) {
+  assert.ok(github.issues.get(testRepo).length > 0, "the list has rows");
+  for (const mode of ["normal", "stray_blankslate"]) {
+    github.mode = mode;
+    await createAndExpectNoBaseline(github, project, mode, "unknown");
+  }
+  github.mode = "normal";
+  console.log(
+    "PASS issues list loaded with unrecognized rows before the click: nothing typed, also beside a stray blankslate",
+  );
+}
+
+// Steps 2 and 3 run only inside the recipe, after step 1 has seen the Private
+// label. An Internal repository whose metadata reads not public is refused at
+// step 1, and its later steps cannot run on their own.
+async function checkStepsOnTheirOwn(github, project) {
+  const options = { label: "Internal", metadata: "false" };
+  await issueFixture(
+    github,
+    project,
+    async (session) => {
+      const before = await session.snapshot();
+      assert.equal(enabled(before, "create_test_issue").enabled, false);
+      const result = await session.runRecipe(
+        "create_test_issue",
+        before.revision,
+      );
+      assert.equal(result.error_code, "not_private");
+    },
+    options,
+  );
+  await issueFixture(
+    github,
+    project,
+    async (session, page, { posts, requests }) => {
+      const stored = (github.issues.get(testRepo) ?? []).length;
+      const from = requests().length;
+      for (const [command, params, path] of [
+        ["open_new_issue", {}, "/issues"],
+        ["create_issue", { title: "Daedlo check" }, "/issues/new"],
+        ["create_issue", { title: "" }, "/issues/new"],
+      ]) {
+        const address = new URL("/" + testRepo + path, project.url).href;
+        if (page.url() !== address) await page.goto(address);
+        const { revision } = await session.snapshot();
+        const result = await session.execute(command, params, revision);
+        assert.equal(result.execution, "rejected", command);
+        assert.equal(result.error_code, "recipe_scope_required", command);
+        assert.equal(result.effect.status, "not_attempted", command);
+        assert.equal(page.url(), address, command);
+      }
+      assert.deepEqual(posts, []);
+      assert.equal(github.issues.get(testRepo)?.length ?? 0, stored);
+      assert.equal(await page.locator("#title").inputValue(), "");
+      assert.deepEqual(readbackRequests(requests().slice(from)).all, []);
+    },
+    { ...options, start: "issues" },
   );
   console.log(
-    "PASS issues list loaded with unrecognized rows before the click: nothing typed",
+    "PASS Internal repository refused at step 1; steps 2 and 3 cannot run on their own",
   );
 }
 
@@ -792,6 +859,11 @@ async function checkCurrentLabel(github, project) {
     github,
     project,
     async (session, page) => {
+      // The label is read as Public, not missed.
+      const { facts } = await project
+        .createAdapter({ page, context: page.context() })
+        .observe();
+      assert.equal(facts.visibility_label, "public");
       const before = await session.snapshot();
       const result = await session.execute("open_issues", {}, before.revision);
       assert.equal(result.error_code, "not_private");
@@ -810,27 +882,26 @@ async function checkCurrentLabel(github, project) {
 async function checkCurrentList(github, project) {
   github.issues.delete(testRepo);
   // First from the empty list, then with a row to note as the baseline.
-  for (const title of ["Daedlo check", "Second check"]) {
+  for (const name of ["empty list", "one row"]) {
     await issueFixture(
       github,
       project,
       async (session, page, { posts, requests }) => {
         const before = await session.snapshot();
-        const result = await session.execute(
-          "create_issue",
-          { title },
+        const result = await session.runRecipe(
+          "create_test_issue",
           before.revision,
         );
-        assert.equal(result.outcome?.kind, "success", title);
-        assert.equal(result.effect.status, "saved", title);
-        assert.deepEqual(posts, [testRepo], title);
+        assert.equal(result.outcome?.kind, "success", name);
+        assert.equal(result.effect.status, "saved", name);
+        assert.deepEqual(posts, [testRepo], name);
         assert.equal(
           readbackRequests(requests()).listAfter.length,
           1,
-          title + ": listed on the first read",
+          name + ": listed on the first read",
         );
       },
-      { start: "form", markup: "current" },
+      { markup: "current" },
     );
   }
   for (const [name, change] of [
@@ -844,43 +915,8 @@ async function checkCurrentList(github, project) {
   // Only links to this repository's issues are read: a row that links to
   // another repository's issue makes the list unreadable, so nothing is typed.
   github.mode = "foreign_link";
-  await issueFixture(
-    github,
-    project,
-    async (session, page, { posts }) => {
-      const before = await session.snapshot();
-      const result = await session.execute(
-        "create_issue",
-        { title: "Daedlo check" },
-        before.revision,
-      );
-      assert.equal(result.firstFailure?.check, "issues_list_before_create");
-      assert.equal(result.effect.status, "not_attempted");
-      assert.deepEqual(posts, []);
-      assert.equal(await page.locator("#title").inputValue(), "");
-    },
-    { start: "form", markup: "current" },
-  );
+  await createAndExpectNoBaseline(github, project, "foreign link", "current");
   github.mode = "normal";
-  // The whole recipe from the Code page.
-  await issueFixture(
-    github,
-    project,
-    async (session) => {
-      const before = await session.snapshot();
-      const result = await session.runRecipe(
-        "create_test_issue",
-        before.revision,
-      );
-      assert.equal(result.ok, true, result.error);
-      assert.equal(
-        result.outcome.label,
-        "Exactly one matching issue confirmed",
-      );
-      assert.equal(result.effect.status, "saved");
-    },
-    { markup: "current" },
-  );
   console.log(
     "PASS current issues list markup: saved when both pages agree, unknown when not; a row linking elsewhere is refused",
   );
@@ -949,70 +985,12 @@ async function checkTestIssues() {
       },
     );
 
-    // Saved from separate commands; GitHub stores the trimmed title.
-    await issueFixture(github, project, async (session, page, { posts }) => {
-      for (const [command, params] of [
-        ["open_issues", {}],
-        ["open_new_issue", {}],
-        ["create_issue", { title: "  Second check  " }],
-      ]) {
-        const { revision } = await session.snapshot();
-        const result = await session.execute(command, params, revision);
-        assert.equal(result.outcome?.kind, "success", command);
-        assert.equal(
-          result.effect.status,
-          command === "create_issue" ? "saved" : "not_attempted",
-          command,
-        );
-      }
-      assert.equal(posts.length, 1);
-      assert.equal(github.issues.get(testRepo).at(-1).title, "Second check");
-    });
     console.log(
       "PASS test issue saved; issue page and issues list read back in a separate tab agree",
     );
 
-    // An empty title is refused by the model: nothing is typed, clicked or read.
-    for (const title of ["", "   "]) {
-      const stored = github.issues.get(testRepo).length;
-      await issueFixture(
-        github,
-        project,
-        async (session, page, { posts, requests }) => {
-          const listBefore = await listedIssues(page);
-          const before = await session.snapshot();
-          const from = requests().length;
-          assert.equal(enabled(before, "create_issue").enabled, true);
-          const result = await session.execute(
-            "create_issue",
-            { title },
-            before.revision,
-          );
-          assert.equal(result.ok, false);
-          assert.equal(result.execution, "rejected");
-          assert.equal(result.error_code, "title_required");
-          assert.equal(result.effect.status, "not_attempted");
-          assert.deepEqual(posts, []);
-          assert.deepEqual(
-            requests()
-              .slice(from)
-              .filter((r) => r.readback),
-            [],
-            "no readback tab",
-          );
-          assert.equal(github.issues.get(testRepo).length, stored);
-          assert.equal(await page.locator("#title").inputValue(), "");
-          assert.equal(new URL(page.url()).pathname, listPath + "/new");
-          assert.deepEqual(await listedIssues(page), listBefore);
-        },
-        { start: "form" },
-      );
-    }
-    console.log(
-      "PASS empty issue title rejected before any input, write or readback; the list is unchanged",
-    );
-
-    // Guards: wrong repository, public repository and wrong account.
+    // Guards: wrong repository, public repository and wrong account. Step 1
+    // and the recipe are refused on the Code page before any click.
     for (const [name, options, code] of [
       ["wrong repository", { repository: otherTestRepo }, "wrong_repository"],
       [
@@ -1023,46 +1001,62 @@ async function checkTestIssues() {
       ["no visibility metadata", { metadata: null }, "not_private"],
       ["wrong account", { account: "other-account" }, "wrong_account"],
     ]) {
-      for (const [start, command, params] of [
-        ["home", "open_issues", {}],
-        ["issues", "open_new_issue", {}],
-        ["form", "create_issue", { title: "Daedlo check" }],
-      ]) {
-        const stored = (github.issues.get(options.repository ?? testRepo) ?? [])
-          .length;
-        await issueFixture(
-          github,
-          project,
-          async (session, page, { posts, requests }) => {
-            const before = await session.snapshot();
-            const address = page.url();
-            assert.equal(enabled(before, command).enabled, false, name);
-            if (start === "home")
-              assert.equal(
-                enabled(before, "create_test_issue").enabled,
-                false,
-                name,
-              );
-            const result = await session.execute(
-              command,
-              params,
-              before.revision,
-            );
+      const stored = (github.issues.get(options.repository ?? testRepo) ?? [])
+        .length;
+      await issueFixture(
+        github,
+        project,
+        async (session, page, { posts, requests }) => {
+          const before = await session.snapshot();
+          const address = page.url();
+          for (const id of ["open_issues", "create_test_issue"]) {
+            assert.equal(enabled(before, id).enabled, false, name);
+            const result =
+              id === "open_issues"
+                ? await session.execute(id, {}, before.revision)
+                : await session.runRecipe(id, before.revision);
             assert.equal(result.execution, "rejected", name);
-            assert.equal(result.error_code, code, name + " " + command);
+            assert.equal(result.error_code, code, name + " " + id);
             assert.equal(result.effect.status, "not_attempted", name);
-            assert.deepEqual(posts, [], name);
-            assert.deepEqual(readbackRequests(requests()).all, [], name);
-            assert.equal(page.url(), address, name);
-            assert.equal(
-              (github.issues.get(options.repository ?? testRepo) ?? []).length,
-              stored,
-              name,
-            );
-          },
-          { ...options, start },
-        );
-      }
+          }
+          assert.deepEqual(posts, [], name);
+          assert.deepEqual(readbackRequests(requests()).all, [], name);
+          assert.equal(page.url(), address, name);
+          assert.equal(
+            (github.issues.get(options.repository ?? testRepo) ?? []).length,
+            stored,
+            name,
+          );
+        },
+        options,
+      );
+    }
+    // Steps 2 and 3 check the metadata again on their own pages: the recipe
+    // stops at that step before its click.
+    for (const [publicOn, command, path] of [
+      ["issues", "open_new_issue", listPath],
+      ["form", "create_issue", listPath + "/new"],
+    ]) {
+      const stored = github.issues.get(testRepo).length;
+      await issueFixture(
+        github,
+        project,
+        async (session, page, { posts, requests }) => {
+          const before = await session.snapshot();
+          const result = await session.runRecipe(
+            "create_test_issue",
+            before.revision,
+          );
+          assert.equal(result.ok, false, command);
+          assert.equal(result.error_code, "not_private", command);
+          assert.equal(result.effect.status, "not_attempted", command);
+          assert.equal(new URL(page.url()).pathname, path, command);
+          assert.deepEqual(posts, [], command);
+          assert.deepEqual(readbackRequests(requests()).all, [], command);
+          assert.equal(github.issues.get(testRepo).length, stored, command);
+        },
+        { publicOn },
+      );
     }
     // On its own page the test repository must show the Private label.
     await issueFixture(
@@ -1082,7 +1076,7 @@ async function checkTestIssues() {
       { label: null },
     );
     console.log(
-      "PASS wrong repository, public repository and wrong account refused before any click",
+      "PASS wrong repository, public repository and wrong account refused before any click; public metadata at steps 2 and 3 stops the recipe there",
     );
 
     // The issues list can lag: a new issue listed within the wait is saved.
@@ -1092,9 +1086,8 @@ async function checkTestIssues() {
       project,
       async (session, page, { posts, requests }) => {
         const before = await session.snapshot();
-        const result = await session.execute(
-          "create_issue",
-          { title: "Daedlo check" },
+        const result = await session.runRecipe(
+          "create_test_issue",
           before.revision,
         );
         assert.equal(result.outcome.kind, "success");
@@ -1107,7 +1100,6 @@ async function checkTestIssues() {
             listAttempts,
         );
       },
-      { start: "form" },
     );
 
     // Readback that disagrees or is incomplete is never success.
@@ -1142,26 +1134,7 @@ async function checkTestIssues() {
 
     // Without the list read before the click there is no baseline: no click.
     github.mode = "list_unavailable";
-    await issueFixture(
-      github,
-      project,
-      async (session, page, { posts }) => {
-        const before = await session.snapshot();
-        const result = await session.execute(
-          "create_issue",
-          { title: "Daedlo check" },
-          before.revision,
-        );
-        assert.equal(result.ok, false);
-        assert.equal(result.execution, "rejected");
-        assert.equal(result.effect.status, "not_attempted");
-        assert.equal(result.firstFailure?.check, "issues_list_before_create");
-        assert.equal(result.firstFailure?.write, "not_dispatched");
-        assert.deepEqual(posts, []);
-        assert.equal(await page.locator("#title").inputValue(), "");
-      },
-      { start: "form" },
-    );
+    await createAndExpectNoBaseline(github, project, "list unavailable");
     github.mode = "normal";
     console.log("PASS unreadable issues list before the click: nothing typed");
     await checkUnrecognizedList(github, project);
@@ -1205,6 +1178,7 @@ async function checkTestIssues() {
 
     await checkCurrentLabel(github, project);
     await checkCurrentList(github, project);
+    await checkStepsOnTheirOwn(github, project);
 
     // No request in any of these runs went to GitHub's API, from the browser
     // or from Node, and the adapter has no API client or token.
