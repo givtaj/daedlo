@@ -1,13 +1,52 @@
 # Verification record
 
+## GitHub test issues: a signed-in run that refused, and a refusal that names what it missed · December 21, 2026
+
+**The owner's signed-in run on github.com created nothing: Daedlo refused both
+issue actions because it could not confirm that the repository was private.
+The refusal did not say which fact it missed; now it does. A second signed-in
+run: NOT RUN.**
+
+The owner ran #112 at `f8b52e0` in their own Chrome, signed in, against a new
+private test repository that held one issue. **Verify signed-in GitHub
+account** passed twice. On the repository's Code page, which showed GitHub's
+**Private** label, the owner saw **Create a test issue** and **Open test
+repository issues** disabled with "GitHub does not identify the test repository
+as private". A check afterwards found only the issue that was there before. The
+run's report holds the two account checks and a clean stop. A disabled action
+is not a run, so the report holds no refusal.
+
+At `f8b52e0` that message appears on the Code page only after the Private label
+has been read, so the fact it missed was the page metadata: the
+`octolytics-dimension-repository_public` meta tag did not read as `false`. It
+was missing, said `true`, or gave another or conflicting value. Public pages
+cannot show which. Signed out, on the public `givtaj/daedlo`, an agent read
+that tag as `true` after a full load of the Code page, the issues list and an
+issue page, after clicking between the Code and Issues tabs, and after clicking
+into the Code page from a profile's repository list. The Code page showed its
+**Public** label at each of seven window widths from 400 to 1440 pixels. Signed
+out, the issues list has no visibility label and no visibility field in its
+embedded page data.
+
+A refusal now names each visibility fact it missed, for example "GitHub does
+not identify the test repository as private: its page metadata has no
+repository_public value". The rule is unchanged. Every issue step needs page
+metadata that says private, the repository's own page also needs the Private label,
+and no visible label may say otherwise. A new case in `model-test.mjs` checks
+the wording with the page metadata missing, and with both facts missing. At
+`d8503ba`, Rust fmt, clippy with `-D warnings`, test (no tests) and build passed,
+`npm run check` and `prettier --check integrations/github` passed,
+`model-test.mjs` printed 2 of 2 PASS lines and `synthetic-test.mjs` 18 of 18,
+and both exited 0.
+
 ## GitHub test issues: current markup and a list read that fails closed · December 20, 2026
 
 **Offline checks pass and the fixed selectors match GitHub's public pages,
 signed out. The signed-in run on github.com, which creates one issue in a
 private test repository: NOT RUN.**
 
-An agent, Claude Opus 5.5, checked [#112](https://github.com/givtaj/daedlo/pull/112)
-for the Daedlo orchestrator, signed out and without the owner's browser or
+An agent, Claude Opus 5.5, checked [#112](https://github.com/givtaj/daedlo/pull/112),
+signed out and without the owner's browser or
 account. On the public `givtaj/daedlo` pages it found three defects in the
 [GitHub integration](../integrations/github/README.md):
 
@@ -86,7 +125,7 @@ half of the current-markup label case now checks that the label reads
 `npm run check` and `prettier --check integrations/github` passed, Rust fmt,
 clippy with `-D warnings`, test (no tests) and build passed, `model-test.mjs`
 printed 2 of 2 PASS lines and `synthetic-test.mjs` 18 of 18, and both exited
-0. The orchestrator ran them all again at `e00817f`, which has the same code,
+0. An agent ran them all again at `e00817f`, which has the same code,
 with the same results. The
 [README](../integrations/github/README.md) now says when the effect is `saved`
 while the outcome is not `success`, that a duplicate GitHub lists later is not
