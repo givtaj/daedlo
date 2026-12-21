@@ -8,13 +8,13 @@ From **All repositories**, enter the full GitHub name in **Repository (owner/nam
 
 This is a write flow, so it only works in one private repository that you name. Create a private repository for testing with Issues turned on and no issue templates; Daedlo does not handle GitHub's template chooser. Each run opens a real issue. Close or delete test issues yourself afterwards.
 
-Start on the repository's **Code** page and run **Create a test issue**. It takes three steps, each checked before and after its click:
+Start on the repository's **Code** page and run **Create a test issue**. It takes three steps, each checked before and after it acts:
 
-1. **Open test repository issues** clicks the **Issues** tab. The page must show GitHub's **Private** label, and GitHub's page metadata must mark the repository private.
-2. **Open new issue form** clicks **New issue** on that repository's issue list.
+1. **Open test repository issues** clicks the **Issues** tab. The page must show GitHub's **Private** label beside the repository's name.
+2. **Open new issue form** checks that the issues list shows GitHub's **New issue** link for that repository, then opens the repository's new-issue page, `/owner/name/issues/new`, in the same tab. It does not click the link: GitHub's **New issue** button opens a dialog instead of that page.
 3. **Create issue** types the title `Daedlo check` and clicks GitHub's create button, then waits for the new issue page.
 
-Steps 2 and 3 run only inside the recipe, so step 1 always checks the **Private** label first; the monitor does not offer them on their own. The Rust model refuses each step unless you are signed in as `DAEDLO_GITHUB_LOGIN`, the page belongs to `DAEDLO_GITHUB_TEST_REPOSITORY` by both its URL and GitHub's repository metadata, and GitHub marks that repository private. A refused step stops the recipe before its own click, nothing is typed, and the effect is `not_attempted`.
+Steps 2 and 3 run only inside the recipe, so step 1 always checks the **Private** label first; the monitor does not offer them on their own. The Rust model refuses each step unless you are signed in as `DAEDLO_GITHUB_LOGIN`, the page belongs to `DAEDLO_GITHUB_TEST_REPOSITORY` by both its URL and GitHub's repository metadata, and the page shows GitHub's lock in its breadcrumb link to that repository. A visibility label or page metadata that says the repository is public refuses the step too. GitHub leaves that metadata out of a private repository's pages, so its absence decides nothing. A refused step stops the recipe before it acts, nothing is typed, and the effect is `not_attempted`.
 
 Daedlo checks the save through GitHub's pages only, in the same signed-in Chrome. It calls no GitHub API and needs no token. Before typing the title, it opens a new tab, loads the repository's issues list (all states, newest first), notes the highest issue number and closes the tab. If that list cannot be read, it creates nothing: Daedlo must recognize at least one issue row, or GitHub's empty-list message inside the list. After the click it opens another tab and:
 

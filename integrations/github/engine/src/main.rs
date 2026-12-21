@@ -45,6 +45,7 @@ struct Facts {
     issue_title: Option<String>,
     visibility_label: Visibility,
     visibility_metadata: Visibility,
+    visibility_lock: Visibility,
     issues_control: bool,
     new_issue_control: bool,
     title_field: bool,
@@ -147,17 +148,18 @@ impl Facts {
         Ok(repository)
     }
 
-    /// GitHub's page metadata must mark the repository private, and no visible
-    /// label may contradict it. On the repository's own page the Private label
-    /// is required too. A refusal names every fact it did not find.
+    /// GitHub draws a lock in its breadcrumb link to a private repository on
+    /// each of the repository's pages: that lock is required. On the
+    /// repository's own page the Private label is required too. A label or
+    /// page metadata that says public refuses; GitHub leaves that metadata out
+    /// of private pages, so its absence decides nothing. A refusal names every
+    /// reason it found.
     fn private_repository(&self, label_required: bool) -> Result<()> {
-        let metadata = match self.visibility_metadata {
+        let lock = match self.visibility_lock {
             Visibility::Private => None,
-            Visibility::Absent => Some("its page metadata has no repository_public value"),
-            Visibility::Public => Some("its page metadata says repository_public is true"),
-            Visibility::Ambiguous => {
-                Some("its page metadata has conflicting or unknown repository_public values")
-            }
+            Visibility::Absent => Some("its breadcrumb shows no link to it"),
+            Visibility::Public => Some("its breadcrumb link shows no lock"),
+            Visibility::Ambiguous => Some("its breadcrumb links disagree about the lock"),
         };
         let label = match self.visibility_label {
             Visibility::Private => None,
@@ -166,15 +168,22 @@ impl Facts {
             Visibility::Public => Some("the label beside its name says Public or Internal"),
             Visibility::Ambiguous => Some("the labels beside its name conflict"),
         };
-        let missing: Vec<&str> = metadata.into_iter().chain(label).collect();
-        if missing.is_empty() {
+        let metadata = match self.visibility_metadata {
+            Visibility::Private | Visibility::Absent => None,
+            Visibility::Public => Some("its page metadata says repository_public is true"),
+            Visibility::Ambiguous => {
+                Some("its page metadata has conflicting or unknown repository_public values")
+            }
+        };
+        let reasons: Vec<&str> = [lock, label, metadata].into_iter().flatten().collect();
+        if reasons.is_empty() {
             return Ok(());
         }
         Err(DriverError::new(
             "not_private",
             format!(
                 "GitHub does not identify the test repository as private: {}",
-                missing.join(", and ")
+                reasons.join(", and ")
             ),
         ))
     }

@@ -368,31 +368,53 @@ function issueProject(...configured) {
 }
 
 // markup: "earlier" is the markup the adapter was first written for; "current"
-// copies the structure of GitHub's public pages on 20 Dec 2026; "unknown" is an
-// issues list the adapter does not recognize.
+// copies the structure of GitHub's pages in December 2026, written by hand;
+// "unknown" is an issues list the adapter does not recognize.
+// lock: the lock GitHub draws in the breadcrumb link to a private repository;
+// false draws the link without it, null leaves the breadcrumb out.
+// metadata: repository_public, which GitHub leaves out of private pages (null).
 const repositoryPages = (
   repository,
-  { account, label, metadata, next = 1, markup = "earlier" },
+  { account, label, metadata, lock, next = 1, markup = "earlier" },
 ) => {
-  const head =
-    meta(account) +
+  const [owner, name] = repository.split("/");
+  const marker =
     '<meta name="octolytics-dimension-repository_nwo" content="' +
     repository +
-    '">' +
+    '">';
+  const head =
+    meta(account) +
+    marker +
     (metadata === null
       ? ""
       : '<meta name="octolytics-dimension-repository_public" content="' +
         metadata +
         '">');
+  const breadcrumb =
+    lock === null
+      ? ""
+      : '<nav aria-label="Breadcrumbs"><ol><li><a href="/' +
+        owner +
+        '">' +
+        owner +
+        '</a></li><li><a aria-current="page" href="/' +
+        repository +
+        '">' +
+        (lock
+          ? '<svg aria-hidden="true" class="octicon octicon-lock" width="16" height="16"></svg>'
+          : "") +
+        name +
+        "</a></li></ol></nav>";
   const nav =
+    breadcrumb +
     '<nav aria-label="Repository"><a href="/' +
     repository +
     '">Code</a><a href="/' +
     repository +
     '/issues">Issues <span class="Counter">0</span></a></nav>';
-  const page = (body) => ({
+  const page = (body, more = "") => ({
     contentType: "text/html",
-    body: html(head, nav + body),
+    body: html(head + more, nav + body),
   });
   const emptyList =
     '<div data-listview-component="items-list"><div role="status">' +
@@ -455,12 +477,12 @@ const repositoryPages = (
     },
   };
   const list = lists[markup];
-  const name = repository.split("/")[1];
+  const current = markup === "current";
   return {
     home: page(
-      markup === "current"
+      current
         ? '<div id="repo-title-component"><div><img alt="' +
-            repository.split("/")[0] +
+            owner +
             '"><div itemprop="name"><strong><a href="/' +
             repository +
             '">' +
@@ -480,12 +502,15 @@ const repositoryPages = (
             (label ? '<span class="Label">' + label + "</span>" : "") +
             "</div><main>README</main>",
     ),
-    // Newest first, as the adapter's query asks.
+    // Newest first, as the adapter's query asks. GitHub's current New issue
+    // link names a new tab; its button opens a dialog when clicked.
     issues: (issues) =>
       page(
         '<main><a href="/' +
           repository +
-          '/issues/new">New issue</a>' +
+          (current
+            ? '/issues/new/choose" target="_blank">New issue</a>'
+            : '/issues/new">New issue</a>') +
           (issues.length
             ? list.rows(
                 issues
@@ -496,6 +521,8 @@ const repositoryPages = (
             : list.empty) +
           "</main>",
       ),
+    // GitHub's current form repeats the repository tag and adds a keyboard
+    // shortcut to the Create button's name.
     form: page(
       '<main><h1>Create new issue</h1><form method="post" action="/' +
         repository +
@@ -504,7 +531,18 @@ const repositoryPages = (
         '"><label for="title">Add a title</label>' +
         '<input id="title" name="title">' +
         '<textarea aria-label="Add a description" name="body"></textarea>' +
-        '<button type="submit">Create</button></form></main>',
+        '<button type="submit">Create' +
+        (current
+          ? '<span class="sr-only">(</span><kbd><span class="sr-only">command</span>' +
+            '<span aria-hidden="true">⌘</span><span class="sr-only">enter</span>' +
+            '<span aria-hidden="true">⏎</span></kbd><span class="sr-only">)</span>'
+          : "") +
+        "</button></form></main>",
+      current
+        ? marker +
+            "<style>.sr-only { position: absolute; width: 1px; height: 1px;" +
+            " overflow: hidden; clip: rect(0, 0, 0, 0); }</style>"
+        : "",
     ),
     issue: (issue, author) =>
       page(
@@ -540,11 +578,13 @@ async function issueFixture(github, project, exercise, options = {}) {
     start = "home",
     repository = testRepo,
     account = fixtureLogin,
+    // GitHub's private pages: the Private label, a lock and no metadata.
     label = "Private",
-    metadata = "false",
+    metadata = null,
+    lock = true,
     markup,
-    // "issues" or "form": that page's metadata reads public.
-    publicOn,
+    // { view: "issues" or "form", ...changes }: that page alone differs.
+    override,
   } = options;
   const context = await browser.newContext({ serviceWorkers: "block" });
   const posts = [];
@@ -587,9 +627,11 @@ async function issueFixture(github, project, exercise, options = {}) {
       const pages = repositoryPages(slug, {
         account,
         label,
-        metadata: publicOn && publicOn === view ? "true" : metadata,
+        metadata,
+        lock,
         next: issues.length + 1,
         markup,
+        ...(override?.view === view ? override : {}),
       });
       // The form posts to the next issue's URL: a fulfilled redirect would
       // bypass routing.
@@ -838,13 +880,20 @@ async function checkStepsOnTheirOwn(github, project) {
   );
 }
 
-// GitHub's Code page on 20 Dec 2026: its Private label passes the step-1
-// check; a Public label is refused.
+// GitHub's Code page in December 2026, both shapes written by hand. Private: a
+// lock in the breadcrumb link, the Private label and no repository_public
+// metadata. Public: no lock, the Public label and metadata true.
 async function checkCurrentLabel(github, project) {
   await issueFixture(
     github,
     project,
     async (session, page) => {
+      const { facts } = await project
+        .createAdapter({ page, context: page.context() })
+        .observe();
+      assert.equal(facts.visibility_lock, "private");
+      assert.equal(facts.visibility_label, "private");
+      assert.equal(facts.visibility_metadata, "absent");
       const before = await session.snapshot();
       const step = enabled(before, "open_issues");
       assert.equal(step.enabled, true, step.reason);
@@ -859,21 +908,23 @@ async function checkCurrentLabel(github, project) {
     github,
     project,
     async (session, page) => {
-      // The label is read as Public, not missed.
+      // Each sign is read as public, not missed.
       const { facts } = await project
         .createAdapter({ page, context: page.context() })
         .observe();
+      assert.equal(facts.visibility_lock, "public");
       assert.equal(facts.visibility_label, "public");
+      assert.equal(facts.visibility_metadata, "public");
       const before = await session.snapshot();
       const result = await session.execute("open_issues", {}, before.revision);
       assert.equal(result.error_code, "not_private");
       assert.equal(result.effect.status, "not_attempted");
       assert.equal(new URL(page.url()).pathname, "/" + testRepo);
     },
-    { markup: "current", label: "Public" },
+    { markup: "current", label: "Public", metadata: "true", lock: false },
   );
   console.log(
-    "PASS current Code page markup: Private label passes step 1, Public is refused",
+    "PASS current Code page markup: the private shape passes step 1, the public shape is refused",
   );
 }
 
@@ -995,10 +1046,11 @@ async function checkTestIssues() {
       ["wrong repository", { repository: otherTestRepo }, "wrong_repository"],
       [
         "public repository",
-        { label: "Public", metadata: "true" },
+        { label: "Public", metadata: "true", lock: false },
         "not_private",
       ],
-      ["no visibility metadata", { metadata: null }, "not_private"],
+      ["no lock in the breadcrumb", { lock: false }, "not_private"],
+      ["no breadcrumb", { lock: null }, "not_private"],
       ["wrong account", { account: "other-account" }, "wrong_account"],
     ]) {
       const stored = (github.issues.get(options.repository ?? testRepo) ?? [])
@@ -1031,12 +1083,15 @@ async function checkTestIssues() {
         options,
       );
     }
-    // Steps 2 and 3 check the metadata again on their own pages: the recipe
-    // stops at that step before its click.
-    for (const [publicOn, command, path] of [
-      ["issues", "open_new_issue", listPath],
-      ["form", "create_issue", listPath + "/new"],
+    // Steps 2 and 3 check the lock and the metadata again on their own pages:
+    // the recipe stops at that step before it acts.
+    for (const [override, command, path] of [
+      [{ view: "issues", metadata: "true" }, "open_new_issue", listPath],
+      [{ view: "form", metadata: "true" }, "create_issue", listPath + "/new"],
+      [{ view: "issues", lock: false }, "open_new_issue", listPath],
+      [{ view: "form", lock: false }, "create_issue", listPath + "/new"],
     ]) {
+      const name = JSON.stringify(override);
       const stored = github.issues.get(testRepo).length;
       await issueFixture(
         github,
@@ -1047,15 +1102,15 @@ async function checkTestIssues() {
             "create_test_issue",
             before.revision,
           );
-          assert.equal(result.ok, false, command);
-          assert.equal(result.error_code, "not_private", command);
-          assert.equal(result.effect.status, "not_attempted", command);
-          assert.equal(new URL(page.url()).pathname, path, command);
-          assert.deepEqual(posts, [], command);
-          assert.deepEqual(readbackRequests(requests()).all, [], command);
-          assert.equal(github.issues.get(testRepo).length, stored, command);
+          assert.equal(result.ok, false, name);
+          assert.equal(result.error_code, "not_private", name);
+          assert.equal(result.effect.status, "not_attempted", name);
+          assert.equal(new URL(page.url()).pathname, path, name);
+          assert.deepEqual(posts, [], name);
+          assert.deepEqual(readbackRequests(requests()).all, [], name);
+          assert.equal(github.issues.get(testRepo).length, stored, name);
         },
-        { publicOn },
+        { override },
       );
     }
     // On its own page the test repository must show the Private label.
@@ -1076,7 +1131,7 @@ async function checkTestIssues() {
       { label: null },
     );
     console.log(
-      "PASS wrong repository, public repository and wrong account refused before any click; public metadata at steps 2 and 3 stops the recipe there",
+      "PASS wrong repository, public repository, no lock and wrong account refused before any click; public metadata or no lock at steps 2 and 3 stops the recipe there",
     );
 
     // The issues list can lag: a new issue listed within the wait is saved.

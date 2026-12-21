@@ -79,16 +79,25 @@ function issuePageIs(address, route, repository) {
 const repositoryMetadata =
   'head meta[name="octolytics-dimension-repository_nwo"]';
 
+// GitHub's new-issue page repeats this tag: every copy must agree.
 async function readRepositoryMarker(page) {
-  const marker = page.locator(repositoryMetadata);
-  if ((await marker.count()) !== 1) return null;
-  return repositorySlug(
-    await marker.getAttribute("content", { timeout: indicatorTimeout }),
-  );
+  const values = [];
+  for (const marker of await page.locator(repositoryMetadata).all())
+    values.push(
+      repositorySlug(
+        await marker.getAttribute("content", { timeout: indicatorTimeout }),
+      ),
+    );
+  return values.length && values.every((value) => value && value === values[0])
+    ? values[0]
+    : null;
 }
 
 const visibilityMetadata =
   'head meta[name="octolytics-dimension-repository_public"]';
+// GitHub's breadcrumb links each page to its repository. On a private
+// repository's pages GitHub draws a lock in that link; a public one has none.
+const breadcrumbLinks = 'nav[aria-label="Breadcrumbs"] a[href]';
 // GitHub's visibility label sits beside the repository name on its Code page
 // (classic and current GitHub).
 const visibilityLabels =
@@ -107,6 +116,20 @@ async function readVisibilityMetadata(page) {
           ? "public"
           : "ambiguous",
     );
+  }
+  return summarize(values);
+}
+
+async function readVisibilityLock(page, repository) {
+  const values = [];
+  const links = page.locator(breadcrumbLinks).filter({ visible: true });
+  for (const link of await links.all()) {
+    const href = await link.evaluate((a) => a.href, undefined, {
+      timeout: indicatorTimeout,
+    });
+    if (repositoryAt(href) !== repository) continue;
+    const locks = link.locator("svg.octicon-lock").filter({ visible: true });
+    values.push((await locks.count()) > 0 ? "private" : "public");
   }
   return summarize(values);
 }
@@ -250,17 +273,20 @@ function repositoryList(page) {
   };
 }
 
-// Exact same-tab GitHub links; slugs are validated before interpolation.
-function sameTabLink(page, name, paths) {
+// Exact GitHub links; slugs are validated before interpolation.
+function linkTo(page, name, paths) {
   const hrefs = paths
     .flatMap((path) => [`[href="${path}" i]`, `[href="${origin}${path}" i]`])
     .join(", ");
-  return page
-    .getByRole("link", { name })
+  return page.getByRole("link", { name }).and(page.locator(`a:is(${hrefs})`));
+}
+
+// A link the flow clicks must open in the same tab.
+function sameTabLink(page, name, paths) {
+  return linkTo(page, name, paths)
     .and(
       page.locator(
         "html:not(:has(base[href], base[target])) a" +
-          `:is(${hrefs})` +
           ':is(:not([target]), [target=""], [target="_self" i]):not([download])',
       ),
     )
@@ -270,15 +296,20 @@ function sameTabLink(page, name, paths) {
 function issueControls(page, repository) {
   return {
     issues: sameTabLink(page, /^Issues\b/, [`/${repository}/issues`]),
-    newIssue: sameTabLink(page, /^New issue$/, [
+    // Read, never clicked: GitHub's New issue button opens a dialog, so step 2
+    // opens the form page itself.
+    newIssue: linkTo(page, /^New issue$/, [
       `/${repository}/issues/new`,
       `/${repository}/issues/new/choose`,
-    ]),
+    ]).filter({ visible: true }),
     title: page
       .getByRole("textbox", { name: /^(add a )?title\b/i })
       .filter({ visible: true }),
+    // GitHub adds its keyboard shortcut to the name: "Create (command enter)".
     create: page
-      .getByRole("button", { name: /^(create|submit new issue)$/i })
+      .getByRole("button", {
+        name: /^(create|submit new issue)(\s*\([^()]*\))?$/i,
+      })
       .filter({ visible: true }),
     issueTitle: page.locator(issueTitles).filter({ visible: true }),
   };
@@ -335,6 +366,9 @@ async function readFacts(page, expectedAccount, testRepository) {
       visibility_label: repository ? await readVisibilityLabel(page) : "absent",
       visibility_metadata: repository
         ? await readVisibilityMetadata(page)
+        : "absent",
+      visibility_lock: repository
+        ? await readVisibilityLock(page, repository)
         : "absent",
       issues_control: route === "repository" && (await single(issue.issues)),
       new_issue_control: route === "issues" && (await single(issue.newIssue)),
@@ -725,7 +759,14 @@ export function createProject() {
             const repository = requireTestRepository();
             const controls = issueControls(page, repository);
             await page.bringToFront();
-            await x.click(controls.newIssue);
+            // GitHub's new-issue page: clicking New issue opens a dialog instead.
+            const form = new URL(`/${repository}/issues/new`, home).href;
+            await x.effect(() =>
+              page.goto(form, {
+                waitUntil: "commit",
+                timeout: navigationTimeout,
+              }),
+            );
             await waitForIssuePage(page, "new_issue", repository, [
               controls.title,
               controls.create,

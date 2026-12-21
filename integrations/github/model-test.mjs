@@ -58,6 +58,7 @@ const home = {
   issue_title: null,
   visibility_label: "absent",
   visibility_metadata: "absent",
+  visibility_lock: "absent",
   issues_control: false,
   new_issue_control: false,
   title_field: false,
@@ -283,8 +284,10 @@ const repository = {
   test_repository: testRepository,
   repository_route: "example-team/private.tests",
   repository_marker: "Example-Team/Private.Tests",
+  // As on GitHub's private pages: a lock in the breadcrumb, the Private label
+  // on the Code page, and no repository_public metadata.
   visibility_label: "private",
-  visibility_metadata: "private",
+  visibility_lock: "private",
   issues_control: true,
 };
 const issues = {
@@ -394,8 +397,16 @@ for (const [name, changes, code] of [
   ["no Private label", { visibility_label: "absent" }, "not_private"],
   ["Public label", { visibility_label: "public" }, "not_private"],
   ["ambiguous label", { visibility_label: "ambiguous" }, "not_private"],
+  ["no lock", { visibility_lock: "public" }, "not_private"],
+  ["no breadcrumb link", { visibility_lock: "absent" }, "not_private"],
+  ["conflicting locks", { visibility_lock: "ambiguous" }, "not_private"],
   ["public metadata", { visibility_metadata: "public" }, "not_private"],
-  ["missing metadata", { visibility_metadata: "absent" }, "not_private"],
+  ["ambiguous metadata", { visibility_metadata: "ambiguous" }, "not_private"],
+  [
+    "metadata false without the lock",
+    { visibility_metadata: "private", visibility_lock: "absent" },
+    "not_private",
+  ],
   ["no Issues tab", { issues_control: false }, "control_unavailable"],
   [
     "wrong account",
@@ -423,20 +434,27 @@ for (const [name, changes, code] of [
   );
   assert.equal(verify(issues, openIssues, facts).ok, false, name);
 }
-// A refusal names each visibility fact it did not find.
-for (const [changes, missing] of [
+// Metadata that agrees changes nothing.
+assert.equal(
+  enabled({ ...repository, visibility_metadata: "private" }, openIssues)
+    .enabled,
+  true,
+);
+// A refusal names each reason.
+for (const [changes, reasons] of [
+  [{ visibility_lock: "public" }, "its breadcrumb link shows no lock"],
   [
-    { visibility_metadata: "absent" },
-    "its page metadata has no repository_public value",
+    { visibility_lock: "absent", visibility_label: "absent" },
+    "its breadcrumb shows no link to it, and no Private label is shown beside its name",
   ],
   [
-    { visibility_metadata: "absent", visibility_label: "absent" },
-    "its page metadata has no repository_public value, and no Private label is shown beside its name",
+    { visibility_metadata: "public" },
+    "its page metadata says repository_public is true",
   ],
 ]) {
   assert.equal(
     enabled({ ...repository, ...changes }, openIssues).reason,
-    `GitHub does not identify the test repository as private: ${missing}`,
+    `GitHub does not identify the test repository as private: ${reasons}`,
   );
 }
 assert.equal(verify(issues, openIssues, repository).outcome.kind, "success");
@@ -490,11 +508,7 @@ for (const [name, facts, code] of [
     { ...issues, visibility_metadata: "public" },
     "not_private",
   ],
-  [
-    "missing metadata",
-    { ...issues, visibility_metadata: "absent" },
-    "not_private",
-  ],
+  ["no lock", { ...issues, visibility_lock: "public" }, "not_private"],
   ["Public label", { ...issues, visibility_label: "public" }, "not_private"],
   [
     "no New issue link",
@@ -573,11 +587,7 @@ for (const [name, facts, code] of [
     { ...form, visibility_metadata: "public" },
     "not_private",
   ],
-  [
-    "missing visibility",
-    { ...form, visibility_metadata: "absent" },
-    "not_private",
-  ],
+  ["no lock", { ...form, visibility_lock: "public" }, "not_private"],
   ["Public label", { ...form, visibility_label: "public" }, "not_private"],
   [
     "wrong account",
