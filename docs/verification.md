@@ -1,11 +1,12 @@
 # Verification record
 
-## GitHub test issues: a signed-in run that refused, and a refusal that names what it missed · December 21, 2026
+## GitHub test issues: a signed-in run that refused, and a guard that matches GitHub's private pages · December 21, 2026
 
 **The owner's signed-in run on github.com created nothing: Daedlo refused both
-issue actions because it could not confirm that the repository was private.
-The refusal did not say which fact it missed; now it does. A second signed-in
-run: NOT RUN.**
+issue actions because it required page metadata that GitHub leaves out of a
+private repository's pages. The guard now requires the lock GitHub draws in its
+breadcrumb link to a private repository. Offline checks pass. A second
+signed-in run: NOT RUN.**
 
 The owner ran #112 at `f8b52e0` in their own Chrome, signed in, against a new
 private test repository that held one issue. **Verify signed-in GitHub
@@ -16,28 +17,44 @@ as private". A check afterwards found only the issue that was there before. The
 run's report holds the two account checks and a clean stop. A disabled action
 is not a run, so the report holds no refusal.
 
-At `f8b52e0` that message appears on the Code page only after the Private label
-has been read, so the fact it missed was the page metadata: the
-`octolytics-dimension-repository_public` meta tag did not read as `false`. It
-was missing, said `true`, or gave another or conflicting value. Public pages
-cannot show which. Signed out, on the public `givtaj/daedlo`, an agent read
-that tag as `true` after a full load of the Code page, the issues list and an
-issue page, after clicking between the Code and Issues tabs, and after clicking
-into the Code page from a profile's repository list. The Code page showed its
-**Public** label at each of seven window widths from 400 to 1440 pixels. Signed
-out, the issues list has no visibility label and no visibility field in its
-embedded page data.
+The test repository's Code, Issues and New issue pages and an issue page were
+then read in a browser signed in as the owner, without clicking or typing.
+None of them has an `octolytics-dimension-repository_public` meta tag, so the
+guard read the metadata as absent and refused. Each shows GitHub's lock icon
+(`svg.octicon-lock`) in the breadcrumb link to the repository
+(`nav[aria-label="Breadcrumbs"]`), and the Code page shows the **Private**
+label. Signed out, the public `givtaj/daedlo` differs in both signs: its tag
+says `true` on the Code page, the issues list and an issue page, and its
+breadcrumb link to the repository holds no icon.
 
-A refusal now names each visibility fact it missed, for example "GitHub does
-not identify the test repository as private: its page metadata has no
-repository_public value". The rule is unchanged. Every issue step needs page
-metadata that says private, the repository's own page also needs the Private label,
-and no visible label may say otherwise. A new case in `model-test.mjs` checks
-the wording with the page metadata missing, and with both facts missing. At
-`d8503ba`, Rust fmt, clippy with `-D warnings`, test (no tests) and build passed,
-`npm run check` and `prettier --check integrations/github` passed,
-`model-test.mjs` printed 2 of 2 PASS lines and `synthetic-test.mjs` 18 of 18,
-and both exited 0.
+Each issue step now needs that lock in the breadcrumb link to the configured
+repository, on the page where the step acts, and step 1 also needs the
+**Private** label on the Code page. A label or page metadata that says public
+still refuses; missing metadata decides nothing. A refusal names each reason,
+for example "GitHub does not identify the test repository as private: its
+breadcrumb link shows no lock".
+
+The same pages showed three more mismatches that would have stopped the run,
+now fixed:
+
+1. The New issue page repeats the `octolytics-dimension-repository_nwo` tag,
+   and Daedlo needed exactly one. Every copy must now name the same repository.
+2. The Create button's name ends in its keyboard shortcut in parentheses, and
+   Daedlo matched "Create" exactly. It now allows that suffix.
+3. The New issue link targets a new tab, which Daedlo's same-tab check
+   refused, and a plain click on it opens a dialog, not the new-issue page. The
+   page's own code shows this; nobody clicked it. Step 2 now checks that the list shows
+   the New issue link for the repository, then opens `/owner/name/issues/new`
+   in the same tab.
+
+`synthetic-test.mjs` now serves both shapes, written by hand: a private
+repository's pages, with the breadcrumb lock, no metadata, the repeated tag,
+the shortcut in the Create button's name and a New issue link that targets a
+new tab, on which the whole recipe saves one issue; and a public repository's
+pages, which step 1 refuses. At `ac2faee`, Rust fmt, clippy with
+`-D warnings`, test (no tests) and build passed, `npm run check` and
+`prettier --check integrations/github` passed, `model-test.mjs` printed 2 of 2
+PASS lines and `synthetic-test.mjs` 18 of 18, and both exited 0.
 
 ## GitHub test issues: current markup and a list read that fails closed · December 20, 2026
 
