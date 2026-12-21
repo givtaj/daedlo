@@ -147,21 +147,36 @@ impl Facts {
         Ok(repository)
     }
 
-    /// GitHub's metadata must mark the repository private and no visible label
-    /// may contradict it.
-    fn private_repository(&self) -> Result<()> {
-        if self.visibility_metadata != Visibility::Private
-            || matches!(
-                self.visibility_label,
-                Visibility::Public | Visibility::Ambiguous
-            )
-        {
-            return Err(DriverError::new(
-                "not_private",
-                "GitHub does not identify the test repository as private",
-            ));
+    /// GitHub's page metadata must mark the repository private, and no visible
+    /// label may contradict it. On the repository's own page the Private label
+    /// is required too. A refusal names every fact it did not find.
+    fn private_repository(&self, label_required: bool) -> Result<()> {
+        let metadata = match self.visibility_metadata {
+            Visibility::Private => None,
+            Visibility::Absent => Some("its page metadata has no repository_public value"),
+            Visibility::Public => Some("its page metadata says repository_public is true"),
+            Visibility::Ambiguous => {
+                Some("its page metadata has conflicting or unknown repository_public values")
+            }
+        };
+        let label = match self.visibility_label {
+            Visibility::Private => None,
+            Visibility::Absent if !label_required => None,
+            Visibility::Absent => Some("no Private label is shown beside its name"),
+            Visibility::Public => Some("the label beside its name says Public or Internal"),
+            Visibility::Ambiguous => Some("the labels beside its name conflict"),
+        };
+        let missing: Vec<&str> = metadata.into_iter().chain(label).collect();
+        if missing.is_empty() {
+            return Ok(());
         }
-        Ok(())
+        Err(DriverError::new(
+            "not_private",
+            format!(
+                "GitHub does not identify the test repository as private: {}",
+                missing.join(", and ")
+            ),
+        ))
     }
 }
 
@@ -470,13 +485,7 @@ impl ApplicationModel for GitHub {
                     "Open the repository in DAEDLO_GITHUB_TEST_REPOSITORY",
                 )?;
                 // On its own page the repository must also show GitHub's Private label.
-                if facts.visibility_label != Visibility::Private {
-                    return Err(DriverError::new(
-                        "not_private",
-                        "The test repository must show GitHub's Private label",
-                    ));
-                }
-                facts.private_repository()?;
+                facts.private_repository(true)?;
                 if !facts.issues_control {
                     return Err(DriverError::new(
                         "control_unavailable",
@@ -489,7 +498,7 @@ impl ApplicationModel for GitHub {
                     &facts.issues_route,
                     "Open the issues of the repository in DAEDLO_GITHUB_TEST_REPOSITORY",
                 )?;
-                facts.private_repository()?;
+                facts.private_repository(false)?;
                 if !facts.new_issue_control {
                     return Err(DriverError::new(
                         "control_unavailable",
@@ -502,7 +511,7 @@ impl ApplicationModel for GitHub {
                     &facts.new_issue_route,
                     "Open the new-issue form of the repository in DAEDLO_GITHUB_TEST_REPOSITORY",
                 )?;
-                facts.private_repository()?;
+                facts.private_repository(false)?;
                 if !facts.title_field || !facts.create_control {
                     return Err(DriverError::new(
                         "control_unavailable",

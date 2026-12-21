@@ -423,6 +423,22 @@ for (const [name, changes, code] of [
   );
   assert.equal(verify(issues, openIssues, facts).ok, false, name);
 }
+// A refusal names each visibility fact it did not find.
+for (const [changes, missing] of [
+  [
+    { visibility_metadata: "absent" },
+    "its page metadata has no repository_public value",
+  ],
+  [
+    { visibility_metadata: "absent", visibility_label: "absent" },
+    "its page metadata has no repository_public value, and no Private label is shown beside its name",
+  ],
+]) {
+  assert.equal(
+    enabled({ ...repository, ...changes }, openIssues).reason,
+    `GitHub does not identify the test repository as private: ${missing}`,
+  );
+}
 assert.equal(verify(issues, openIssues, repository).outcome.kind, "success");
 for (const [after, kind] of [
   [repository, "unknown"],
