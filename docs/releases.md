@@ -140,7 +140,7 @@ Older alpha.7 integrations still need the
 reviewed manifest/lock migration described in the installed
 [update guide](ninja-update.md#alpha9-dependency-migration).
 
-For standalone Swagger, install the matching alpha.13 runtime, core and tools
+For standalone Swagger, install the matching alpha.14 runtime, core and tools
 from the kit and rebuild the included model using its setup guide. Preserve the
 accepted integration until the rebuilt model and agreed flows pass; a runtime-only
 replacement cannot deliver the model's updated response wording.

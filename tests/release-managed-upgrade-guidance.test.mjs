@@ -30,3 +30,17 @@ for (const path of [
     assert.match(guide, /docs\/model-migration\.md/);
   });
 }
+
+test("the shipped install guide names this release for standalone Swagger", async () => {
+  const read = (path) =>
+    fs.readFile(new URL("../" + path, import.meta.url), "utf8");
+  const { version } = JSON.parse(await read("packages/runtime/package.json"));
+  const guide = (await read("docs/releases.md")).replace(/\s+/g, " ");
+  const release = version.split("-")[1];
+  assert.ok(
+    guide.includes(
+      `standalone Swagger, install the matching ${release} runtime`,
+    ),
+    `docs/releases.md does not name ${release}`,
+  );
+});

@@ -387,7 +387,7 @@ upgrade/rollback rehearsal **NOT RUN** when this command is their only evidence.
 
 **For your own app with managed updates**, leave its actual working directory,
 fixture setup and tested launch command in its private project instructions.
-For example, from the extracted alpha.12 kit directory, start the viewer with
+For example, from the extracted kit directory, start the viewer with
 the fixture running and `project_config` set to the accepted configuration's
 absolute path.
 
