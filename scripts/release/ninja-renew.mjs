@@ -117,7 +117,7 @@ export const PRODUCTION_RENEWAL_POLICY = Object.freeze({
   },
   alpha14Promotion: {
     version: ALPHA14,
-    sourceCommit: "0000000000000000000000000000000000000000",
+    sourceCommit: "1d4c7192c06eed2f084576560230da8b52f76ada",
   },
   releaseContracts: {
     [ALPHA14]: { ...CONTRACTS, manager: 2 },
@@ -134,19 +134,19 @@ export const PRODUCTION_RENEWAL_POLICY = Object.freeze({
   assets: {
     [ALPHA14]: {
       "daedlo-0.1.4-alpha.14.zip": {
-        bytes: 1,
+        bytes: 425668,
         sha256:
-          "0000000000000000000000000000000000000000000000000000000000000000",
+          "3009ccbfc266fb72f53999659fbf7eb483edd412cb8126925b50dab0365cd6bd",
       },
       "release.json": {
-        bytes: 1,
+        bytes: 6501,
         sha256:
-          "0000000000000000000000000000000000000000000000000000000000000000",
+          "1b047c1e3630e4ae359f70489d7ff056447e7b60c86fb3991a838321965a35e7",
       },
       SHA256SUMS: {
-        bytes: 1,
+        bytes: 92,
         sha256:
-          "0000000000000000000000000000000000000000000000000000000000000000",
+          "565a930047cce9b23657f7f1c1c7f50888c8b4de833d284ec695460e11ac4337",
       },
     },
     [ALPHA13]: {
