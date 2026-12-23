@@ -250,10 +250,12 @@ installation, configuration, reports and trust checkpoint for recovery.
 1. Freeze the clean source revision and the exact public ZIP, `SHA256SUMS`
    and sanitized `release.json`. Publish those three accepted files at the
    GitHub prerelease `v0.1.4-alpha.14` and verify the tag and file digests.
-2. Merge the publisher pins and dispatch `ninja-renew.yml` on `main` with
-   only `promote_alpha14=true`. Retain the authenticated alpha.13 checkpoint,
-   the eleven signed entries and all 36 historical download files. After the
-   promotion, ordinary renewal requires all twelve entries.
+2. Merge the publisher pins, then at once dispatch `ninja-renew.yml` on `main`
+   with only `promote_alpha14=true`. From the merge until the promotion, the
+   daily renewal stops before it signs anything, so nothing renews the live
+   feed. Retain the authenticated alpha.13 checkpoint, the eleven signed entries
+   and all 36 historical download files. After the promotion, ordinary renewal
+   requires all twelve entries.
 3. Verify the active Worker and the signed feed. Download the public kit,
    bootstrap the new tools against the retained alpha.13 configuration and
    rehearse upgrade, restart, rollback and reopening the original tools.

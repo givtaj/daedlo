@@ -188,6 +188,8 @@ test("alpha14 tools guide upgrades from alpha13 and keeps alpha13 as the earlier
   assert.match(html, /#continuing-development-and-future-daedlo-updates/);
   assert.match(copy, /same Playwright dependencies and manager contract/);
   assert.match(copy, /CommandDescriptor[^.]*struct literal[^.]*writes: None/);
+  assert.match(copy, /short excerpt of the page's visible text/);
+  assert.match(copy, /Set pageEvidence: false in your project/);
   assert.ok(
     updates.indexOf('id="alpha14-tools-title"') <
       updates.indexOf('id="alpha13-tools-title"'),
