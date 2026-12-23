@@ -29,6 +29,14 @@ for (const path of [
     assert.match(guide, /docs\/managed-abandonment\.md/);
     assert.match(guide, /docs\/model-migration\.md/);
   });
+
+  test(`${path} says the CLI report keeps every completed run`, async () => {
+    const guide = (
+      await fs.readFile(new URL("../" + path, import.meta.url), "utf8")
+    ).replace(/\s+/g, " ");
+    assert.match(guide, /final session view and every completed run/);
+    assert.match(guide, /private persistence evidence/);
+  });
 }
 
 test("the shipped install guide names this release for standalone Swagger", async () => {

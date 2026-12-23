@@ -178,8 +178,8 @@ evidence need separate customer records. Keep credentials, private data and raw
 traces out of shared records.
 
 Send Ctrl+C once in the CLI terminal and wait for finalization. Inspect the
-`--report` file, final application outcome and resource cleanup. This is a final
-session view, not an export of every run or private persistence evidence. Preserve
+`--report` file, final application outcome and resource cleanup. The file holds the
+final session view and every completed run, not private persistence evidence. Preserve
 attached services and sessions. If owned cleanup fails, retain its handles,
 investigate, and retry through the CLI's documented Ctrl+C or SIGTERM path without
 replaying application actions. A deliberately retained viewer needs an owner and

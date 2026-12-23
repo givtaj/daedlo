@@ -200,9 +200,9 @@ read back the intended persisted data. Preserve those assertions alongside the
 report; a screenshot or completed execution alone does not establish persistence.
 
 When finished, send Ctrl+C once in the CLI terminal and wait for finalization.
-Inspect the written session report and owned-resource cleanup. The report is the
-final session view; it does not export every completed run or the application's
-private persistence evidence. Preserve required per-run evidence separately.
+Inspect the written session report and owned-resource cleanup. The report holds the
+final session view and every completed run. It does not hold the application's
+private persistence evidence; preserve that separately.
 Attached application services and browser sessions remain their owner's resources.
 If cleanup fails, retain the handles and follow the CLI's Ctrl+C or SIGTERM retry
 after investigating the owned resource. Do not terminate unrelated services.
