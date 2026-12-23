@@ -207,5 +207,8 @@ test("alpha14 tools guide upgrades from alpha13 and keeps alpha13 as the earlier
   );
   assert.match(changes, /updates\.html#alpha14-tools-title/);
   assert.match(text(changes), /Alpha\.14[^.]*Chrome tab/);
-  assert.match(text(changes), /every completed run/);
+  assert.match(text(changes), /short excerpt of the page's visible text/);
+  assert.match(text(changes), /set pageEvidence: false in your project/);
+  assert.match(text(changes), /first failed check, if your project records one/);
+  assert.match(text(changes), /up to 1,000 completed runs/);
 });
