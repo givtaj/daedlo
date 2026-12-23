@@ -238,13 +238,17 @@ test("the first flow starts without the managed layer", async () => {
   );
 });
 
-test("the plain CLI report is written on Ctrl+C and holds only the last run", async () => {
+test("the plain CLI report is written on Ctrl+C and keeps every completed run", async () => {
   const readme = await read("README.md");
   assert.match(
     readme,
     /The plain CLI writes its report when you stop it with Ctrl\+C/,
   );
-  assert.match(readme, /each\s+report holds only the last run/);
+  assert.match(
+    readme,
+    /each\s+report keeps every completed run of that launch/,
+  );
+  assert.doesNotMatch(readme, /holds only the last run/);
   assert.match(readme, /use a new report file for every launch/);
   assert.match(
     readme,
@@ -267,8 +271,8 @@ test("the plain CLI report is written on Ctrl+C and holds only the last run", as
   );
   assert.match(trouble, /report directory existed before launch/);
   assert.ok(
-    trouble.includes("and it holds only the last run's result."),
-    "Say that the report holds only the last run's result.",
+    trouble.includes("and it keeps every completed run of that launch."),
+    "Say that the report keeps every completed run of that launch.",
   );
   assert.match(
     trouble,

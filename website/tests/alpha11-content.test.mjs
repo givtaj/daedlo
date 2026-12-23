@@ -20,7 +20,7 @@ function section(html, title) {
   return found[1];
 }
 
-test("alpha13 homepage identifies the new release without relabelling the recorded alpha9 flow", async () => {
+test("alpha14 homepage identifies the new release without relabelling the recorded alpha9 flow", async () => {
   const html = await read("public/index.html");
   // The homepage names the current release in one line. Its notes and the
   // tools update live on the release page and the updates page.
@@ -28,8 +28,8 @@ test("alpha13 homepage identifies the new release without relabelling the record
     /<p\b[^>]*\bid="latest-release"[^>]*>([\s\S]*?)<\/p>/,
   )?.[1];
   assert.ok(current, "The homepage must name the current release.");
-  assert.match(text(current), /Available now · 0\.1\.4-alpha\.13/);
-  assert.match(current, /releases\/tag\/v0\.1\.4-alpha\.13/);
+  assert.match(text(current), /Available now · 0\.1\.4-alpha\.14/);
+  assert.match(current, /releases\/tag\/v0\.1\.4-alpha\.14/);
   const record = html.match(
     /<section\b[^>]*\bid="record"[^>]*>([\s\S]*?)<\/section>/i,
   )?.[1];
@@ -172,4 +172,40 @@ test("alpha13 tools guide keeps preflight opt-in and separates the three fixture
     await read("templates/install.html"),
     /updates\.html#alpha13-tools-title/,
   );
+});
+
+test("alpha14 tools guide upgrades from alpha13 and keeps alpha13 as the earlier step", async () => {
+  const updates = await read("templates/updates.html");
+  const html = section(updates, "alpha14-tools-title");
+  const copy = text(html);
+  assert.match(copy, /Upgrade from alpha\.13 to alpha\.14/);
+  assert.match(copy, /alpha\.13 tools/i);
+  assert.match(copy, /same configuration, registration, store/);
+  assert.match(copy, /both tools directories/);
+  assert.match(copy, /Revert update/);
+  assert.match(copy, /fixture_preflight/);
+  assert.match(html, /href="\/install\.html#manual"/);
+  assert.match(html, /#continuing-development-and-future-daedlo-updates/);
+  assert.match(copy, /same Playwright dependencies and manager contract/);
+  assert.match(copy, /CommandDescriptor[^.]*struct literal[^.]*writes: None/);
+  assert.ok(
+    updates.indexOf('id="alpha14-tools-title"') <
+      updates.indexOf('id="alpha13-tools-title"'),
+    "Put the current upgrade above the earlier one.",
+  );
+  const earlier = section(updates, "alpha13-tools-title");
+  assert.match(text(earlier), /Earlier upgrade from alpha\.12 to alpha\.13/);
+  assert.match(earlier, /releases\/tag\/v0\.1\.4-alpha\.13/);
+  assert.doesNotMatch(
+    earlier,
+    /href="\/install\.html#manual"/,
+    "The install page serves the current kit, not alpha.13.",
+  );
+  const changes = section(
+    await read("templates/install.html"),
+    "alpha-changes-title",
+  );
+  assert.match(changes, /updates\.html#alpha14-tools-title/);
+  assert.match(text(changes), /Alpha\.14[^.]*Chrome tab/);
+  assert.match(text(changes), /every completed run/);
 });

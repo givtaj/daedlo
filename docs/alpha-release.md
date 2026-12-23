@@ -1,7 +1,6 @@
-# Daedlo alpha.14 candidate — not released yet
+# Daedlo alpha delivery — 23 December 2026
 
-**0.1.4-alpha.14** is the next source candidate. Its kit has not been built,
-verified or released. It adds these changes for people who write integrations:
+**0.1.4-alpha.14** adds these changes for people who write integrations:
 
 - **Use your open Chrome tab.** `--use-my-open-chrome` connects to a tab you are
   already signed in to at the project's origin. **Disconnect** in the viewer
@@ -40,7 +39,7 @@ verified or released. It adds these changes for people who write integrations:
 Alpha.14 keeps alpha.13's Playwright dependency closure and manager contract.
 Install the alpha.14 tools separately, keep the accepted alpha.13 slot and tools,
 and use the existing signed upgrade and rollback flow. The verification record
-will track the exact kit once one is built.
+names the exact kit and its checks.
 [Release verification](verification.md)
 
 ## Historical alpha.13 delivery — 27 November 2026
