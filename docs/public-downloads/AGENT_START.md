@@ -20,7 +20,7 @@ outside its acceptance claim. Read the exact version's verification receipt;
 neither this guide nor a previous candidate's results establish this kit's release
 or acceptance status.
 
-For an existing managed integration, apply the alpha.13 **tools bootstrap** in
+For an existing managed integration, apply the alpha.14 **tools bootstrap** in
 `START_HERE.md` for status polling, timeout timing and setup diagnostics. A
 runtime-only update keeps the previous controller and setup tools.
 The optional `installation.playwrightBrowsersPath` selects the first hook's
@@ -31,7 +31,9 @@ starting the new tools. Preserve the same configuration, registration, store,
 publisher trust and checkpoint; retain the old tools, browser cache, accepted
 installations and original reports. New tools cannot repair an already running
 older controller, and unknown draft or pending-effect safety remains a blocker.
-Verify the accepted alpha.12 slot with the new tools before a runtime update.
+Verify the accepted alpha.13 slot with the new tools before a runtime update.
+A model rebuilt against the alpha.14 core that builds `CommandDescriptor` with a
+struct literal adds `writes: None`.
 For opt-in fixture selection, follow the native setup guide to register the selector.
 Run the installed native CLI's `preflight --config FILE` with the private
 configuration. Keep acceptance, health and live inputs separate, and issue
@@ -176,8 +178,8 @@ evidence need separate customer records. Keep credentials, private data and raw
 traces out of shared records.
 
 Send Ctrl+C once in the CLI terminal and wait for finalization. Inspect the
-`--report` file, final application outcome and resource cleanup. This is a final
-session view, not an export of every run or private persistence evidence. Preserve
+`--report` file, final application outcome and resource cleanup. The file holds the
+final session view and every completed run, not private persistence evidence. Preserve
 attached services and sessions. If owned cleanup fails, retain its handles,
 investigate, and retry through the CLI's documented Ctrl+C or SIGTERM path without
 replaying application actions. A deliberately retained viewer needs an owner and

@@ -22,7 +22,7 @@ dependencies = [
 
 [[package]]
 name = "daedlo-engine"
-version = "0.1.4-alpha.13"
+version = "0.1.4-alpha.14"
 dependencies = [
  "serde",
  "serde_json",

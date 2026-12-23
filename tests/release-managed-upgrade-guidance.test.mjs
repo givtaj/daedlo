@@ -6,11 +6,11 @@ for (const path of [
   "docs/public-downloads/START_HERE.md",
   "docs/public-downloads/AGENT_START.md",
 ]) {
-  test(`${path} requires the alpha.13 tools bootstrap for native fixture preflight`, async () => {
+  test(`${path} requires the alpha.14 tools bootstrap and keeps native fixture preflight`, async () => {
     const guide = (
       await fs.readFile(new URL("../" + path, import.meta.url), "utf8")
     ).replace(/\s+/g, " ");
-    assert.match(guide, /alpha\.13[\s\S]*tools bootstrap/i);
+    assert.match(guide, /alpha\.14[\s\S]*tools bootstrap/i);
     assert.match(
       guide,
       /runtime-only update keeps the previous controller and setup tools/i,
@@ -29,4 +29,26 @@ for (const path of [
     assert.match(guide, /docs\/managed-abandonment\.md/);
     assert.match(guide, /docs\/model-migration\.md/);
   });
+
+  test(`${path} says the CLI report keeps every completed run`, async () => {
+    const guide = (
+      await fs.readFile(new URL("../" + path, import.meta.url), "utf8")
+    ).replace(/\s+/g, " ");
+    assert.match(guide, /final session view and every completed run/);
+    assert.match(guide, /private persistence evidence/);
+  });
 }
+
+test("the shipped install guide names this release for standalone Swagger", async () => {
+  const read = (path) =>
+    fs.readFile(new URL("../" + path, import.meta.url), "utf8");
+  const { version } = JSON.parse(await read("packages/runtime/package.json"));
+  const guide = (await read("docs/releases.md")).replace(/\s+/g, " ");
+  const release = version.split("-")[1];
+  assert.ok(
+    guide.includes(
+      `standalone Swagger, install the matching ${release} runtime`,
+    ),
+    `docs/releases.md does not name ${release}`,
+  );
+});

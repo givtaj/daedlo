@@ -109,7 +109,7 @@ Use a new UUID v4 and a fresh destination for each preparation. For example,
 Keep the input owner-readable and private (mode `0600`). Use an existing
 private parent directory and keep the input and destination outside both the
 registered source and the managed store. The file checks require POSIX
-ownership and permission bits. Run the installed alpha.13 tools' native CLI.
+ownership and permission bits. Run the installed alpha.13 or later tools' native CLI.
 
 ```sh
 node "$tools/lib/native.mjs" preflight --config "$config"

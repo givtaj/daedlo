@@ -118,6 +118,7 @@ for (const [mode, baselineVersion, toolsVersion, candidateVersion] of [
   ["alpha11", "0.1.4-alpha.10", "0.1.4-alpha.9", "0.1.4-alpha.11"],
   ["alpha12", "0.1.4-alpha.11", "0.1.4-alpha.11", "0.1.4-alpha.12"],
   ["alpha13", "0.1.4-alpha.12", "0.1.4-alpha.12", "0.1.4-alpha.13"],
+  ["alpha14", "0.1.4-alpha.13", "0.1.4-alpha.13", "0.1.4-alpha.14"],
 ])
   test(`${mode} bootstrap independently pins the published baseline, tools policy and candidate`, async (t) => {
     const root = await fs.mkdtemp(join(tmpdir(), mode + "-runtime-pin-"));
@@ -503,6 +504,34 @@ for (const [label, args, baseline, candidate, pattern] of [
     /Published alpha.12 baseline requires explicit alpha.13 upgrade mode/,
   ],
   [
+    "alpha.14 wrong baseline",
+    ["--alpha14-upgrade"],
+    "0.1.4-alpha.12",
+    "0.1.4-alpha.14",
+    /Alpha.14 upgrade mode requires the published alpha.13 baseline/,
+  ],
+  [
+    "alpha.14 wrong candidate",
+    ["--alpha14-upgrade"],
+    "0.1.4-alpha.13",
+    "0.1.4-alpha.13",
+    /Alpha.14 upgrade mode requires exactly 0.1.4-alpha.14/,
+  ],
+  [
+    "alpha.14 incompatible tools policy",
+    ["--alpha14-upgrade", "--alpha13-upgrade"],
+    "0.1.4-alpha.13",
+    "0.1.4-alpha.14",
+    /Alpha.14 upgrade mode cannot combine/,
+  ],
+  [
+    "implicit alpha.13 baseline tools policy",
+    [],
+    "0.1.4-alpha.13",
+    "0.1.4-alpha.14",
+    /Published alpha.13 baseline requires explicit alpha.14 upgrade mode/,
+  ],
+  [
     "implicit alpha.9 baseline tools policy",
     [],
     "0.1.4-alpha.9",
@@ -751,6 +780,18 @@ for (const [label, args, baseline, candidate] of [
     ["--alpha13-upgrade", "--production-https"],
     "0.1.4-alpha.12",
     "0.1.4-alpha.13",
+  ],
+  [
+    "explicit alpha.14 tools bootstrap",
+    ["--alpha14-upgrade"],
+    "0.1.4-alpha.13",
+    "0.1.4-alpha.14",
+  ],
+  [
+    "explicit alpha.14 production upgrade",
+    ["--alpha14-upgrade", "--production-https"],
+    "0.1.4-alpha.13",
+    "0.1.4-alpha.14",
   ],
   [
     "explicit alpha.10 unchanged-tools upgrade",
