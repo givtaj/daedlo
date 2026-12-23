@@ -5,8 +5,9 @@
 **The alpha.14 kit passed its installed checks on macOS arm64, and a signed
 local upgrade from alpha.13 and back, before its publication.**
 
-The kit was built once, from `1d4c7192c06eed2f084576560230da8b52f76ada`, and not
-rebuilt afterwards. The prerelease has three files:
+The kit was built once, from `1d4c7192c06eed2f084576560230da8b52f76ada`, and
+these are the files that were tested. A later build from a fresh clone of that
+commit gave the same ZIP, byte for byte. The prerelease has three files:
 
 | File | Bytes | SHA-256 |
 | --- | --- | --- |
