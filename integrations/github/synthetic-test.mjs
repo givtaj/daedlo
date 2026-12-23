@@ -367,24 +367,40 @@ function issueProject(...configured) {
   return createProject();
 }
 
+const repositoryTag = (repository) =>
+  '<meta name="octolytics-dimension-repository_nwo" content="' +
+  repository +
+  '">';
+const lockIcon =
+  '<svg aria-hidden="true" class="octicon octicon-lock" width="16" height="16"></svg>';
+
 // markup: "earlier" is the markup the adapter was first written for; "current"
 // copies the structure of GitHub's pages in December 2026, written by hand;
 // "unknown" is an issues list the adapter does not recognize.
 // lock: the lock GitHub draws in the breadcrumb link to a private repository;
 // false draws the link without it, null leaves the breadcrumb out.
 // metadata: repository_public, which GitHub leaves out of private pages (null).
+// extraHead, extraBody: markup added to every page, after its own tags and
+// breadcrumb.
 const repositoryPages = (
   repository,
-  { account, label, metadata, lock, next = 1, markup = "earlier" },
+  {
+    account,
+    label,
+    metadata,
+    lock,
+    extraHead = "",
+    extraBody = "",
+    next = 1,
+    markup = "earlier",
+  },
 ) => {
   const [owner, name] = repository.split("/");
-  const marker =
-    '<meta name="octolytics-dimension-repository_nwo" content="' +
-    repository +
-    '">';
+  const marker = repositoryTag(repository);
   const head =
     meta(account) +
     marker +
+    extraHead +
     (metadata === null
       ? ""
       : '<meta name="octolytics-dimension-repository_public" content="' +
@@ -400,13 +416,12 @@ const repositoryPages = (
         '</a></li><li><a aria-current="page" href="/' +
         repository +
         '">' +
-        (lock
-          ? '<svg aria-hidden="true" class="octicon octicon-lock" width="16" height="16"></svg>'
-          : "") +
+        (lock ? lockIcon : "") +
         name +
         "</a></li></ol></nav>";
   const nav =
     breadcrumb +
+    extraBody +
     '<nav aria-label="Repository"><a href="/' +
     repository +
     '">Code</a><a href="/' +
@@ -582,6 +597,8 @@ async function issueFixture(github, project, exercise, options = {}) {
     label = "Private",
     metadata = null,
     lock = true,
+    extraHead,
+    extraBody,
     markup,
     // { view: "issues" or "form", ...changes }: that page alone differs.
     override,
@@ -629,6 +646,8 @@ async function issueFixture(github, project, exercise, options = {}) {
         label,
         metadata,
         lock,
+        extraHead,
+        extraBody,
         next: issues.length + 1,
         markup,
         ...(override?.view === view ? override : {}),
@@ -1040,8 +1059,11 @@ async function checkTestIssues() {
       "PASS test issue saved; issue page and issues list read back in a separate tab agree",
     );
 
-    // Guards: wrong repository, public repository and wrong account. Step 1
-    // and the recipe are refused on the Code page before any click.
+    // Guards: wrong repository, public repository, a missing, misplaced or
+    // disagreeing sign, and wrong account. Step 1 and the recipe are refused on
+    // the Code page before any click.
+    const linkToTestRepo = (content) =>
+      '<a href="/' + testRepo + '">' + content + "</a>";
     for (const [name, options, code] of [
       ["wrong repository", { repository: otherTestRepo }, "wrong_repository"],
       [
@@ -1051,6 +1073,24 @@ async function checkTestIssues() {
       ],
       ["no lock in the breadcrumb", { lock: false }, "not_private"],
       ["no breadcrumb", { lock: null }, "not_private"],
+      [
+        "a lock elsewhere on the page",
+        { lock: false, extraBody: linkToTestRepo(lockIcon) },
+        "not_private",
+      ],
+      [
+        "breadcrumb links that disagree",
+        {
+          extraBody:
+            '<nav aria-label="Breadcrumbs">' + linkToTestRepo("Up") + "</nav>",
+        },
+        "not_private",
+      ],
+      [
+        "repository tags that disagree",
+        { extraHead: repositoryTag(otherTestRepo) },
+        "wrong_page",
+      ],
       ["wrong account", { account: "other-account" }, "wrong_account"],
     ]) {
       const stored = (github.issues.get(options.repository ?? testRepo) ?? [])
@@ -1131,7 +1171,7 @@ async function checkTestIssues() {
       { label: null },
     );
     console.log(
-      "PASS wrong repository, public repository, no lock and wrong account refused before any click; public metadata or no lock at steps 2 and 3 stops the recipe there",
+      "PASS wrong repository, public repository, a missing, misplaced or disagreeing sign and wrong account refused before any click; public metadata or no lock at steps 2 and 3 stops the recipe there",
     );
 
     // The issues list can lag: a new issue listed within the wait is saved.
