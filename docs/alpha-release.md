@@ -31,7 +31,11 @@ verified or released. It adds these changes for people who write integrations:
 - **Show a refusal as Refused.** The viewer shows a correct refusal with no write
   attempted as **Refused**, not Unknown, and counts a recipe's declared steps from
   the start. [Sample save](../README.md#start-here-run-a-sample-save)
-<!-- If draft PR 112 (GitHub test-issue flow) merges, add its line here. -->
+- **Create a test issue on GitHub.** From a source checkout, the GitHub
+  integration can create one issue titled `Daedlo check` in a private repository
+  you name. Each step is checked before and after it acts, and the issue is read
+  back through GitHub's pages.
+  [GitHub integration](../integrations/github/README.md#create-a-test-issue-in-a-private-repository)
 
 Alpha.14 keeps alpha.13's Playwright dependency closure and manager contract.
 Install the alpha.14 tools separately, keep the accepted alpha.13 slot and tools,
