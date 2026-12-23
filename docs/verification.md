@@ -27,7 +27,7 @@ Rust 1.96.0 and Chromium 158.0.8127.18:
 | Installed package | 8 browser groups, 151 safety checks in 17 groups and 4 native gates passed, none skipped. 34 runtime files and 84 tools files matched the kit |
 | Installed starter | 16 browser groups, 9 evidence and 8 managed checks passed |
 | Installed Swagger | 19 checks passed |
-| Page excerpt and screenshot of a refused save | Kept in a `createAdapter` project, and not kept with `pageEvidence: false`. Not kept with an own `createSession` or a managed launcher, and kept in both with `pageEvidence: true` |
+| Page excerpt and screenshot of a refused save | Kept in a `createAdapter` project, and not kept with `pageEvidence: false`. Not kept with an own `createSession` or a managed launcher, and kept in both with `pageEvidence: true`. Tried after the three files were frozen, so `release.json` does not record it |
 | Upgrade from the published alpha.13 kit, restart and rollback | 8 of 8 checkpoints passed, and all 6 resources it opened were closed |
 | Hosted CI | [Run 51294690841](https://github.com/givtaj/daedlo/actions/runs/51294690841) passed its 5 jobs |
 
