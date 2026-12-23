@@ -89,7 +89,8 @@ time the session and note every time they need help.
 To develop Daedlo itself, [run the independent notebook from source](#contribute-from-source).
 The source CLI can also [use your open Chrome tab](packages/runtime/README.md#use-my-open-chrome)
 when your application needs an existing sign-in. The [GitHub integration](integrations/github/README.md)
-checks the signed-in account and opens its repository list.
+checks the signed-in account and opens its repository list, and can create a
+guarded test issue in a private repository.
 For product scope and tested environments, see [alpha delivery](docs/alpha-release.md)
 and the [verification record](docs/verification.md).
 

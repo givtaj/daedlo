@@ -1,5 +1,211 @@
 # Verification record
 
+## GitHub test issues: a signed-in run that created one issue · December 23, 2026
+
+**On github.com, in the owner's signed-in Chrome, Daedlo created one issue
+titled `Daedlo check` in a private test repository and read it back. The run
+ended in "Exactly one matching issue confirmed".**
+
+The run used #112 at `02e4335`, whose guard matches a private repository's real
+pages, as the entry below describes. Its report holds one **Create a test
+issue** run, from 08:48:50 to 08:49:04 UTC, which completed with the outcome
+`success` and the effect `saved`.
+
+Daedlo gives that result only when three reads agree on exactly one issue with
+that title, by the configured account, numbered above every issue listed before
+**Create**: the page GitHub opened after the click, the new issue's page loaded
+again in a second tab, and the repository's issues list.
+
+This was one run on one repository. Not seen live: the empty list of a
+repository with no issues, and the next-page link of a list longer than one
+page.
+
+## GitHub test issues: a signed-in run that refused, and a guard that matches GitHub's private pages · December 21, 2026
+
+**The owner's signed-in run on github.com created nothing: Daedlo refused both
+issue actions because it required page metadata that GitHub leaves out of a
+private repository's pages. The guard now requires the lock GitHub draws in its
+breadcrumb link to a private repository. Offline checks pass. A second
+signed-in run: NOT RUN.**
+
+The owner ran #112 at `f8b52e0` in their own Chrome, signed in, against a new
+private test repository that held one issue. **Verify signed-in GitHub
+account** passed twice. On the repository's Code page, which showed GitHub's
+**Private** label, the owner saw **Create a test issue** and **Open test
+repository issues** disabled with "GitHub does not identify the test repository
+as private". A check afterwards found only the issue that was there before. The
+run's report holds the two account checks and a clean stop. A disabled action
+is not a run, so the report holds no refusal.
+
+The test repository's Code, Issues and New issue pages and an issue page were
+then read in a browser signed in as the owner, without clicking or typing.
+None of them has an `octolytics-dimension-repository_public` meta tag, so the
+guard read the metadata as absent and refused. Each shows GitHub's lock icon
+(`svg.octicon-lock`) in the breadcrumb link to the repository
+(`nav[aria-label="Breadcrumbs"]`), and the Code page shows the **Private**
+label. Signed out, the public `givtaj/daedlo` differs in both signs: its tag
+says `true` on the Code page, the issues list and an issue page, and its
+breadcrumb link to the repository holds no icon.
+
+Each issue step now needs that lock in the breadcrumb link to the configured
+repository, on the page where the step acts, and step 1 also needs the
+**Private** label on the Code page. A label or page metadata that says public
+still refuses; missing metadata decides nothing. A refusal names each reason,
+for example "GitHub does not identify the test repository as private: its
+breadcrumb link shows no lock".
+
+So steps 2 and 3 rest on the lock alone. No Internal repository's pages were
+read. If GitHub draws the lock there too, step 1's label check is what stops
+such a repository, before steps 2 and 3 can run.
+
+The same pages showed three more mismatches that would have stopped the run,
+now fixed:
+
+1. The New issue page repeats the `octolytics-dimension-repository_nwo` tag,
+   and Daedlo needed exactly one. Every copy must now name the same repository.
+2. The Create button's name ends in its keyboard shortcut in parentheses, and
+   Daedlo matched "Create" exactly. It now allows that suffix.
+3. The New issue link targets a new tab, which Daedlo's same-tab check
+   refused, and a plain click on it opens a dialog, not the new-issue page. The
+   page's own code shows this; nobody clicked it. Step 2 now checks that the list shows
+   the New issue link for the repository, then opens `/owner/name/issues/new`
+   in the same tab.
+
+`synthetic-test.mjs` now serves both shapes, written by hand: a private
+repository's pages, with the breadcrumb lock, no metadata, the repeated tag,
+the shortcut in the Create button's name and a New issue link that targets a
+new tab, on which the whole recipe saves one issue; and a public repository's
+pages, which step 1 refuses. At `ac2faee`, Rust fmt, clippy with
+`-D warnings`, test (no tests) and build passed, `npm run check` and
+`prettier --check integrations/github` passed, `model-test.mjs` printed 2 of 2
+PASS lines and `synthetic-test.mjs` 18 of 18, and both exited 0.
+
+## GitHub test issues: current markup and a list read that fails closed · December 20, 2026
+
+**Offline checks pass and the fixed selectors match GitHub's public pages,
+signed out. The signed-in run on github.com, which creates one issue in a
+private test repository: NOT RUN.**
+
+An agent, Claude Opus 5.5, checked [#112](https://github.com/givtaj/daedlo/pull/112),
+signed out and without the owner's browser or
+account. On the public `givtaj/daedlo` pages it found three defects in the
+[GitHub integration](../integrations/github/README.md):
+
+1. The **Private**/**Public** label selector matched nothing. GitHub now renders
+   the label as `span[data-testid="repo-visibility-label"]` without the `Label`
+   class, so the label read as absent. A private repository's Code page in
+   this markup is refused at step 1 as `not_private`, as the synthetic case
+   below showed.
+2. The issues list selectors matched nothing. Each row now has an
+   `a[data-testid="issue-listitem-title-link"]` with an absolute link and shows
+   its author in a `data-testid="author-filter-link"` button whose text starts
+   with a visually hidden "Filter by author". On this markup the readback could
+   never confirm a save.
+3. The list read before Create failed open. A list that loaded but whose rows
+   were not recognized came back as empty, not unreadable, so the baseline
+   became 0 and the adapter typed the title and clicked Create, against the
+   README's promise that it creates nothing when the list cannot be read.
+
+New [synthetic cases](../integrations/github/synthetic-test.mjs) failed first
+on `ec6f75d`, the second and third in copies of the test that left out the new
+cases before them. A list served with the right address and repository metadata
+but rows in unrecognized markup let the adapter post an issue (`nothing
+created`: one post instead of none). A Code page in the current markup with the
+**Private** label left **Open test repository issues** disabled with "The test
+repository must show GitHub's Private label". Creating an issue on a list in
+the current markup gave `unknown` instead of `success`.
+
+At `1fd833c`, `readIssueList` returns nothing unless it recognizes at least one
+row or the empty list, so Create stops at `issues_list_before_create` with
+nothing typed. The current selectors sit next to the existing ones for the
+label, the title links, the row authors and the empty list
+(`[data-listview-component="items-list"] [data-component="Blankslate"]`), and
+the author text drops the hidden label. The number parsing already took
+absolute links and only those to the same repository's issues; a new case shows
+that a row linking to another repository's issue stops Create the same way. The
+synthetic GitHub pages now also come in the current markup: a saved issue from
+an empty list and from a list with a row, two matching issues and an issue page
+showing another author giving `unknown`, a **Public** label refused, and the
+whole recipe from the Code page saved. The Rust model is unchanged at version 4.
+
+At `1fd833c`, `npm run check` passed. Rust fmt, clippy with `-D warnings`, test
+(the GitHub engine has no tests, so it only compiles) and build passed.
+`model-test.mjs` printed 2 of 2 PASS lines. `synthetic-test.mjs` printed 18 of
+18 PASS lines, 3 of them new, and exited 0.
+
+The live re-check ran the fixed adapter's own functions in a fresh Chromium
+with no profile, GET only, with requests to `api.github.com` and
+`collector.github.com` refused. On the Code page the label selector matched one
+`repo-visibility-label` reading Public, so the label read `public`, and the
+Issues tab was found. `readIssueList` on the issues list (all states, newest
+first) read all 16 rows, the first with an absolute link; every number parsed
+and every author read as the repository owner. The issue page of #107 gave the
+repository, the exact title and the same author. A search on the same list that
+matches nothing showed "No results matched your search", which the old
+`.blankslate, .Blankslate` did not match. Served offline from that live
+capture, the new empty-list selector matched it once and `readIssueList`
+returned an empty list, not nothing. That made five signed-out page loads, the
+empty search twice because the first capture was cut short. This is evidence
+for signed-out markup only.
+
+A review of `457324e` led to `315d8e3`, with failing checks first. On
+`457324e`, unrecognized rows beside a stray `.blankslate` outside the list let
+the adapter post an issue; the empty list now counts only inside GitHub's list.
+With the model of `457324e`, no command was recipe-only, and **Open new issue
+form** completed on its own on an Internal repository's issues list whose
+metadata read not public. **Open new issue form** and **Create issue** now run
+only inside the recipe, so step 1's **Private** label check always runs first
+and the title is always `Daedlo check`. The model stays at version 4. Tests
+that ran those steps on their own now drive the recipe, and public metadata on
+the issues list or the form stops it at that step. The list-read cases check
+that step 3's own handler stopped the run: in a copy of the adapter without the
+fix for defect 3, the unrecognized-rows case posted an issue again, and with the
+old empty-list finder put back, the stray-blankslate case did. The **Public**
+half of the current-markup label case now checks that the label reads
+`public`; with the fix for defect 1 undone, it read `absent`. At `315d8e3`,
+`npm run check` and `prettier --check integrations/github` passed, Rust fmt,
+clippy with `-D warnings`, test (no tests) and build passed, `model-test.mjs`
+printed 2 of 2 PASS lines and `synthetic-test.mjs` 18 of 18, and both exited
+0. An agent ran them all again at `e00817f`, which has the same code,
+with the same results. The
+[README](../integrations/github/README.md) now says when the effect is `saved`
+while the outcome is not `success`, that a duplicate GitHub lists later is not
+seen, and that the list lag is an assumption. This round loaded no page on
+github.com.
+
+The signed-in run on github.com, which creates one issue in a private test
+repository: NOT RUN. The selectors for the **New issue** form, its title
+field, its **Create** button and a private repository's **Private** label still
+need that run. The empty list of a repository with no issues at all and the
+next-page link of a list longer than one page were not seen live either.
+
+## Published Roots Today and live Journal verification · December 14, 2026
+
+**PASS** on [daedlo.com/#record](https://daedlo.com/#record) after
+[#111](https://github.com/givtaj/daedlo/pull/111). [Generation 79](https://github.com/givtaj/daedlo/actions/runs/49362274765)
+on `0a36e27` activated version `1d98f839-b24d-41e3-a427-54391b1dab23` at
+100%. After two transient 404s the publisher verified 96 public assets and
+10 private paths. A separate complete live pass succeeded on its first try.
+The signed checkpoint matched the live feed. The curated downloads and
+release selection stayed unchanged. [Main CI](https://github.com/givtaj/daedlo/actions/runs/49362227212)
+passed all five jobs, including installed-package checks on Node 22 and 24.
+
+Live Chromium at 1366, 390 and 320 CSS pixels followed the homepage receipt
+to the illustrated check-in, replayed the retry and independent read, and
+verified that the altered comparison produced Unknown. The archived Journal
+capture remained accessible. The no-script route worked. The public links
+from the homepage to the replay and the Roots welcome page sent no writes.
+
+The Roots dev Worker was published after the website passed. The same browser
+checks passed again. [#110](https://github.com/givtaj/daedlo/pull/110) at
+`d165a68` left the website unchanged. The six Journal model tests and offline
+adapter checks passed. The merged source CLI then ran against the hosted Roots
+demo using three temporary accounts. A fresh tab showed one matching saved
+entry. The blank note produced validation, and Daedlo refused the 4,001-character
+note before clicking. Both negative cases left the count unchanged. The lost
+reply on the website remains a recording from an isolated fixture. Touch
+checks used emulation. Physical phones and Safari were outside this run.
+
 ## First users: ready check, page evidence, `passed`, full reports · December 14, 2026
 
 **PASS on the Mac mini (Node 22.20.0, Rust 1.96.0) and against the hosted Roots
@@ -198,6 +404,57 @@ line because it finished in under 10 s. Website tests passed 135 of 135 on the
 staged site, and `acceptance.mjs`, `site-style-browser.mjs`,
 `public-launch-browser.mjs` and `onboarding-browser.mjs` passed (Node 24.22.2,
 Playwright 1.65.0, Chromium 158).
+
+## Test issues in a private GitHub repository · December 12, 2026
+
+**Offline checks passed. The live run on github.com has not happened yet.**
+The [GitHub integration](../integrations/github/README.md) model is now
+version 4. A **Create a test issue** recipe opens the Issues tab, then the
+**New issue** form, then creates the issue, in the one private repository named
+by `DAEDLO_GITHUB_TEST_REPOSITORY`. The Rust model refuses each step unless the
+configured account is signed in, the URL and GitHub's repository metadata both
+name that repository, and GitHub marks it private. A blank title is refused as
+`title_required` before anything is typed. The save is checked through
+GitHub's pages only, with no API call and no token: before the click the
+adapter reads the repository's issues list in a separate tab and notes the
+highest issue number; after it, another tab loads the new issue's page (same
+repository, exact title, author `DAEDLO_GITHUB_LOGIN`) and the issues list (all
+states, newest first), read up to 6 times 1.5 seconds apart while the new issue
+is not listed yet. Success requires both pages to agree on exactly one issue
+with that title by that account above the noted number, numbered as the page
+the click landed on.
+
+Opening the issue form takes two commands because the runtime re-authorizes
+every click against a fresh observation. GitHub's tab links navigate inside the
+page, so a second click in the same command would race the first navigation.
+
+The [protocol checks](../integrations/github/model-test.mjs) failed first
+against the version 3 model, which lacked the commands, then passed. In the
+[isolated Chromium cases](../integrations/github/synthetic-test.mjs), synthetic
+GitHub pages, including the issue page and issues list the readback loads,
+covered a saved issue confirmed by both pages, blank titles rejected with
+nothing typed, posted or read and the list unchanged, and wrong-repository,
+public-repository, missing-metadata and wrong-account refusals before any
+click. A list that lags two reads and then shows the issue gave success on its
+third read. Two matching issues, an issue page showing another author, a
+missing issue page and a list still lagging after 6 reads each gave `unknown`
+with the effect `uncertain`. An unreadable list before the click stopped the
+run with nothing typed. No request went to `api.github.com`, from the browser
+or from Node, and every readback tab was closed. Against the earlier
+token-based adapter the saved case failed with `unknown`; with duplicate
+detection, the issue page's author or the wait removed, the matching cases
+failed. Reports and snapshots contained neither the repository nor the login.
+
+**Found while testing: the existing browser check reached github.com.**
+Playwright 1.65.0 does not route the target of a redirect returned by
+`route.fulfill`. The "correct metadata on wrong route" case therefore fetched
+a real GitHub page, signed out, and failed in 3 of 5 runs on `main`. That case
+now moves to the other repository in the page, and the test browser uses a
+proxy that refuses every connection, so any unserved request fails offline.
+
+The GitHub selectors for the **Private** label, the Issues tab, the issue form,
+the issue title and author, and the issues list rows and their authors come
+from GitHub's known markup and still need the live run to confirm them.
 
 ## Website type and spacing pass (package E) · December 12, 2026
 
@@ -1416,6 +1673,40 @@ with empty output. Running the CLI file in the installed workspace package with
 Node produced help, history and backup results. Use the
 [corrected alpha.6 CLI commands](universal-alpha6-cli.md).
 
+## Generation 53 public asset investigation — 2026-11-25
+
+**November 24 renewal — FAIL.** The scheduled run deployed `main` commit
+`b4f46bce6deb763508dfb84077e2705d27a8ebdf`. At 15:01:39 UTC Cloudflare
+confirmed Worker `445a15f0-8b07-43f8-8787-390aacdeef1f` serving 100% of
+traffic in deployment `23572284-4811-4eff-8bc7-91f595da8afd`. The live check
+then reported “Live public asset differs from prepared manifest”. It stopped
+on the first attempt after 5.652 seconds. The log and retained event omit
+the failed path, observed byte count and digest. The original cause and
+customer impact remain unknown. [Original job](https://github.com/givtaj/daedlo/actions/runs/45420382307/job/138537989605)
+
+**November 25 readback — PASS.** At 08:33:52 UTC Cloudflare still reported
+the same deployment and traffic allocation. The reconstructed manifest matched
+all 71 rows from the failed run. At 08:35 UTC the project's live verifier passed
+all 68 public assets and nine private-path checks on its first attempt on each
+host, including cache and security headers. The provider check directed the
+same verifier's GETs to the provider hostname and checked redirects on
+that host. Separate GETs confirmed the sizes and SHA-256 digests of all
+33 release downloads on each host. [Apex feed](https://daedlo.com/updates/preview.json)
+
+Both hosts served the exact generation-53 checkpoint, SHA-256
+`06a8a990100a3cfafb0a2c723b52cd31d2a35c65701bb66437b9339071063d3b`.
+The pinned Ed25519 key verified its signature. All ten release entries matched
+generation 52, with alpha.12 latest. The catalog expires December 1 at
+15:01:15 UTC.
+
+Only `/updates.html` and `/updates/preview.json` changed digest between the
+two hosted manifests. Both kept their previous sizes. Ordinary GETs and GETs
+requesting cache revalidation returned generation-53 bytes for both paths on
+both hosts. Either changed file could explain a stale response, but the
+original evidence cannot identify the file or establish that a cache caused
+the mismatch. Leave this deployment in place and allow the normal renewal
+schedule to advance from the authenticated checkpoint.
+
 ## Installed model migration waits for Revert · 2026-11-25
 
 On the first Node 22.23.4 run at merge commit `11561f6`, the Update page
@@ -1503,6 +1794,39 @@ serialized phase files. The later Revert results are recorded above.
 
 [Native browser regression](../tests/native-fixture-preflight-acceptance.mjs) ·
 [Fixture tests](../tests/release-native-fixture.test.mjs)
+
+## Alpha.12 production catalog recovery and renewal — 2026-11-23
+
+The scheduled renewal persisted signed generation 51 and uploaded Worker
+`e6c76f78-305a-465f-8b02-60f6bee885f1`. Cloudflare returned `100146` on the
+version lookup before it created a deployment. Production continued to serve
+generation 50. Both checkpoints verified against the pinned publisher key, and
+all ten release entries matched. [Failed renewal](https://github.com/givtaj/daedlo/actions/runs/45200061420)
+
+Recovery used the original upload and the unexpired generation-51 checkpoint.
+The reconstructed site matched all 71 entries in the failed run's manifest.
+At 17:00:36 UTC Cloudflare activated that Worker at 100% in deployment
+`2970d30b-6ef8-457e-910e-72693ed702c2`. The apex and provider hostname
+served the exact checkpoint. The apex passed all 68 public asset checks and
+nine private-path checks on the first attempt.
+
+The first fresh dispatch timed out waiting for HTTP headers on the alpha.2 ZIP
+during preparation. It persisted no checkpoint and skipped Worker upload and
+activation. A subsequent HTTPS GET returned the exact pinned archive, and the
+apex still matched generation 51. [Preparation timeout](https://github.com/givtaj/daedlo/actions/runs/45223138751)
+
+The normal renewal on `main` at `b4f46bc` restored that checkpoint and
+published generation **52**, which expires **2026-11-30 at 17:05:39 UTC**. At 17:05:50 UTC the workflow verified Worker
+`d2ea2892-2810-46f8-b611-29a466cad2c2` at 100% in deployment
+`710fb10c-f941-4b8a-b5c4-0751928cc012`. All 68 public assets and nine
+private-path checks passed on the first attempt.
+[Successful renewal](https://github.com/givtaj/daedlo/actions/runs/45223632012)
+
+Independent checks verified the signatures for generations 50, 51 and 52.
+All ten release entries stayed identical, with alpha.12 latest. The apex and
+provider hostname served the generation-52 checkpoint byte for byte (SHA-256
+`021af9802b120b1bcfaae730a3c7fe558c272884265d20b8393dd11f7d5c8a4b`).
+All 33 public release files matched their pinned sizes and digests.
 
 ## Native fixture preflight candidate — 2026-11-19
 
