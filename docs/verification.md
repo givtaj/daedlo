@@ -1,5 +1,25 @@
 # Verification record
 
+## GitHub test issues: a signed-in run that created one issue · December 23, 2026
+
+**On github.com, in the owner's signed-in Chrome, Daedlo created one issue
+titled `Daedlo check` in a private test repository and read it back. The run
+ended in "Exactly one matching issue confirmed".**
+
+The run used #112 at `02e4335`, whose guard matches a private repository's real
+pages, as the entry below describes. Its report holds one **Create a test
+issue** run, from 08:48:50 to 08:49:04 UTC, which completed with the outcome
+`success` and the effect `saved`.
+
+Daedlo gives that result only when three reads agree on exactly one issue with
+that title, by the configured account, numbered above every issue listed before
+**Create**: the page GitHub opened after the click, the new issue's page loaded
+again in a second tab, and the repository's issues list.
+
+This was one run on one repository. Not seen live: the empty list of a
+repository with no issues, and the next-page link of a list longer than one
+page.
+
 ## GitHub test issues: a signed-in run that refused, and a guard that matches GitHub's private pages · December 21, 2026
 
 **The owner's signed-in run on github.com created nothing: Daedlo refused both
@@ -29,10 +49,10 @@ breadcrumb link to the repository holds no icon.
 
 Each issue step now needs that lock in the breadcrumb link to the configured
 repository, on the page where the step acts, and step 1 also needs the
-**Private** label on the Code page. A label or page metadata that says public
-still refuses; missing metadata decides nothing. A refusal names each reason,
-for example "GitHub does not identify the test repository as private: its
-breadcrumb link shows no lock".
+**Private** label on the Code page. Steps 2 and 3 rest on the lock alone. A
+label or page metadata that says public still refuses; missing metadata decides
+nothing. A refusal names each reason, for example "GitHub does not identify the
+test repository as private: its breadcrumb link shows no lock".
 
 The same pages showed three more mismatches that would have stopped the run,
 now fixed:
