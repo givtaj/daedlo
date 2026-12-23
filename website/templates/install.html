@@ -538,10 +538,15 @@ NODE
             <li>
               Alpha.14 can use a Chrome tab you are already signed in to and
               wait for single-page apps before the first step. When a step does
-              not pass, the report keeps a short excerpt of the page's visible
-              text and a screenshot with form fields masked; set
-              <code>pageEvidence: false</code> in your project to turn that off.
-              It also names the first failed check, if your project records one.
+              not pass in a <code>createAdapter</code> project, the report keeps
+              a short excerpt of the page's visible text and a screenshot with
+              form fields masked; set <code>pageEvidence: false</code> in your
+              project to turn that off. A project with its own
+              <code>createSession</code>, such as the Swagger integration, and a
+              managed launcher keep neither unless they pass
+              <code>pageEvidence: true</code> to <code>createDriverSession</code>.
+              The report also names the first failed check, if your project
+              records one.
               <code>--report</code> now keeps up to 1,000 completed runs, not only
               the last.
               <a href="/updates.html#alpha14-tools-title">Use the alpha.14 tools</a>.

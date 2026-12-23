@@ -5,9 +5,10 @@
 **The alpha.14 kit passed its installed checks on macOS arm64, and a signed
 local upgrade from alpha.13 and back, before its publication.**
 
-The kit was built once, from `1d4c7192c06eed2f084576560230da8b52f76ada`, and
-these are the files that were tested. A later build from a fresh clone of that
-commit gave the same ZIP, byte for byte. The prerelease has three files:
+The kit was built from `1d4c7192c06eed2f084576560230da8b52f76ada`. Its ZIP and
+`SHA256SUMS` are the files that were tested, and `release.json` is the tested
+file with the record of these checks added. A second build, from a fresh clone of
+that commit, gave the same ZIP, byte for byte. The prerelease has three files:
 
 | File | Bytes | SHA-256 |
 | --- | --- | --- |
@@ -26,6 +27,7 @@ Rust 1.96.0 and Chromium 158.0.8127.18:
 | Installed package | 8 browser groups, 151 safety checks in 17 groups and 4 native gates passed, none skipped. 34 runtime files and 84 tools files matched the kit |
 | Installed starter | 16 browser groups, 9 evidence and 8 managed checks passed |
 | Installed Swagger | 19 checks passed |
+| Page excerpt and screenshot of a refused save | Kept in a `createAdapter` project, and not kept with `pageEvidence: false`. Not kept with an own `createSession` or a managed launcher, and kept in both with `pageEvidence: true` |
 | Upgrade from the published alpha.13 kit, restart and rollback | 8 of 8 checkpoints passed, and all 6 resources it opened were closed |
 | Hosted CI | [Run 51294690841](https://github.com/givtaj/daedlo/actions/runs/51294690841) passed its 5 jobs |
 

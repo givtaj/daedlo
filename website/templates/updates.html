@@ -95,10 +95,12 @@
           <a href="https://github.com/givtaj/daedlo/blob/v{{VERSION}}/docs/evidence-reporting.md#connect-independent-verification-before-the-result-is-frozen">Declare which commands write</a>.
         </p>
         <p>
-          When a step does not pass, the alpha.14 report also keeps a short
-          excerpt of the page's visible text and a screenshot with form fields
-          masked. Set <code>pageEvidence: false</code> in your project to turn
-          that off.
+          When a step does not pass in a <code>createAdapter</code> project run
+          with the alpha.14 CLI, the report also keeps a short excerpt of the
+          page's visible text and a screenshot with form fields masked. Set
+          <code>pageEvidence: false</code> in your project to turn that off. A
+          managed installation keeps neither unless its launcher passes
+          <code>pageEvidence: true</code> to <code>createDriverSession</code>.
         </p>
       </section>
       <section class="guide-block" aria-labelledby="alpha13-tools-title">

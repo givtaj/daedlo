@@ -179,11 +179,14 @@ The [Get started page](https://daedlo.com/install) identifies the kit
 available to download. These notes also cover changes in the source checkout.
 
 Alpha.14 can use your open Chrome tab and wait for single-page apps with
-`ready()`. When a step does not pass, the report keeps a short excerpt of the
-page's visible text and a screenshot with form fields masked; set
-`pageEvidence: false` in your project to turn that off. It also names the first
-failed check, if your project records one. `--report` now keeps up to 1,000
-completed runs, not only the last. Read `passed`, not `ok`, in project checks.
+`ready()`. When a step does not pass in a `createAdapter` project, the report
+keeps a short excerpt of the page's visible text and a screenshot with form
+fields masked; set `pageEvidence: false` in your project to turn that off. A
+project with its own `createSession`, such as the Swagger integration, and a
+managed launcher keep neither unless they pass `pageEvidence: true` to
+`createDriverSession`. The report also names the first failed check, if your
+project records one. `--report` now keeps up to 1,000 completed runs, not only
+the last. Read `passed`, not `ok`, in project checks.
 A Rust model that builds `CommandDescriptor` with a struct literal adds
 `writes: None` when rebuilt.
 [Alpha.14 delivery](docs/alpha-release.md)

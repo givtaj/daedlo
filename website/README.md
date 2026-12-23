@@ -114,10 +114,13 @@ Swagger UI requests use the shipped standalone integration and explicit operatio
 policy. Native managed Swagger onboarding and updates are unsupported; managed
 application integrations keep their registration and signed-update workflow.
 Alpha.14 adds the open Chrome tab connection and `ready()` for single-page apps.
-Its reports keep a short excerpt of the page and a screenshot with form fields
-masked for steps that did not pass, and up to 1,000 completed runs. Use separate
-alpha.14 tools with the retained configuration, store, trust and previous
-installations.
+For `createAdapter` projects, its reports keep a short excerpt of the page's
+visible text and a screenshot with form fields masked when a step does not pass;
+`pageEvidence: false` in the project turns that off. A project with its own
+`createSession`, such as the Swagger integration, and a managed launcher keep
+neither unless they pass `pageEvidence: true` to `createDriverSession`. The
+`--report` file keeps up to 1,000 completed runs. Use separate alpha.14 tools
+with the retained configuration, store, trust and previous installations.
 
 Alpha.13 added optional native fresh-fixture preflight. The project selector
 prepares separate acceptance, health and live inputs for one generation.

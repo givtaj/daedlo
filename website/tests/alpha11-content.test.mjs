@@ -190,6 +190,11 @@ test("alpha14 tools guide upgrades from alpha13 and keeps alpha13 as the earlier
   assert.match(copy, /CommandDescriptor[^.]*struct literal[^.]*writes: None/);
   assert.match(copy, /short excerpt of the page's visible text/);
   assert.match(copy, /Set pageEvidence: false in your project/);
+  assert.match(copy, /in a createAdapter project run with the alpha\.14 CLI/);
+  assert.match(
+    copy,
+    /managed installation keeps neither unless its launcher passes pageEvidence: true/,
+  );
   assert.ok(
     updates.indexOf('id="alpha14-tools-title"') <
       updates.indexOf('id="alpha13-tools-title"'),
@@ -211,6 +216,14 @@ test("alpha14 tools guide upgrades from alpha13 and keeps alpha13 as the earlier
   assert.match(text(changes), /Alpha\.14[^.]*Chrome tab/);
   assert.match(text(changes), /short excerpt of the page's visible text/);
   assert.match(text(changes), /set pageEvidence: false in your project/);
-  assert.match(text(changes), /first failed check, if your project records one/);
+  assert.match(text(changes), /does not pass in a createAdapter project/);
+  assert.match(
+    text(changes),
+    /own createSession[^.]*managed launcher keep neither unless they pass pageEvidence: true/,
+  );
+  assert.match(
+    text(changes),
+    /first failed check, if your project records one/,
+  );
   assert.match(text(changes), /up to 1,000 completed runs/);
 });
