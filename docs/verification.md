@@ -49,10 +49,14 @@ breadcrumb link to the repository holds no icon.
 
 Each issue step now needs that lock in the breadcrumb link to the configured
 repository, on the page where the step acts, and step 1 also needs the
-**Private** label on the Code page. Steps 2 and 3 rest on the lock alone. A
-label or page metadata that says public still refuses; missing metadata decides
-nothing. A refusal names each reason, for example "GitHub does not identify the
-test repository as private: its breadcrumb link shows no lock".
+**Private** label on the Code page. A label or page metadata that says public
+still refuses; missing metadata decides nothing. A refusal names each reason,
+for example "GitHub does not identify the test repository as private: its
+breadcrumb link shows no lock".
+
+So steps 2 and 3 rest on the lock alone. No Internal repository's pages were
+read. If GitHub draws the lock there too, step 1's label check is what stops
+such a repository, before steps 2 and 3 can run.
 
 The same pages showed three more mismatches that would have stopped the run,
 now fixed:
