@@ -1,5 +1,41 @@
 # Verification record
 
+## Alpha.14 release checks · December 23, 2026
+
+**The alpha.14 kit passed its installed checks on macOS arm64, and a signed
+local upgrade from alpha.13 and back, before its publication.**
+
+The kit was built from `1d4c7192c06eed2f084576560230da8b52f76ada`. Its ZIP and
+`SHA256SUMS` are the files that were tested, and `release.json` is the tested
+file with the record of these checks added. A second build, from a fresh clone of
+that commit, gave the same ZIP, byte for byte. The prerelease has three files:
+
+| File | Bytes | SHA-256 |
+| --- | --- | --- |
+| `daedlo-0.1.4-alpha.14.zip` | 425668 | `3009ccbfc266fb72f53999659fbf7eb483edd412cb8126925b50dab0365cd6bd` |
+| `release.json` | 6501 | `1b047c1e3630e4ae359f70489d7ff056447e7b60c86fb3991a838321965a35e7` |
+| `SHA256SUMS` | 92 | `565a930047cce9b23657f7f1c1c7f50888c8b4de833d284ec695460e11ac4337` |
+
+All checks ran at that commit, the local ones with Node 24.22.2, npm 11.21.2,
+Rust 1.96.0 and Chromium 158.0.8127.18:
+
+| Check | Result |
+| --- | --- |
+| Rust workspace tests | 30 passed, 1 ignored (a fixture that its parent test runs) |
+| `npm run test:e2e` | 8 browser checks and 1 test passed |
+| Release tests | 767 passed, 1 skipped. It needs the exact kit, and the installed package check ran it |
+| Installed package | 8 browser groups, 151 safety checks in 17 groups and 4 native gates passed, none skipped. 34 runtime files and 84 tools files matched the kit |
+| Installed starter | 16 browser groups, 9 evidence and 8 managed checks passed |
+| Installed Swagger | 19 checks passed |
+| Page excerpt and screenshot of a refused save | Kept in a `createAdapter` project, and not kept with `pageEvidence: false`. Not kept with an own `createSession` or a managed launcher, and kept in both with `pageEvidence: true`. Tried after the three files were frozen, so `release.json` does not record it |
+| Upgrade from the published alpha.13 kit, restart and rollback | 8 of 8 checkpoints passed, and all 6 resources it opened were closed |
+| Hosted CI | [Run 51294690841](https://github.com/givtaj/daedlo/actions/runs/51294690841) passed its 5 jobs |
+
+The upgrade used a synthetic notebook application and a signed feed on the same
+Mac, not daedlo.com's feed. The checks used the Mac's own toolchains and
+browser. NOT RUN with this kit: a clean macOS, any other platform, and an
+install or upgrade from daedlo.com, which come after the promotion.
+
 ## GitHub test issues: a signed-in run that created one issue · December 23, 2026
 
 **On github.com, in the owner's signed-in Chrome, Daedlo created one issue

@@ -182,6 +182,8 @@ async function fixture(
     promoted12 = alpha12,
     alpha13 = false,
     promoted13 = alpha13,
+    alpha14 = false,
+    promoted14 = alpha14,
   } = {},
 ) {
   alpha10 ||= alpha11;
@@ -234,6 +236,7 @@ async function fixture(
     ...(alpha11 ? ["0.1.4-alpha.11"] : []),
     ...(alpha12 ? ["0.1.4-alpha.12"] : []),
     ...(alpha13 ? ["0.1.4-alpha.13"] : []),
+    ...(alpha14 ? ["0.1.4-alpha.14"] : []),
   ];
   for (const version of versions) {
     const files = kit(
@@ -249,6 +252,7 @@ async function fixture(
         "0.1.4-alpha.11",
         "0.1.4-alpha.12",
         "0.1.4-alpha.13",
+        "0.1.4-alpha.14",
       ].includes(version)
         ? "daedlo"
         : "browser-driver",
@@ -274,7 +278,8 @@ async function fixture(
       (version === "0.1.4-alpha.10" && !promoted10) ||
       (version === "0.1.4-alpha.11" && !promoted11) ||
       (version === "0.1.4-alpha.12" && !promoted12) ||
-      (version === "0.1.4-alpha.13" && !promoted13)
+      (version === "0.1.4-alpha.13" && !promoted13) ||
+      (version === "0.1.4-alpha.14" && !promoted14)
     )
       continue;
     const asset = (name) => ({
@@ -295,6 +300,7 @@ async function fixture(
         "0.1.4-alpha.11",
         "0.1.4-alpha.12",
         "0.1.4-alpha.13",
+        "0.1.4-alpha.14",
       ].includes(version)
         ? { ...contracts, manager: 2 }
         : contracts,
@@ -344,6 +350,7 @@ async function fixture(
       ...(alpha11 ? { "0.1.4-alpha.11": { ...contracts, manager: 2 } } : {}),
       ...(alpha12 ? { "0.1.4-alpha.12": { ...contracts, manager: 2 } } : {}),
       ...(alpha13 ? { "0.1.4-alpha.13": { ...contracts, manager: 2 } } : {}),
+      ...(alpha14 ? { "0.1.4-alpha.14": { ...contracts, manager: 2 } } : {}),
     },
     initialCheckpoint: {
       generation: 1,
@@ -2491,6 +2498,7 @@ test("alpha6 workflow selection refuses every combined promotion before credenti
           PROMOTE_ALPHA11: "false",
           PROMOTE_ALPHA12: "false",
           PROMOTE_ALPHA13: "false",
+          PROMOTE_ALPHA14: "false",
         };
         const run = () =>
           execFileSync("bash", ["-c", script], { env, stdio: "pipe" });
@@ -2655,6 +2663,7 @@ test("alpha7 workflow selection rejects every combined promotion before credenti
       PROMOTE_ALPHA11: "false",
       PROMOTE_ALPHA12: "false",
       PROMOTE_ALPHA13: "false",
+      PROMOTE_ALPHA14: "false",
       ...Object.fromEntries(
         [4, 5, 6, 7].map((number, index) => [
           "PROMOTE_ALPHA" + number,
@@ -2893,7 +2902,7 @@ test("alpha9 workflow selection rejects every combined promotion before credenti
     const env = {
       ...process.env,
       ...Object.fromEntries(
-        [4, 5, 6, 7, 9, 10, 11, 12, 13].map((number, index) => [
+        [4, 5, 6, 7, 9, 10, 11, 12, 13, 14].map((number, index) => [
           "PROMOTE_ALPHA" + number,
           mask & (1 << index) ? "true" : "false",
         ]),
@@ -2936,13 +2945,14 @@ test("alpha9 workflow selection rejects every combined promotion before credenti
           PROMOTE_ALPHA11: "false",
           PROMOTE_ALPHA12: "false",
           PROMOTE_ALPHA13: "false",
+          PROMOTE_ALPHA14: "false",
         },
         stdio: "pipe",
       }),
     );
 });
 
-test("publisher source allows exactly historical assets plus three reviewed alpha13 files", async () => {
+test("publisher source allows exactly historical assets plus three reviewed alpha14 files", async () => {
   const text = await fs.readFile(
     join(repo, "website/public/.assetsignore"),
     "utf8",
@@ -2960,6 +2970,7 @@ test("publisher source allows exactly historical assets plus three reviewed alph
     "0.1.4-alpha.11",
     "0.1.4-alpha.12",
     "0.1.4-alpha.13",
+    "0.1.4-alpha.14",
   ];
   const allowed = text
     .split("\n")
@@ -3145,7 +3156,7 @@ test("alpha10 workflow checks all 64 selections before credentials", async () =>
     .split("\n")
     .map((line) => line.replace(/^          /, ""))
     .join("\n");
-  const selectors = [4, 5, 6, 7, 9, 10, 11, 12, 13];
+  const selectors = [4, 5, 6, 7, 9, 10, 11, 12, 13, 14];
   for (let mask = 0; mask < 64; mask++) {
     const selected = selectors.filter((_, index) => mask & (1 << index));
     const env = {
@@ -3394,7 +3405,7 @@ test("alpha11 ordinary renewal authenticates retained alpha10 checkpoint", async
   );
 });
 
-test("alpha13 workflow checks all 512 selections before credentials", async () => {
+test("alpha14 workflow checks all 1024 selections before credentials", async () => {
   const text = await fs.readFile(
     join(repo, ".github/workflows/ninja-renew.yml"),
     "utf8",
@@ -3407,7 +3418,7 @@ test("alpha13 workflow checks all 512 selections before credentials", async () =
     .split("\n")
     .map((line) => line.replace(/^          /, ""))
     .join("\n");
-  const selectors = [4, 5, 6, 7, 9, 10, 11, 12, 13];
+  const selectors = [4, 5, 6, 7, 9, 10, 11, 12, 13, 14];
   for (let mask = 0; mask < 1 << selectors.length; mask++) {
     const selected = selectors.filter((_, index) => mask & (1 << index));
     const env = {
@@ -3438,6 +3449,18 @@ test("alpha13 workflow checks all 512 selections before credentials", async () =
       }),
     );
   }
+  assert.match(
+    text,
+    /promote_alpha14:\n\s+description:[^\n]+\n\s+type: boolean\n\s+default: false/,
+  );
+  assert.match(
+    text,
+    /NINJA_PROMOTE_ALPHA14:.*github.event_name == 'workflow_dispatch'.*inputs.promote_alpha14/,
+  );
+  assert.match(
+    text,
+    /elif test "\$NINJA_PROMOTE_ALPHA14" = "true"; then\n\s+node scripts\/release\/ninja-promotion\.mjs --promote-alpha14/,
+  );
   assert.match(
     text,
     /promote_alpha13:\n\s+description:[^\n]+\n\s+type: boolean\n\s+default: false/,
@@ -3726,6 +3749,75 @@ test("alpha13 requires its explicit selector, all earlier pins and the signed al
   f.bodies.set(feed, f.envelope());
   await assert.rejects(
     prepareNinjaRenewal({ ...f.options, promoteAlpha13: true }, f.dependencies),
+    /requires explicit next-release promotion/,
+  );
+  await assert.rejects(fs.lstat(f.options.output), { code: "ENOENT" });
+});
+
+const alpha14Inventory = {
+  alpha4: true,
+  alpha5: true,
+  alpha6: true,
+  alpha7: true,
+  alpha9: true,
+  alpha10: true,
+  alpha11: true,
+  alpha12: true,
+  alpha13: true,
+  alpha14: true,
+  promoted14: false,
+};
+
+test("alpha14 promotion retains the signed alpha13 baseline and the next ordinary renewal retains every entry", async (t) => {
+  const f = await fixture(t, alpha14Inventory);
+  const previous = join(f.root, "alpha13-checkpoint.json");
+  await fs.writeFile(previous, f.baseline);
+  const result = await prepareNinjaRenewal(
+    { ...f.options, checkpointPath: previous, promoteAlpha14: true },
+    f.dependencies,
+  );
+  const catalogPath = join(result.sitePath, "public/updates/preview.json");
+  const bytes = await fs.readFile(catalogPath);
+  const { signed } = JSON.parse(bytes);
+  assert.deepEqual(signed.releases.slice(0, -1), f.signed.releases);
+  assert.equal(signed.releases.length, 12);
+  assert.equal(signed.releases.at(-1).version, "0.1.4-alpha.14");
+  assert.equal(signed.releases.at(-1).contracts.manager, 2);
+  assert.equal(
+    (await verifyNinjaRenewal({ output: f.options.output }, f.dependencies))
+      .status,
+    "PASS",
+  );
+  f.bodies.set(feed, bytes);
+  const next = await prepareNinjaRenewal(
+    {
+      privateKeyPath: f.privateKeyPath,
+      checkpointPath: join(f.options.output, "checkpoint/catalog.json"),
+      output: join(f.root, "renewed"),
+    },
+    f.dependencies,
+  );
+  const renewed = JSON.parse(
+    await fs.readFile(join(next.sitePath, "public/updates/preview.json")),
+  );
+  assert.equal(renewed.signed.generation, signed.generation + 1);
+  assert.deepEqual(renewed.signed.releases, signed.releases);
+});
+
+test("alpha14 requires its explicit selector, all earlier pins and the signed alpha13 entry", async (t) => {
+  const f = await fixture(t, alpha14Inventory);
+  await assert.rejects(prep(f), /requires explicit next-release promotion/);
+  await assert.rejects(
+    prepareNinjaRenewal(
+      { ...f.options, promoteAlpha13: true, promoteAlpha14: true },
+      f.dependencies,
+    ),
+    /Only one explicit release promotion/,
+  );
+  f.signed.releases.pop();
+  f.bodies.set(feed, f.envelope());
+  await assert.rejects(
+    prepareNinjaRenewal({ ...f.options, promoteAlpha14: true }, f.dependencies),
     /requires explicit next-release promotion/,
   );
   await assert.rejects(fs.lstat(f.options.output), { code: "ENOENT" });

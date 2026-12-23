@@ -647,9 +647,9 @@ export async function checkOnboardingBrowser({
         1,
         `${label}: existing users need the updates page in the footer`,
       );
-      await open(current.page, "/updates.html#alpha13-tools-title");
+      await open(current.page, "/updates.html#alpha14-tools-title");
       const upgradeGuide = current.page.locator(
-        '[aria-labelledby="alpha13-tools-title"]',
+        '[aria-labelledby="alpha14-tools-title"]',
       );
       assert.match(
         await upgradeGuide.innerText(),

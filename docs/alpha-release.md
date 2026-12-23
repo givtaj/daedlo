@@ -1,7 +1,6 @@
-# Daedlo alpha.14 candidate — not released yet
+# Daedlo alpha delivery — 23 December 2026
 
-**0.1.4-alpha.14** is the next source candidate. Its kit has not been built,
-verified or released. It adds these changes for people who write integrations:
+**0.1.4-alpha.14** adds these changes for people who write integrations:
 
 - **Use your open Chrome tab.** `--use-my-open-chrome` connects to a tab you are
   already signed in to at the project's origin. **Disconnect** in the viewer
@@ -12,9 +11,10 @@ verified or released. It adds these changes for people who write integrations:
   [First integration habits](agent-onboarding.md#habits-that-save-a-first-integration-time)
 - **Read `passed`, not `ok`.** Every result says whether the step completed with
   a success outcome. [Read `passed`](evidence-reporting.md#read-passed-not-ok)
-- **See the page when a step did not pass.** The report keeps the page's visible
-  text and a screenshot with form fields masked, and the viewer shows both. The
-  CLI turns this on for adapter projects.
+- **See the page when a step did not pass.** The report keeps up to 500 characters
+  of the page's visible text and a screenshot with form fields masked, and the
+  viewer shows both. The CLI turns this on for adapter projects;
+  `pageEvidence: false` in the project turns it off.
   [Page evidence](evidence-reporting.md#see-the-page-when-a-step-did-not-pass)
 - **See the first failed check.** An integration can call `recordFailure(check)`.
   The report and the viewer keep the first failed check, its step and whether a
@@ -25,8 +25,9 @@ verified or released. It adds these changes for people who write integrations:
   [Declared writes](evidence-reporting.md#connect-independent-verification-before-the-result-is-frozen)
 - **Fill long text at once.** `fill(locator, value, { instant: true })` enters
   the whole value in one guarded step. [Public Node API](contracts.md#public-node-api)
-- **Keep every run.** `--report` keeps every completed run, not only the last.
-  `--exit-after-startup` ends the CLI after the project's startup checks.
+- **Keep the earlier runs too.** `--report` keeps up to 1,000 completed runs, not
+  only the last. `--exit-after-startup` ends the CLI after the project's startup
+  checks.
   [CLI browser selection](contracts.md#cli-browser-selection)
 - **Show a refusal as Refused.** The viewer shows a correct refusal with no write
   attempted as **Refused**, not Unknown, and counts a recipe's declared steps from
@@ -40,7 +41,7 @@ verified or released. It adds these changes for people who write integrations:
 Alpha.14 keeps alpha.13's Playwright dependency closure and manager contract.
 Install the alpha.14 tools separately, keep the accepted alpha.13 slot and tools,
 and use the existing signed upgrade and rollback flow. The verification record
-will track the exact kit once one is built.
+names the exact kit and its checks.
 [Release verification](verification.md)
 
 ## Historical alpha.13 delivery — 27 November 2026

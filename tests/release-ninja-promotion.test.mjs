@@ -74,7 +74,10 @@ test("alpha10 CLI recognizes only its explicit selector and reaches credential v
 
 for (const selectors of [
   ["--promote-alpha8"],
-  ["--promote-alpha14"],
+  ["--promote-alpha15"],
+  ["--promote-alpha14", "--promote-alpha13"],
+  ["--promote-alpha14", "--promote-alpha14"],
+  ["--release", "0.1.4-alpha.14"],
   ["--promote-alpha13", "--promote-alpha12"],
   ["--promote-alpha13", "--promote-alpha13"],
   ["--release", "0.1.4-alpha.13"],
@@ -171,6 +174,7 @@ test("alpha9 preparation preserves every historical asset, contract, source and 
           "0.1.4-alpha.11",
           "0.1.4-alpha.12",
           "0.1.4-alpha.13",
+          "0.1.4-alpha.14",
         ].includes(version),
     ),
   );
@@ -193,6 +197,7 @@ test("alpha9 preparation preserves every historical asset, contract, source and 
           "0.1.4-alpha.11",
           "0.1.4-alpha.12",
           "0.1.4-alpha.13",
+          "0.1.4-alpha.14",
         ].includes(version),
     ),
   );
@@ -870,6 +875,7 @@ test("alpha10 preparation preserves every historical pin including alpha9 and pu
           "0.1.4-alpha.11",
           "0.1.4-alpha.12",
           "0.1.4-alpha.13",
+          "0.1.4-alpha.14",
         ].includes(version),
     ),
   );
@@ -881,6 +887,7 @@ test("alpha10 preparation preserves every historical pin including alpha9 and pu
           "0.1.4-alpha.11",
           "0.1.4-alpha.12",
           "0.1.4-alpha.13",
+          "0.1.4-alpha.14",
         ].includes(version),
     ),
   );
@@ -1058,17 +1065,23 @@ test("alpha11 preparation preserves all 27 prior assets, contracts, source pins 
   const assets = Object.fromEntries(
     Object.entries(p.assets).filter(
       ([version]) =>
-        !["0.1.4-alpha.11", "0.1.4-alpha.12", "0.1.4-alpha.13"].includes(
-          version,
-        ),
+        ![
+          "0.1.4-alpha.11",
+          "0.1.4-alpha.12",
+          "0.1.4-alpha.13",
+          "0.1.4-alpha.14",
+        ].includes(version),
     ),
   );
   const releaseContracts = Object.fromEntries(
     Object.entries(p.releaseContracts).filter(
       ([version]) =>
-        !["0.1.4-alpha.11", "0.1.4-alpha.12", "0.1.4-alpha.13"].includes(
-          version,
-        ),
+        ![
+          "0.1.4-alpha.11",
+          "0.1.4-alpha.12",
+          "0.1.4-alpha.13",
+          "0.1.4-alpha.14",
+        ].includes(version),
     ),
   );
   assert.equal(Object.keys(assets).length, 9);
@@ -1101,6 +1114,7 @@ for (const flag of [
   "--promote-alpha11",
   "--promote-alpha12",
   "--promote-alpha13",
+  "--promote-alpha14",
 ])
   test(`${flag} CLI validates the release pins and requires a credential before transport`, () => {
     assert.throws(
@@ -1133,6 +1147,32 @@ for (const flag of [
       },
     );
   });
+
+test("alpha14 promotion resolves the independently pinned tag and all three exact files", async () => {
+  const f = fixture("0.1.4-alpha.14");
+  f.policy.alpha14Promotion = f.policy.promotion;
+  delete f.policy.promotion;
+  assert.equal(
+    (await prepareNinjaPromotion({ ...args, promoteAlpha14: true }, f.deps))
+      .status,
+    "PREPARED",
+  );
+  assert.ok(
+    f.calls.some((c) => c.url.endsWith("/git/ref/tags/v0.1.4-alpha.14")),
+  );
+  f.state.ref.object.sha = "c".repeat(40);
+  await assert.rejects(
+    prepareNinjaPromotion({ ...args, promoteAlpha14: true }, f.deps),
+    /tag target does not match pinned source/,
+  );
+  await assert.rejects(
+    prepareNinjaPromotion(
+      { ...args, promoteAlpha13: true, promoteAlpha14: true },
+      f.deps,
+    ),
+    /Promotion requires explicit/,
+  );
+});
 
 test("alpha13 promotion resolves the independently pinned tag and all three exact files", async () => {
   const f = fixture("0.1.4-alpha.13");
@@ -1188,6 +1228,9 @@ test("alpha12 promotion resolves the independently pinned tag and all three exac
 
 test("alpha12 policy preserves the independent pins and publisher trust for all 30 historical downloads", () => {
   const baseline = structuredClone(PRODUCTION_RENEWAL_POLICY);
+  delete baseline.alpha14Promotion;
+  delete baseline.assets["0.1.4-alpha.14"];
+  delete baseline.releaseContracts["0.1.4-alpha.14"];
   delete baseline.alpha13Promotion;
   delete baseline.assets["0.1.4-alpha.13"];
   delete baseline.releaseContracts["0.1.4-alpha.13"];
@@ -1232,6 +1275,9 @@ test("production publisher pins exactly the accepted alpha12 source and three re
 
 test("alpha13 preserves the complete alpha12 production policy and its 33 historical downloads", () => {
   const baseline = structuredClone(PRODUCTION_RENEWAL_POLICY);
+  delete baseline.alpha14Promotion;
+  delete baseline.assets["0.1.4-alpha.14"];
+  delete baseline.releaseContracts["0.1.4-alpha.14"];
   delete baseline.alpha13Promotion;
   delete baseline.assets["0.1.4-alpha.13"];
   delete baseline.releaseContracts["0.1.4-alpha.13"];
@@ -1267,5 +1313,45 @@ test("production publisher pins the frozen alpha13 source and its three public r
   assert.deepEqual(
     PRODUCTION_RENEWAL_POLICY.releaseContracts["0.1.4-alpha.13"],
     PRODUCTION_RENEWAL_POLICY.releaseContracts["0.1.4-alpha.12"],
+  );
+});
+
+test("alpha14 preserves the complete alpha13 production policy and its 36 historical downloads", () => {
+  const baseline = structuredClone(PRODUCTION_RENEWAL_POLICY);
+  delete baseline.alpha14Promotion;
+  delete baseline.assets["0.1.4-alpha.14"];
+  delete baseline.releaseContracts["0.1.4-alpha.14"];
+  assert.equal(Object.values(baseline.assets).flatMap(Object.keys).length, 36);
+  assert.equal(
+    sha256(Buffer.from(JSON.stringify(baseline))),
+    "ab49b5cbcb119532b94442fca479977817eb79cb7bae3f3e7f6732231d2ac2bf",
+  );
+});
+
+test("production publisher pins the frozen alpha14 source and its three public release files", () => {
+  assert.deepEqual(PRODUCTION_RENEWAL_POLICY.alpha14Promotion, {
+    version: "0.1.4-alpha.14",
+    sourceCommit: "1d4c7192c06eed2f084576560230da8b52f76ada",
+  });
+  assert.deepEqual(PRODUCTION_RENEWAL_POLICY.assets["0.1.4-alpha.14"], {
+    "daedlo-0.1.4-alpha.14.zip": {
+      bytes: 425668,
+      sha256:
+        "3009ccbfc266fb72f53999659fbf7eb483edd412cb8126925b50dab0365cd6bd",
+    },
+    "release.json": {
+      bytes: 6501,
+      sha256:
+        "1b047c1e3630e4ae359f70489d7ff056447e7b60c86fb3991a838321965a35e7",
+    },
+    SHA256SUMS: {
+      bytes: 92,
+      sha256:
+        "565a930047cce9b23657f7f1c1c7f50888c8b4de833d284ec695460e11ac4337",
+    },
+  });
+  assert.deepEqual(
+    PRODUCTION_RENEWAL_POLICY.releaseContracts["0.1.4-alpha.14"],
+    PRODUCTION_RENEWAL_POLICY.releaseContracts["0.1.4-alpha.13"],
   );
 });

@@ -48,6 +48,7 @@ const ALPHA4 = "0.1.4-alpha.4",
   ALPHA11 = "0.1.4-alpha.11",
   ALPHA12 = "0.1.4-alpha.12",
   ALPHA13 = "0.1.4-alpha.13",
+  ALPHA14 = "0.1.4-alpha.14",
   DAY = 86400000;
 const managedVersions = [
   ALPHA4,
@@ -59,6 +60,7 @@ const managedVersions = [
   ALPHA11,
   ALPHA12,
   ALPHA13,
+  ALPHA14,
 ];
 const CONTRACTS = {
   manager: 1,
@@ -113,7 +115,12 @@ export const PRODUCTION_RENEWAL_POLICY = Object.freeze({
     version: ALPHA13,
     sourceCommit: "7a91fc5b1df62e4b97b939852ea5524e4ad84f53",
   },
+  alpha14Promotion: {
+    version: ALPHA14,
+    sourceCommit: "1d4c7192c06eed2f084576560230da8b52f76ada",
+  },
   releaseContracts: {
+    [ALPHA14]: { ...CONTRACTS, manager: 2 },
     [ALPHA13]: { ...CONTRACTS, manager: 2 },
     [ALPHA12]: { ...CONTRACTS, manager: 2 },
     "0.1.4-alpha.4": { ...CONTRACTS, manager: 2 },
@@ -125,6 +132,23 @@ export const PRODUCTION_RENEWAL_POLICY = Object.freeze({
     "0.1.4-alpha.11": { ...CONTRACTS, manager: 2 },
   },
   assets: {
+    [ALPHA14]: {
+      "daedlo-0.1.4-alpha.14.zip": {
+        bytes: 425668,
+        sha256:
+          "3009ccbfc266fb72f53999659fbf7eb483edd412cb8126925b50dab0365cd6bd",
+      },
+      "release.json": {
+        bytes: 6501,
+        sha256:
+          "1b047c1e3630e4ae359f70489d7ff056447e7b60c86fb3991a838321965a35e7",
+      },
+      SHA256SUMS: {
+        bytes: 92,
+        sha256:
+          "565a930047cce9b23657f7f1c1c7f50888c8b4de833d284ec695460e11ac4337",
+      },
+    },
     [ALPHA13]: {
       "daedlo-0.1.4-alpha.13.zip": {
         bytes: 399613,
@@ -749,6 +773,7 @@ function requireBaselineInventory(
   promoteAlpha11 = false,
   promoteAlpha12 = false,
   promoteAlpha13 = false,
+  promoteAlpha14 = false,
 ) {
   const flags = [
     promoteAlpha4,
@@ -760,6 +785,7 @@ function requireBaselineInventory(
     promoteAlpha11,
     promoteAlpha12,
     promoteAlpha13,
+    promoteAlpha14,
   ];
   if (
     flags.some((value) => typeof value !== "boolean") ||
@@ -798,6 +824,7 @@ async function baseline(
   promoteAlpha11,
   promoteAlpha12,
   promoteAlpha13,
+  promoteAlpha14,
 ) {
   const response = await fetchBytes(FEED, s, { date: true });
   const retained = checkpointPath
@@ -816,6 +843,7 @@ async function baseline(
     promoteAlpha11,
     promoteAlpha12,
     promoteAlpha13,
+    promoteAlpha14,
   );
   if (retained) {
     for (const release of retained.catalog.releases)
@@ -875,6 +903,7 @@ export async function prepareNinjaRenewal(
     promoteAlpha11 = false,
     promoteAlpha12 = false,
     promoteAlpha13 = false,
+    promoteAlpha14 = false,
     ...unknown
   } = {},
   deps = {},
@@ -899,6 +928,7 @@ export async function prepareNinjaRenewal(
     promoteAlpha11,
     promoteAlpha12,
     promoteAlpha13,
+    promoteAlpha14,
   );
   const sourceBefore = await inventory(s.sourceRoot, SOURCE_FILES);
   await fs.mkdir(output, { mode: 0o700 });
@@ -1005,6 +1035,7 @@ export async function prepareNinjaRenewal(
     promoteAlpha11,
     promoteAlpha12,
     promoteAlpha13,
+    promoteAlpha14,
     status: "PREPARED",
     generation: pub.generation,
     baselineGeneration: prior.catalog.generation,
@@ -1070,6 +1101,7 @@ async function prepared(output, s, t) {
     receipt.promoteAlpha11 ?? false,
     receipt.promoteAlpha12 ?? false,
     receipt.promoteAlpha13 ?? false,
+    receipt.promoteAlpha14 ?? false,
   );
   const next = history(catalog, s, t, old.checkpoint);
   requireBaselineInventory(next, s, false);
