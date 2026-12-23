@@ -147,8 +147,31 @@ async function main() {
   // only its latest 16 in memory; the file should hold the whole CLI session.
   const keptRuns = new Map(),
     keptFrom = new WeakSet();
-  let runsOmitted = 0,
-    keeping = 0;
+  let runsOmitted = 0;
+  const keepRun = (report) => {
+    if (typeof report?.runId !== "string" || keptRuns.has(report.runId)) return;
+    keptRuns.set(report.runId, report);
+    if (keptRuns.size > 1000) {
+      keptRuns.delete(keptRuns.keys().next().value);
+      runsOmitted++;
+    }
+  };
+  // Hand over each run the session still holds; return how many it dropped
+  // unheard. A run kept before means this session was heard before, perhaps
+  // inside a wrapper, so the runs it dropped are kept or counted already.
+  const readRetained = (candidate, keep) => {
+    const view = candidate.report();
+    let heard = false;
+    for (const runId of Array.isArray(view?.completedRunIds)
+      ? view.completedRunIds
+      : []) {
+      heard ||= keptRuns.has(runId);
+      keep(candidate.report({ runId }), runId);
+    }
+    return !heard && Number.isSafeInteger(view?.completedRunsEvicted)
+      ? view.completedRunsEvicted
+      : 0;
+  };
   const keepRuns = (candidate) => {
     if (
       !opt.report ||
@@ -156,18 +179,11 @@ async function main() {
       typeof candidate?.onRunCompleted !== "function"
     )
       return;
-    keptFrom.add(candidate);
     try {
-      candidate.onRunCompleted((report) => {
-        if (typeof report?.runId !== "string" || keptRuns.has(report.runId))
-          return;
-        keptRuns.set(report.runId, report);
-        if (keptRuns.size > 1000) {
-          keptRuns.delete(keptRuns.keys().next().value);
-          runsOmitted++;
-        }
-      });
-      keeping++;
+      candidate.onRunCompleted(keepRun);
+      keptFrom.add(candidate);
+      // The listener misses runs that finished before this point.
+      runsOmitted += readRetained(candidate, keepRun);
     } catch {
       // A facade that refuses listeners still has its retained reports.
     }
@@ -176,17 +192,10 @@ async function main() {
     const runs = new Map(keptRuns);
     let omitted = runsOmitted;
     try {
-      const view = session.report();
-      for (const runId of Array.isArray(view?.completedRunIds)
-        ? view.completedRunIds
-        : []) {
-        if (runs.has(runId)) continue;
-        const report = session.report({ runId });
-        if (report) runs.set(runId, report);
-      }
       // Without a listener, runs the session evicted are gone: say how many.
-      if (!keeping && Number.isSafeInteger(view?.completedRunsEvicted))
-        omitted += view.completedRunsEvicted;
+      omitted += readRetained(session, (report, runId) => {
+        if (report && !runs.has(runId)) runs.set(runId, report);
+      });
     } catch {
       // The session view below reports what is still available.
     }
