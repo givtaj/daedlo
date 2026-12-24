@@ -11,8 +11,9 @@ enum Identity {
     Ambiguous,
 }
 
-/// GitHub's visibility witnesses: the visible repository label and the
-/// `repository_public` metadata. Several disagreeing values are ambiguous.
+/// What one of GitHub's visibility witnesses says: the lock in the breadcrumb
+/// link, the visible repository label or the `repository_public` metadata.
+/// Several disagreeing values of one witness are ambiguous.
 #[derive(Deserialize, Serialize, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 enum Visibility {

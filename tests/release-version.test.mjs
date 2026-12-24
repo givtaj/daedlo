@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { setReleaseVersion } from "../scripts/release/version.mjs";
 
 const current = "0.1.1-rc.1";
@@ -21,13 +23,18 @@ async function fixture(t) {
     "examples/notebook-engine/Cargo.toml": `[package]\nname = "notebook-engine"\nversion.workspace = true\n\n[dependencies]\ndaedlo-engine = { path = "../../crates/daedlo-engine", version = "=${current}" } # Preserve\n`,
     "examples/starter/model/Cargo.toml": `[package]\nname = "daedlo-starter-engine"\nversion = "0.1.0"\n\n[workspace]\n\n[dependencies]\ndaedlo-engine = { path = "../../../crates/daedlo-engine", version = "=${current}" }\nserde = "1"\n`,
   };
-  for (const [directory, name] of [
+  for (const [directory, name, pinned = true] of [
     ["integrations/swagger/engine", "daedlo-swagger-engine"],
     ["integrations/roots/engine", "roots-browser-driver-consumer"],
     ["integrations/roots/edit/engine", "roots-edit-browser-driver-consumer"],
+    ["integrations/roots/checkin", "roots-checkin"],
+    ["integrations/roots-demo/engine", "daedlo-roots-demo-model", false],
+    ["integrations/github/engine", "daedlo-github-model", false],
   ]) {
-    files[`${directory}/Cargo.toml`] =
-      `[package]\nname = "${name}"\nversion = "0.1.0"\n\n[workspace]\n\n[dependencies]\ndaedlo-engine = { path = "preserve/framework/path", version = "=${current}" }\nroots-qa-driver = { path = "preserve/customer/path", version = "=0.1.0" }\n`;
+    // The last two manifests name the engine by path alone, without a version.
+    if (pinned)
+      files[`${directory}/Cargo.toml`] =
+        `[package]\nname = "${name}"\nversion = "0.1.0"\n\n[workspace]\n\n[dependencies]\ndaedlo-engine = { path = "preserve/framework/path", version = "=${current}" }\nroots-qa-driver = { path = "preserve/customer/path", version = "=0.1.0" }\n`;
     files[`${directory}/Cargo.lock`] =
       `version = 4\n\n${frameworkLock}[[package]]\nname = "${name}"\nversion = "0.1.0"\ndependencies = ["daedlo-engine", "roots-qa-driver"]\n\n[[package]]\nname = "roots-qa-driver"\nversion = "0.1.0"\n`;
   }
@@ -48,12 +55,12 @@ async function contents(root, files) {
   );
 }
 
-test("prepares all twelve version files including the shipped starter and Swagger model while preserving customer pins and unrelated text", async (t) => {
+test("prepares all sixteen version files including the shipped starter and Swagger model while preserving customer pins and unrelated text", async (t) => {
   const { root, files } = await fixture(t);
   const result = await setReleaseVersion({ repoRoot: root, version: next });
   assert.equal(result.previousVersion, current);
   assert.equal(result.version, next);
-  assert.equal(result.files.length, 12);
+  assert.equal(result.files.length, 16);
   const changed = await contents(root, files);
   for (const [path, before] of Object.entries(files)) {
     assert.ok(
@@ -182,4 +189,42 @@ test("a mid-commit rename failure restores all already-written files byte for by
     return found;
   }
   assert.deepEqual(await temporaryEntries(root), []);
+});
+
+test("a version change reaches every engine pin and lock in this repository", async (t) => {
+  const repo = fileURLToPath(new URL("..", import.meta.url));
+  const tracked = execFileSync("git", ["ls-files", "-z"], {
+    cwd: repo,
+    encoding: "utf8",
+  })
+    .split("\0")
+    .filter(
+      (path) =>
+        /(^|\/)(Cargo\.(toml|lock)|package(-lock)?\.json)$/.test(path) &&
+        // The vendored tools are a frozen copy of an earlier release.
+        !path.startsWith("packages/universal/vendor/"),
+    );
+  const root = await fs.realpath(
+    await fs.mkdtemp(join(os.tmpdir(), "driver-version-test-")),
+  );
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  for (const path of tracked) {
+    await fs.mkdir(dirname(join(root, path)), { recursive: true });
+    await fs.copyFile(join(repo, path), join(root, path));
+  }
+  await setReleaseVersion({ repoRoot: root, version: "999.0.0" });
+  // A manifest's dependency on the engine or a lock file's entry for it.
+  const pin =
+    /daedlo-engine(?:" *\n| *= *\{[^}\n]*)version *= *"=?(?<version>[^"]+)"/g;
+  const missed = [];
+  for (const path of tracked)
+    for (const { groups } of (
+      await fs.readFile(join(root, path), "utf8")
+    ).matchAll(pin))
+      if (groups.version !== "999.0.0") missed.push(path);
+  assert.deepEqual(
+    missed,
+    [],
+    "Add these files to scripts/release/version.mjs",
+  );
 });
