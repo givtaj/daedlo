@@ -182,8 +182,10 @@ async function main() {
     try {
       candidate.onRunCompleted(keepRun);
       keptFrom.add(candidate);
-      // The listener misses runs that finished before this point.
-      runsOmitted += readRetained(candidate, keepRun);
+      // The listener misses runs that finished before this point. Reading them
+      // can push older runs out, which keepRun counts, so add only afterwards.
+      const dropped = readRetained(candidate, keepRun);
+      runsOmitted += dropped;
     } catch {
       // A facade that refuses listeners still has its retained reports.
     }
