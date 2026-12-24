@@ -21,11 +21,8 @@ neither this guide nor a previous candidate's results establish this kit's relea
 or acceptance status.
 
 For an existing managed integration, apply the alpha.14 **tools bootstrap** in
-`START_HERE.md`. It brings the matching contracts, onboarding guide and skill;
-the controller and setup tools are the same as alpha.13's. A runtime-only update
-keeps the previous controller and setup tools; coming from tools older than
-alpha.12, the bootstrap also brings status polling, timeout timing and setup
-diagnostics.
+`START_HERE.md` for status polling, timeout timing and setup diagnostics. A
+runtime-only update keeps the previous controller and setup tools.
 The optional `installation.playwrightBrowsersPath` selects the first hook's
 browser cache. See the managed starter's independent `draftState()` when
 authoring recovery checks for the application. Safely stop
@@ -36,9 +33,7 @@ installations and original reports. New tools cannot repair an already running
 older controller, and unknown draft or pending-effect safety remains a blocker.
 Verify the accepted alpha.13 slot with the new tools before a runtime update.
 A model rebuilt against the alpha.14 core that builds `CommandDescriptor` with a
-struct literal adds `writes: None`. In a managed installation, add it to the
-registered model source after the accepted slot runs with the new tools and just
-before **Install update**; `START_HERE.md` says why.
+struct literal adds `writes: None`.
 For opt-in fixture selection, follow the native setup guide to register the selector.
 Run the installed native CLI's `preflight --config FILE` with the private
 configuration. Keep acceptance, health and live inputs separate, and issue

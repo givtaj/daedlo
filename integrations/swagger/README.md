@@ -4,8 +4,8 @@ This reusable integration teaches Daedlo to operate a Swagger UI API explorer.
 Roots is one customer acceptance fixture. The catalog, browser adapter and Rust
 model contain no Roots route names, accounts, database assumptions or business
 outcomes. The independent browser fixture uses different operations and schemas.
-The portable tools ship this standalone integration, first in alpha.9. Each kit's
-release receipt records publication and exact installed verification; source
+The alpha.10 candidate ships this standalone integration in its portable tools.
+Its release receipt records publication and exact installed verification; source
 checks alone do not establish a released kit. Older kits do not gain these files
 from a runtime-only update.
 
