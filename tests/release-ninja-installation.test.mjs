@@ -134,7 +134,7 @@ async function fixture(t, packagePrefix = "browser-driver") {
   });
   await write(
     join(crateRoot, "src/lib.rs"),
-    `pub fn hello()-> &'static str { r###"${hello}"### }\n`,
+    `pub struct CommandDescriptor { pub id: &'static str, pub writes: Option<bool> }\npub fn hello()-> &'static str { r###"${hello}"### }\n`,
   );
   const artifacts = {};
   for (const [kind, folder, prefix, extension, name] of [
@@ -522,6 +522,28 @@ test("Cargo binary sources outside the registered snapshot are rejected before b
   await assert.rejects(fs.access(join(f.destination, "logs/cargo-build.log")), {
     code: "ENOENT",
   });
+});
+
+test("a model without a field the candidate core requires is refused until its registered source adds it", async (t) => {
+  const f = await fixture(t);
+  const model = (fields) =>
+    fs.writeFile(
+      join(f.sourceRoot, "engine/src/main.rs"),
+      `fn main() { let _ = browser_driver_engine::CommandDescriptor { ${fields} }; println!("{}", browser_driver_engine::hello()); }\n`,
+    );
+  await model('id: "save"');
+  await assert.rejects(f.prepare());
+  assert.match(
+    await fs.readFile(join(f.destination, "logs/cargo-build.log"), "utf8"),
+    /missing field `writes`/,
+  );
+  await assert.rejects(fs.access(join(f.destination, "installation.json")), {
+    code: "ENOENT",
+  });
+  await model('id: "save", writes: None');
+  const receipt = await f.prepare({ destination: join(f.root, "updated") });
+  assert.equal(receipt.acceptance.accepted, true);
+  assert.deepEqual(receipt.handshake.descriptor, descriptor);
 });
 
 test("registration changes invalidate the same file bytes and source generation", async (t) => {
