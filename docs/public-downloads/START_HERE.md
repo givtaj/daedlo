@@ -85,13 +85,14 @@ behavior. Keep the verified kit in a durable location for installation and rebui
 
 ## Alpha.14 tools bootstrap for existing managed installations
 
-Use the verified **tools bootstrap** above for the new controller, installer
-and managed reference. A runtime-only update keeps the previous controller and
-setup tools. The installed tools share status polling across the CLI and Update
-page, diagnoses setup under a restrictive umask and accepts an optional
-`installation.playwrightBrowsersPath`. Its managed starter demonstrates
-independent `draftState()` evidence when model observation is unavailable.
-Adapt the example to your application's own draft and write evidence using
+Use the verified **tools bootstrap** above for alpha.14's contracts, onboarding
+guide and skill. Its controller, installer and managed starter are the same as
+alpha.13's. A runtime-only update keeps the previous controller and setup tools,
+so coming from tools older than alpha.12, the bootstrap also brings status
+polling shared by the CLI and Update page, setup diagnosis under a restrictive
+umask, an optional `installation.playwrightBrowsersPath` and a managed starter
+with independent `draftState()` evidence when model observation is unavailable.
+Adapt that example to your application's own draft and write evidence using
 the installed `docs/managed-integration.md`.
 Retain the old tools, browser cache, accepted installations and original reports.
 
@@ -133,8 +134,16 @@ Playwright dependency closure and manager contract. Review the installed `docs/n
 `docs/managed-abandonment.md` and `docs/model-migration.md` before using the new
 operations. A reviewed model migration uses the accepted exact runtime and the
 same store; it does not automatically download a runtime update.
+
 A model rebuilt against the alpha.14 core that builds `CommandDescriptor` with a
-struct literal adds `writes: None`.
+struct literal adds `writes: None`. In a managed installation, first start the
+accepted slot with the new tools: it does not start once its registered source
+has changed. Then add the field to the registered model source and choose
+**Install update**, which compiles that source against alpha.14. Without the
+field the build fails and the accepted slot stays selected. Do not run `refresh`
+in between: it compiles against the accepted alpha.13 core, which has no such
+field. `None` leaves the model descriptor unchanged; `Some(true)` or
+`Some(false)` changes it and needs a reviewed model migration after the update.
 
 ## Existing alpha.3 managed installations
 
