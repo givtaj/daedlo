@@ -135,15 +135,25 @@ Playwright dependency closure and manager contract. Review the installed `docs/n
 operations. A reviewed model migration uses the accepted exact runtime and the
 same store; it does not automatically download a runtime update.
 
-A model rebuilt against the alpha.14 core that builds `CommandDescriptor` with a
+A model written for alpha.13 or earlier that builds `CommandDescriptor` with a
 struct literal adds `writes: None`. In a managed installation, first start the
 accepted slot with the new tools: it does not start once its registered source
 has changed. Then add the field to the registered model source and choose
-**Install update**, which compiles that source against alpha.14. Without the
+**Install update**, which compiles that source against the new core. Without the
 field the build fails and the accepted slot stays selected. Do not run `refresh`
-in between: it compiles against the accepted alpha.13 core, which has no such
-field. `None` leaves the model descriptor unchanged; `Some(true)` or
-`Some(false)` changes it and needs a reviewed model migration after the update.
+in between: it compiles against the accepted core, which has no such field.
+
+`None` declares nothing: the adapter still decides what a step wrote, and the
+model descriptor stays the same. `Some(true)` or `Some(false)` declares whether
+the command writes; that changes the descriptor and needs a reviewed model
+migration after the update.
+
+With fixture preflight, **Install update** also needs a preparation made from the
+changed source, and a running launcher keeps the one it started with. After that
+first start, `stop`, add the field, configure a fresh directory and generation,
+and run `preflight`, then `start`. It reports a failed startup, because the
+accepted slot's source has changed, but the launcher stays open: open its
+`updateUrl` and choose **Check for updates → Install update → Restart Daedlo**.
 
 ## Existing alpha.3 managed installations
 

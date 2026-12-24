@@ -261,7 +261,7 @@ rejected. These checks are not authentication. Container ports must be published
 only on the developer host's loopback interface. The CLI exposes `--host` and
 `--public-origin`; see the [source Compose setup](https://github.com/givtaj/daedlo/blob/main/docs/compose.md).
 
-The alpha.6 viewer also previews each recipe's ordered command labels and
+The viewer also previews each recipe's ordered command labels and
 groups recipes with identical starting steps into expandable shared paths. The
 comparison uses existing command IDs and complete JSON parameter values (object
 key order is irrelevant); labels alone never establish a shared path. Each group
@@ -471,13 +471,13 @@ calls are harmless. If startup cleanup succeeds immediately, the original startu
 error is preserved. These semantics cover rejected cleanup operations; they do
 not introduce a deadline or abandon a CDP operation that has not settled.
 
-## Sensitive command parameters — alpha.9 candidate
+## Sensitive command parameters
 
 `type:"password"` is a bounded string parameter with the same required and
 `maxLength` checks as text. The viewer renders a masked password input with
 browser autofill and spellchecking disabled, captures its value unchanged for
 the authorized handler, then immediately clears it. Ordinary text fields keep
-their existing behavior. Older runtimes reject this unknown parameter type before
+their existing behavior. Runtimes before alpha.9 reject this unknown parameter type before
 rendering, so a new sensitive model cannot silently degrade into a text field.
 
 This is a presentation contract. Descriptor defaults and recipe parameters are
@@ -486,12 +486,12 @@ redact arbitrary customer facts, errors, browser pages or reports; adapters must
 keep private inputs out of those channels. The generic Swagger preparation field
 uses this type because its request JSON may contain credentials.
 
-## Swagger adapter — alpha.9 candidate
+## Swagger adapter
 
 `@daedlo/runtime/swagger` exports bounded OpenAPI catalog/request/response helpers
 and `createSwaggerAdapter`. The portable integration supplies a separate native
 `swagger-engine` implementing `daedlo.swagger@1` and an explicit local project
-profile. It uses the shared execution facade and the password parameter contract. The published alpha.7 kit does not include this candidate.
+profile. It uses the shared execution facade and the password parameter contract. It first shipped in alpha.9.
 
 Rust owns observed Catalog/Selected/Prepared/Response states, execution/write
 policy, canonical read recipes and outcome classification. The adapter observes
