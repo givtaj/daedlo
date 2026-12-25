@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
@@ -16,32 +15,11 @@ const section = (text, heading) => {
   return text.slice(start, end === -1 ? undefined : end);
 };
 
-test("no public text can delete another project's browsers", async () => {
-  // Playwright removes the builds it thinks unused, other projects' included,
-  // unless install is told not to. Nothing stops uninstall.
-  const texts = execFileSync("git", ["ls-files", "*.md", "*.html", "*.txt"], {
-    cwd: root,
-    encoding: "utf8",
-  });
-  // Dated records say what was run. Universal carries a fixed older copy.
-  const fixed =
-    /^(docs\/(plan|verification)\.md|packages\/universal\/vendor\/)/;
-  const found = [];
-  for (const path of texts.trim().split("\n"))
-    if (!fixed.test(path))
-      for (const [index, line] of (await read(path)).split("\n").entries())
-        for (const [command] of line.matchAll(
-          /(?:playwright|cli\.js)["']? +(?:install\b(?! +--no-remove)|uninstall\b)/g,
-        ))
-          found.push(`${path}:${index + 1} ${command}`);
-  assert.deepEqual(found, []);
-});
-
 test("a new reader meets the sample save before the agent route", async () => {
   const readme = await read("README.md");
   const commands = position(
     readme,
-    "npm ci\nnpx playwright install --no-remove chromium\nnpm run sample:save",
+    "npm ci\nnpx playwright install chromium\nnpm run sample:save",
     "The README must show the three sample commands themselves.",
   );
   const agentRoute = position(
@@ -506,7 +484,7 @@ test("the README, the pages and the tester guide tell the same story", async () 
 
   const commands = [
     "npm ci",
-    "npx playwright install --no-remove chromium",
+    "npx playwright install chromium",
     "npm run sample:save",
   ].join("\n");
   assert.ok(

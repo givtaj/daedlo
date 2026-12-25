@@ -258,7 +258,7 @@ export async function checkPublicLaunchBrowser({
       const runText = await run.innerText();
       for (const step of [
         /Download the sample/,
-        /npm ci\s+npx playwright install --no-remove chromium\s+npm run sample:save/,
+        /npm ci\s+npx playwright install chromium\s+npm run sample:save/,
         /Open the viewer it prints/,
         /Exactly one matching note/,
         /Draft kept, still 1 note/,
@@ -766,7 +766,7 @@ export async function checkPublicLaunchBrowser({
     await checkDocsCopy(browser, origin, {
       path: "/docs",
       body: ".docs-body",
-      expected: "npm ci\nnpx playwright install --no-remove chromium\nnpm run sample:save",
+      expected: "npm ci\nnpx playwright install chromium\nnpm run sample:save",
     });
     receipt.checks.push({
       name: "docs page commands, the sample's three included, copy exactly and remain available with clipboard access or JavaScript disabled",

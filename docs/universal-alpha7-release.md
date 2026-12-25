@@ -36,10 +36,10 @@ npm install --prefix "$release_dir/consumer" --workspaces=false --ignore-scripts
   "$release_dir/daedlo-universal-runtime-$runtime_version.tgz"
 export PATH="$release_dir/consumer/node_modules/.bin:$PATH"
 daedlo-universal --help
-playwright install --no-remove chromium
+playwright install chromium
 ```
 
-Help starts with `Daedlo Universal (optional installation)`. The companion resolves Playwright 1.65.0. On Linux, run `playwright install --no-remove --with-deps chromium` when system packages are needed. Keep the consumer lockfile for later installations.
+Help starts with `Daedlo Universal (optional installation)`. The companion resolves Playwright 1.65.0. On Linux, run `playwright install --with-deps chromium` when system packages are needed. Keep the consumer lockfile for later installations.
 
 For a standalone workspace CLI, npm can also install the same workspace archive globally. This example uses a fresh user-owned prefix. The subshell keeps the local recording installation selected for the remaining steps.
 

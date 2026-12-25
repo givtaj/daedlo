@@ -13,9 +13,7 @@ follow the instructions bundled with the selected version.
 This guide covers **0.1.4-alpha.14**, an assisted alpha for **macOS arm64 with a
 coding agent**, covering one agreed existing application flow and a relevant
 negative case. Exact package and representative-flow results belong to the
-selected kit's published
-`https://daedlo.com/downloads/VERSION/release.json`; current publication status
-belongs in the
+selected kit's `release.json`; current publication status belongs in the
 [verification record](https://github.com/givtaj/daedlo/blob/main/docs/verification.md).
 This guide does not establish acceptance for a new customer. Earlier public-preview
 and Roots candidate results retain their own identities. Linux, Windows, agents
@@ -212,6 +210,24 @@ The public session API also accepts a caller-supplied page and context.
   character at a time so the viewer shows typing. For long or test-only text,
   such as a value one character over a limit, use
   `x.fill(locator, value, { instant: true })`: one guarded step.
+- **Type like a person to catch a jumping cursor.** `x.click` waits until a
+  field can be clicked, and `x.fill` focuses the field again before each
+  character. Both can hide a cursor that jumps away while someone types. So open
+  the page and type in one `x.effect`, as below: Daedlo reads the page between
+  two steps, and the typing can then start too late and pass. Make `text` one
+  word, because a space could press a button, and long enough that typing is
+  still going on when the page changes. Afterwards, check that the field holds
+  exactly `text`. If it does not, look at `document.activeElement`: on another
+  field or a button, the cursor jumped; if not, the field may still have been
+  locked or covered when it was clicked.
+  ```js
+  await x.effect(async () => {
+    await open.click(); // or page.reload({ waitUntil: "commit" })
+    await notes.waitFor(); // the empty field, as soon as a person could see it
+    await notes.click({ force: true }); // even while it is still locked
+    await page.keyboard.type(text, { delay: 40 });
+  });
+  ```
 - **Serve fixture HTML as UTF-8.** An offline fixture served with Playwright's
   `route.fulfill` needs `contentType: "text/html; charset=utf-8"` (or a
   `<meta charset="utf-8">` in the page). Without it, characters such as "·" and
@@ -288,8 +304,6 @@ Complete the assisted handoff against the exact installed package pair:
 2. Run the agreed flow and negative case through the visible viewer. Check the
    actual fields and application outcomes; record independent persistence
    assertions for any save and a no-write assertion where rejection requires it.
-   Read the stored data again a few seconds later, before any reload: a late
-   second write shows only then.
 3. Preserve the customer assertions and useful completed reports. The runtime
    retains only the latest 16 completed reports in memory. An integration using
    the session API can capture `session.report({runId})` after each run or

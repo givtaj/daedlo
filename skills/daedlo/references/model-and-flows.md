@@ -64,6 +64,8 @@ logic in JavaScript. Route effects through the supplied execution context's
 raw action calls. UI selectors and readiness waits remain customer-specific.
 `fill` types one guarded character at a time; pass `{ instant: true }` for long or
 test-only text, such as a value just over a length limit.
+`fill` puts the cursor back before each character, so it can miss a cursor that
+jumps away; for that, see the habit in `docs/agent-onboarding.md`.
 
 Validate the evidence required for each operation: for a write this may mean a
 matching accepted receipt, same owner/target/version and fresh read-back. Do not

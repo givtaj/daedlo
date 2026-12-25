@@ -21,7 +21,7 @@ or anything older.
 
 ```sh
 npm ci
-npx playwright install --no-remove chromium
+npx playwright install chromium
 npm run sample:save
 ```
 
@@ -135,7 +135,7 @@ From a source checkout:
 ```sh
 npm ci
 cargo build --workspace --locked
-npx playwright install --no-remove chromium
+npx playwright install chromium
 npm run check
 npm test
 npm run test:rust
@@ -145,8 +145,7 @@ npm run demo:notebook
 The independent notebook lets contributors inspect and test the shared product
 without a coding agent, API keys, Docker or private Roots source. Open its
 printed local viewer URL and close it with Ctrl+C when finished. On Linux,
-missing browser libraries may require
-`npx playwright install --no-remove --with-deps chromium`.
+missing browser libraries may require `npx playwright install --with-deps chromium`.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) contains the fresh-clone setup, repository map,
 focused checks, full browser/release gates and review workflow. Installed-package
@@ -189,8 +188,7 @@ managed launcher keep neither unless they pass `pageEvidence: true` to
 project records one. `--report` now keeps up to 1,000 completed runs, not only
 the last. Read `passed`, not `ok`, in project checks.
 A Rust model that builds `CommandDescriptor` with a struct literal adds
-`writes: None` when rebuilt. A managed installation must follow the order in
-[`START_HERE.md`](docs/public-downloads/START_HERE.md).
+`writes: None` when rebuilt.
 [Alpha.14 delivery](docs/alpha-release.md)
 
 Alpha.13 added opt-in fresh-fixture preflight to the native release tools.

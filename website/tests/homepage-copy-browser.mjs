@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 const commands = [
   "npm ci",
-  "npx playwright install --no-remove chromium",
+  "npx playwright install chromium",
   "npm run sample:save",
 ].join("\n");
 

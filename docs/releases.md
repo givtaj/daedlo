@@ -132,8 +132,7 @@ remains available.
 
 Alpha.14 uses the same Playwright dependency closure and manager contract as
 alpha.13. A model rebuilt against the alpha.14 core that builds
-`CommandDescriptor` with a struct literal adds `writes: None`. A managed
-installation must follow the order in the kit's `START_HERE.md`. See the
+`CommandDescriptor` with a struct literal adds `writes: None`. See the
 [contracts](contracts.md) and [evidence guide](evidence-reporting.md) for the
 new runtime options. Existing status,
 cache diagnostics and independent recovery checks remain available.

@@ -31,13 +31,12 @@ npm install --global npm@11.21.2 --ignore-scripts --no-audit --no-fund
 npm ci
 rustup show active-toolchain
 cargo build --workspace --locked
-npx playwright install --no-remove chromium
+npx playwright install chromium
 ```
 
 On Linux, install Chromium's system libraries with
-`npx playwright install --no-remove --with-deps chromium` if they are missing; that
-command may need administrator privileges. Use a supported Linux or macOS
-development host.
+`npx playwright install --with-deps chromium` if they are missing; that command may
+need administrator privileges. Use a supported Linux or macOS development host.
 The CI matrix selects Ubuntu with Node 22.23.4 and 24.22.2, both using npm
 11.21.2. Actual run results are recorded in [verification](docs/verification.md),
 separately from the

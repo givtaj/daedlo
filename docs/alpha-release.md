@@ -21,9 +21,7 @@
   write was dispatched. [Public Node API](contracts.md#public-node-api)
 - **Declare which commands write.** A command descriptor can say `writes: true`
   or `writes: false`. A Rust model that builds `CommandDescriptor` with a struct
-  literal adds `writes: None` when it is rebuilt against this core. A managed
-  installation must follow the order in
-  [`START_HERE.md`](public-downloads/START_HERE.md).
+  literal adds `writes: None` when it is rebuilt against this core.
   [Declared writes](evidence-reporting.md#connect-independent-verification-before-the-result-is-frozen)
 - **Fill long text at once.** `fill(locator, value, { instant: true })` enters
   the whole value in one guarded step. [Public Node API](contracts.md#public-node-api)
