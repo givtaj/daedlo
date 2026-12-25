@@ -98,7 +98,7 @@ test("the note under the prompt says the prompt is new and where to report probl
   );
   assert.ok(
     copy.includes(
-      "The prompt is new. Claude Code rehearsed it end to end on small test apps with no one watching, before one sentence for other agents was added. Codex ran it once on a small test app, also with no one watching: it built a working integration, but its sandbox kept Chromium from starting. When Codex asks to run the launch outside its sandbox, approve it. Gemini CLI has not run it yet.",
+      "The prompt is new. Claude Code rehearsed it end to end on small test apps with no one watching, before a few sentences changed. Codex ran it once on a small test app, also with no one watching: it built a working integration, but its sandbox kept Chromium from starting. When Codex asks to run the launch outside its sandbox, approve it. Gemini CLI has not run it yet.",
     ),
     "Update this sentence together with docs/verification.md once Gemini CLI has run the prompt, or an agent has run it with a person watching.",
   );
@@ -356,6 +356,7 @@ test("first-run prompt stays short and keeps the managed layer out of the first 
   const words = prompt.split(/\s+/).length;
   // The prompt grew because two rehearsals showed that a run was over before anyone could watch it, and one rehearsal rebuilt its model twice over typed input. Later audits showed that a tester could watch only the first of three launches, that the commands left behind did not always rerun when pasted, and that two agents counted setup attempts differently.
   // Opening the prompt to agents other than Codex added one sentence about the kit's Codex wording: 602 words became 627.
+  // A second look at a save and the open viewer after the refused case took the place of a longer opening: 629 words.
   assert.ok(
     words <= 630,
     `A first-run prompt may have at most 630 words; this one has ${words}.`,
@@ -389,6 +390,7 @@ test("first-run prompt stays short and keeps the managed layer out of the first 
     "For every scoped npm install use both --prefix and --workspaces=false.",
     "Run the agreed flow yourself through the viewer's POST /command (see the installed docs/contracts.md).",
     "Relaunch, run one relevant negative case and check independently that nothing was written.",
+    "Keep that viewer open until I say I have seen the refusal.",
     "Stop with Ctrl+C: only then is the report written, with every completed run of that launch.",
     "close only owned resources.",
     "The flow passes only with outcome success and, for a save, effect saved and read back; the negative case passes only when refused with nothing written.",
@@ -404,7 +406,7 @@ test("first-run prompt stays short and keeps the managed layer out of the first 
     "Build a separate QA integration inside this repository for the plain runtime CLI, using examples/starter as the reference.",
     "Model checks rerun before each typed character: keep command_available state-only (it gets no parameters) and let authorize accept a partly typed field.",
     "At every launch, tell me the printed URL of its visible local viewer and wait until I say I am watching before running anything: a stopped viewer's tab never reconnects.",
-    "For a save, independently read back the persisted record for that exact operation; await that proof in adapter.evidence() and report it from adapter.effectStatus() before finalizing the run, then check it again after reload.",
+    "For a save, independently read back the persisted record for that exact operation; await that proof in adapter.evidence() and report it from adapter.effectStatus() before finalizing the run, then check it again after a few seconds, then after reload.",
     "Tell me where to check the result myself and wait for my reply.",
     "In the integration's README, leave launch and flow commands that work when pasted again (new report file, fresh fixture data), fixture steps, kit path and report paths, free of credentials.",
     "Confirm the application's own manifests and lockfiles are unchanged.",
@@ -565,7 +567,7 @@ test("get started shows the sample's commands, its result and the tester invitat
   assert.ok(sample, "Get started needs its sample section.");
   const commands = [
     "npm ci",
-    "npx playwright install chromium",
+    "npx playwright install --no-remove chromium",
     "npm run sample:save",
   ].join("\n");
   assert.ok(

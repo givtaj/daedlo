@@ -30,7 +30,7 @@ Continue in the same directory. The disposable fixture launches the installed ex
 
 ```sh
 git clone --branch universal-recorder-v0.1.0-alpha.7 --depth 1 https://github.com/givtaj/daedlo.git source
-./consumer/node_modules/.bin/playwright install chromium
+./consumer/node_modules/.bin/playwright install --no-remove chromium
 node source/tests/universal-installed-stop-timing.mjs "$PWD/consumer" "$PWD/timing-evidence"
 ```
 
