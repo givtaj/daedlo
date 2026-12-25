@@ -211,15 +211,19 @@ The public session API also accepts a caller-supplied page and context.
   such as a value one character over a limit, use
   `x.fill(locator, value, { instant: true })`: one guarded step.
 - **Type like a person to catch a jumping cursor.** `x.click` waits until a
-  field can be used, and `x.fill` focuses the field again before each character.
-  Both can hide a cursor that jumps away while someone types. In `x.effect`,
-  click an empty field (its locator is `notes` here) with `force: true`, then
-  type the string `text` with `page.keyboard`. Afterwards, check that the field
-  holds exactly `text`. Make `text` long enough that typing is still going on
-  when the page changes.
+  field can be clicked, and `x.fill` focuses the field again before each
+  character. Both can hide a cursor that jumps away while someone types. So open
+  the page and type in one `x.effect`, as below: Daedlo reads the page between
+  two steps, and the typing can then start too late and pass. Make `text` one
+  word, because a space could press a button, and long enough that typing is
+  still going on when the page changes. Afterwards, check that the field holds
+  exactly `text`. If it does not, look at `document.activeElement`: on another
+  field or a button, the cursor jumped; if not, the field may still have been
+  locked or covered when it was clicked.
   ```js
   await x.effect(async () => {
-    await notes.waitFor(); // as soon as a person could see it
+    await open.click(); // or page.reload({ waitUntil: "commit" })
+    await notes.waitFor(); // the empty field, as soon as a person could see it
     await notes.click({ force: true }); // even while it is still locked
     await page.keyboard.type(text, { delay: 40 });
   });
