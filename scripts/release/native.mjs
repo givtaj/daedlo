@@ -805,9 +805,13 @@ export async function runNativeCli(
   };
   commandArguments(args[0], options);
   // Shutdown must also work after the terminal has closed. Open both streams
-  // now, because opening one later blocks on macOS, and let their writes fail.
+  // now, because opening one later blocks on macOS, and let writes to a closed
+  // terminal or pipe fail. Any other failure, such as a full disk, stops the
+  // command.
   for (const stream of [process.stdout, process.stderr])
-    stream.on("error", () => {});
+    stream.on("error", (error) => {
+      if (error.code !== "EIO" && error.code !== "EPIPE") throw error;
+    });
   let handle;
   const abort = new AbortController();
   const close = async () => {
@@ -816,7 +820,9 @@ export async function runNativeCli(
       try {
         await handle.close();
       } catch (e) {
-        process.stderr.write(`Shutdown deferred: ${e.message}\n`);
+        process.stderr.write(
+          `Shutdown deferred: ${e.message} The session keeps running. Let a run finish, save or discard the draft, then press Ctrl+C again. If the page can no longer be observed, see docs/managed-abandonment.md.\n`,
+        );
       }
     }
   };

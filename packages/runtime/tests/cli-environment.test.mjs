@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import {
   existsSync,
   mkdtempSync,
+  openSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -121,6 +122,15 @@ test("CLI help ignores poisoned browser overrides without project or launch", (t
   assert.match(r.stdout, /CHROMIUM/);
   assert.deepEqual(r.events, [], "Help must not evaluate a browser module");
 });
+test("CLI stops with an error when its output cannot be written", (t) => {
+  const f = fixture(t);
+  const { status, stderr } = spawnSync(process.execPath, [cli, "--help"], {
+    encoding: "utf8",
+    stdio: ["ignore", openSync(f.custom, "r"), "pipe"],
+  });
+  assert.equal(status, 1);
+  assert.match(stderr, /EBADF/);
+});
 for (const mode of ["unset", "empty"])
   test(`CLI ${mode} browser overrides retain the default module and omit executablePath`, (t) => {
     const f = fixture(t);
@@ -193,7 +203,10 @@ for (const mode of [
 // output comes only after the terminal is gone.
 test(
   "CLI --run stops its flow, closes and reports when the terminal window closes",
-  { timeout: 20000 },
+  {
+    timeout: 20000,
+    skip: spawnSync("python3", ["--version"]).error && "needs python3",
+  },
   async (t) => {
     const f = fixture(t);
     writeFileSync(

@@ -174,9 +174,13 @@ async function runFlows(session, flows) {
 }
 async function main() {
   // Shutdown must also work after the terminal has closed. Open both streams
-  // now, because opening one later blocks on macOS, and let their writes fail.
+  // now, because opening one later blocks on macOS, and let writes to a closed
+  // terminal or pipe fail. Any other failure, such as a full disk, stops the
+  // command.
   for (const stream of [process.stdout, process.stderr])
-    stream?.on("error", () => {});
+    stream?.on("error", (error) => {
+      if (error.code !== "EIO" && error.code !== "EPIPE") throw error;
+    });
   const opt = options(process.argv.slice(2));
   if (opt.help) {
     console.log(usage());
