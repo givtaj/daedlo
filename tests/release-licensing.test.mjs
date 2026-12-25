@@ -70,3 +70,28 @@ test("every public component carries matching notices and excludes evaluation te
     assert.ok(files.includes(path), `npm pack must include ${path}`);
   assert.ok(!files.includes("EVALUATION-LICENSE.md"));
 });
+
+test("the notices name every locked library of the engine and the Swagger engine", async () => {
+  const notices = await read("THIRD_PARTY_NOTICES.md");
+  // The workspace holds the engine; the Swagger engine ships its own lock file.
+  for (const path of ["Cargo.lock", "integrations/swagger/engine/Cargo.lock"]) {
+    const libraries = [
+      ...(await read(path)).matchAll(
+        /^name = "(.+)"\nversion = "(.+)"\nsource = /gm,
+      ),
+    ];
+    assert.ok(libraries.length >= 20, `${path} must list its libraries`);
+    for (const [, name, version] of libraries)
+      assert.match(
+        notices,
+        new RegExp(
+          `\\b${name}( / [\\w-]+)* ${version.replaceAll(".", "\\.")}\\b`,
+        ),
+        `${path} pins ${name} ${version}`,
+      );
+  }
+  const { version } = JSON.parse(await read("package-lock.json")).packages[
+    "node_modules/playwright"
+  ];
+  assert.ok(notices.includes(`Playwright and playwright-core ${version}`));
+});

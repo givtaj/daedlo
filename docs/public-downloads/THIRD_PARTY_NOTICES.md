@@ -68,15 +68,15 @@ any later redistribution of them or compiled code remain subject to their own
 licenses and notices. This preview grants no replacement license for those
 components.
 
-| Component in the reviewed lockfiles                                                                                                      | Declared license / notice location                                                     |
-| ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Playwright and playwright-core 1.65.0                                                                                                    | Apache-2.0; each installed package has `LICENSE`, `NOTICE` and `ThirdPartyNotices.txt` |
-| block-buffer 0.10.4, cfg-if 1.0.5, cpufeatures 0.2.17, crypto-common 0.1.7, digest 0.10.7, itoa 1.0.18, libc 0.2.189                     | MIT OR Apache-2.0                                                                      |
-| proc-macro2 1.0.107, quote 1.0.47, serde / serde_core / serde_derive 1.0.230, serde_json 1.0.151, sha2 0.10.9, syn 3.0.6, typenum 1.20.1 | MIT OR Apache-2.0                                                                      |
-| generic-array 0.14.7, zmij 1.0.23                                                                                                        | MIT                                                                                    |
-| memchr 2.8.3                                                                                                                             | Unlicense OR MIT                                                                       |
-| unicode-ident 1.0.26                                                                                                                     | (MIT OR Apache-2.0) AND Unicode-3.0                                                    |
-| version_check 0.9.5                                                                                                                      | `MIT/Apache-2.0` as declared by its package                                            |
+| Component in the reviewed lockfiles                                                                                                       | Declared license / notice location                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Playwright and playwright-core 1.65.0                                                                                                     | Apache-2.0; each installed package has `LICENSE`, `NOTICE` and `ThirdPartyNotices.txt` |
+| block-buffer 0.10.4, cfg-if 1.0.5, cpufeatures 0.2.17, crypto-common 0.1.7, digest 0.10.7, itoa 1.0.19, libc 0.2.192                      | MIT OR Apache-2.0                                                                      |
+| proc-macro2 1.0.107, quote 1.0.47, serde / serde_core / serde_derive 1.0.230, serde_json 1.0.157, sha2 0.10.9, syn 3.0.10, typenum 1.20.1 | MIT OR Apache-2.0                                                                      |
+| generic-array 0.14.7, zmij 1.0.23                                                                                                         | MIT                                                                                    |
+| memchr 2.8.4                                                                                                                              | Unlicense OR MIT                                                                       |
+| unicode-ident 1.0.27                                                                                                                      | (MIT OR Apache-2.0) AND Unicode-3.0                                                    |
+| version_check 0.9.5                                                                                                                       | `MIT/Apache-2.0` as declared by its package                                            |
 
 These are declared-license facts from the reviewed npm lockfile and offline Cargo
 metadata, not a complete legal clearance or a substitute for the actual upstream
@@ -97,6 +97,6 @@ is not shipped in the portable kit; its own upstream terms still apply when used
 - [MIT license](https://opensource.org/license/mit): permission and notice text
   accompanying earlier Browser Driver material.
 
-Dependency license inventory recorded on 2026-10-06; release packaging prepared
+Dependency license inventory recorded on 2026-12-25; release packaging prepared
 on 2026-10-09. Apache-2.0 public-core transition prepared for 0.1.4-alpha.4 on
 2026-10-23. Checksums establish exact bytes, not endorsement or ownership.
