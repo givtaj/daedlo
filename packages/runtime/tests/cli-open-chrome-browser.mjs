@@ -244,6 +244,45 @@ test(
         (await ui.request.get(reattachedViewer + "/status")).status(),
         200,
       );
+
+      // This connection stands for the user, who goes on using another tab.
+      const dialogs = [];
+      context.on("dialog", (dialog) => dialogs.push(dialog));
+      const stillOpen = async (count) => {
+        for (const end = Date.now() + 10000; dialogs.length < count; ) {
+          assert.ok(Date.now() < end, "No dialog appeared");
+          await delay(25);
+        }
+        await delay(1000);
+        assert.equal(dialogs.length, count);
+        return dialogs.at(-1);
+      };
+      await unrelated.locator("textarea").click();
+      const answer = unrelated.evaluate(() => confirm("Delete the draft?"));
+      await (await stillOpen(1)).accept();
+      assert.equal(await answer, true);
+      await unrelated.evaluate(() =>
+        addEventListener("beforeunload", (event) => event.preventDefault()),
+      );
+      await unrelated.close({ runBeforeUnload: true });
+      await (await stillOpen(2)).dismiss();
+      assert.equal(
+        await unrelated.locator("textarea").inputValue(),
+        "Other draft",
+      );
+      // "Leave site?" in the selected tab waits too, and the terminal says so.
+      await note.click();
+      await note.fill("Draft in the selected tab");
+      await target.evaluate(() => {
+        onbeforeunload = (event) => event.preventDefault();
+      });
+      await target.close({ runBeforeUnload: true });
+      await (await stillOpen(3)).dismiss();
+      await target.evaluate(() => {
+        onbeforeunload = null;
+      });
+      assert.equal(await note.inputValue(), "Draft in the selected tab");
+      await waitForOutput(/Chrome asks "Leave site\?" in the selected tab/);
       const [afterLeavingSite] = await Promise.all([
         once(child, "close", { signal: AbortSignal.timeout(10000) }),
         target.goto(otherOrigin),
