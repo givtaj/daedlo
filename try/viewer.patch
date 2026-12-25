@@ -1,0 +1,196 @@
+diff --git a/packages/runtime/src/viewer/index.html b/packages/runtime/src/viewer/index.html
+index 63edf84..2b0f60a 100644
+--- a/packages/runtime/src/viewer/index.html
++++ b/packages/runtime/src/viewer/index.html
+@@ -307,17 +307,17 @@
+                   <p id="first-failure-check"></p>
+                   <ul id="first-failure-details"></ul>
+                 </div>
+-                <div id="result-page" class="result-page" hidden>
+-                  <h4>Page when the step ended</h4>
+-                  <p id="result-page-text"></p>
+-                  <img
+-                    id="result-page-screenshot"
+-                    alt="The page when the step ended. Form fields are hidden."
+-                    hidden
+-                  />
+-                </div>
+               </div>
+               <span id="outcome-kind" class="pill" hidden></span>
++              <div id="result-page" class="result-page" hidden>
++                <h4>Page when the step ended</h4>
++                <p id="result-page-text"></p>
++                <img
++                  id="result-page-screenshot"
++                  alt="The page when the step ended. Form fields are hidden."
++                  hidden
++                />
++              </div>
+             </div>
+           </div>
+           <p
+diff --git a/packages/runtime/src/viewer/monitor.mjs b/packages/runtime/src/viewer/monitor.mjs
+index cc7b13a..ce9d6c7 100644
+--- a/packages/runtime/src/viewer/monitor.mjs
++++ b/packages/runtime/src/viewer/monitor.mjs
+@@ -71,17 +71,26 @@ async function mutate(path, body) {
+   return result;
+ }
+ 
++// The words for a flow that names another result than success and ended so.
++const asExpected = {
++  validation: "Refused, as expected",
++  recoverable_error: "Error, as expected",
++};
++
+ function displayResult(result) {
+   if (!result) return;
+   const outcome = result.outcome;
+   const effect = result.effect;
+   // A guard refusal with no write attempted is a settled result, not an
+   // unknown one. It is still never shown as an application success.
+-  const kind =
+-    outcome?.kind ||
+-    (result.execution === "rejected" && effect?.status === "not_attempted"
+-      ? "refused"
+-      : "unknown");
++  const kind = result.expected
++    ? result.passed
++      ? "expected"
++      : "unexpected"
++    : outcome?.kind ||
++      (result.execution === "rejected" && effect?.status === "not_attempted"
++        ? "refused"
++        : "unknown");
+   $("outcome-label").textContent =
+     outcome?.label ||
+     result.error ||
+@@ -89,7 +98,12 @@ function displayResult(result) {
+     (result.execution === "rejected"
+       ? "Command rejected before execution"
+       : "No confirmed application outcome");
+-  $("outcome-kind").textContent = title(kind);
++  $("outcome-kind").textContent =
++    kind === "expected"
++      ? asExpected[result.expected]
++      : kind === "unexpected"
++        ? "Not as expected"
++        : title(kind);
+   $("outcome-kind").hidden = false;
+   $("outcome-kind").className = `pill outcome-${kind}`;
+   const effectText =
+@@ -98,6 +112,9 @@ function displayResult(result) {
+       : effect;
+   $("effect-label").textContent =
+     `Execution: ${title(result.execution || "unknown")}${effectText ? ` · Application effect: ${title(effectText)}` : " · Persistence not confirmed by this result"}`;
++  if (result.expected)
++    $("effect-label").textContent +=
++      ` · Outcome: ${title(outcome?.kind || "unknown")}, expected: ${title(result.expected)}`;
+   if (result.cleanupFailed)
+     $("effect-label").textContent += " · Owned transient cleanup incomplete";
+   const operations = $("effect-operations");
+@@ -854,7 +871,10 @@ function renderFlow(driver, connected) {
+             : index === completed && progress?.lastAction === step.command
+               ? "interrupted"
+               : "not-run";
+-    return { label: label(step.command), status };
++    const last = index === steps.length - 1;
++    const done =
++      (last && run?.passed && asExpected[run.expected]) || "Finished";
++    return { label: label(step.command), status, done };
+   });
+   const key = JSON.stringify([driver.runId, connected, items, holding]);
+   if (list.dataset.renderKey !== key) {
+@@ -871,7 +891,7 @@ function renderFlow(driver, connected) {
+           "span",
+           "flow-step-state",
+           {
+-            done: "Finished",
++            done: item.done,
+             current: !connected
+               ? "Last observed"
+               : holding
+diff --git a/packages/runtime/src/viewer/styles.css b/packages/runtime/src/viewer/styles.css
+index 6d44fd6..36a517d 100644
+--- a/packages/runtime/src/viewer/styles.css
++++ b/packages/runtime/src/viewer/styles.css
+@@ -1162,8 +1162,11 @@ main {
+ .last-result:has(.result-page:not([hidden])) {
+   max-height: min(460px, 70vh);
+ }
++.last-result {
++  flex-wrap: wrap;
++}
+ .result-page {
+-  margin: 10px 0 0;
++  flex: 1 0 100%;
+   padding: 8px 10px;
+   border: 1px solid #dfe5ec;
+   border-radius: 7px;
+@@ -1190,15 +1193,15 @@ main {
+   border: 1px solid #dfe5ec;
+   border-radius: 4px;
+ }
++.result-page[hidden],
+ #result-page-screenshot[hidden] {
+   display: none;
+ }
+ .last-result .pill {
+   margin-left: auto;
+-  font-size: 8px;
+-  padding: 4px 7px;
+ }
+-.outcome-success {
++.outcome-success,
++.outcome-expected {
+   color: #4e8253;
+   background: #edf6e8;
+   border-color: #d7e9ce;
+@@ -1209,6 +1212,11 @@ main {
+   background: #faf5e7;
+   border-color: #eee1bd;
+ }
++.outcome-unexpected {
++  color: #8c3f26;
++  background: #fff5ef;
++  border-color: #f1dbcc;
++}
+ .outcome-unknown {
+   color: #9c9178;
+   background: #f8f5ef;
+@@ -1293,6 +1301,7 @@ main {
+   flex: 0 1 auto;
+   min-height: 0;
+   max-height: 60%;
++  overflow: auto;
+   gap: 10px;
+   padding: 14px;
+   border-bottom: 1px solid var(--line);
+@@ -1459,6 +1468,27 @@ main > .notice {
+     height: 100dvh;
+     overflow: hidden;
+   }
++  /* A kept page stands beside the result, so the live picture keeps its height. */
++  .last-result {
++    flex-wrap: nowrap;
++  }
++  .last-result:has(.result-page:not([hidden])) {
++    max-height: 28vh;
++  }
++  .result-page {
++    flex: 1.6;
++    min-width: 0;
++    display: grid;
++    grid-template-rows: auto 1fr;
++    grid-auto-columns: minmax(0, 1fr);
++    grid-auto-flow: column;
++    column-gap: 12px;
++  }
++  #result-page-screenshot {
++    grid-row: span 2;
++    max-height: 150px;
++    margin: 0;
++  }
+ }
+ @media (min-width: 1700px) {
+   .workspace-grid {
