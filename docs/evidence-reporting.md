@@ -10,9 +10,8 @@ failed or stopped execution can still have a confirmed saved effect.
 `ok:true` means the step ran to the end. It does not mean the step worked: a
 throttled or unrecognised page gives `ok:true`, `execution:"completed"` and
 outcome `unknown`. Every result also carries `passed`, which is true only for a
-completed step with the expected outcome and complete cleanup. That outcome is
-`success`, unless [the flow names another](#name-the-result-that-a-flow-expects).
-Scripts and project checks should test `passed` (or `outcome.kind`):
+completed step with outcome `success` and complete cleanup. Scripts and project
+checks should test `passed` (or `outcome.kind`):
 
 ```js
 const result = await session.execute(id, params, revision);
@@ -22,40 +21,6 @@ if (!result.passed)
 
 `passed` is about the application outcome only. Whether a write was saved stays
 in `effect`.
-
-## Name the result that a flow expects
-
-A flow that checks a refusal has worked when the application refuses. Say so in
-the model, as the [starter](../examples/starter/README.md) does for its empty note:
-
-```rust
-fn expected_outcome(&self, recipe: &str) -> OutcomeKind {
-    match recipe {
-        "refuse_empty_note" => OutcomeKind::Validation,
-        _ => OutcomeKind::Success,
-    }
-}
-```
-
-The flow then passes only when its last step ends with that outcome and every
-earlier step with `success`. The viewer says **Refused, as expected**. When the
-application accepts the input, the run does not pass and the viewer says **Not as
-expected**. Use `RecoverableError` for a flow that expects an error. `Unknown`
-cannot be expected, because it says that nobody could tell.
-
-A refusal on the screen does not show that nothing was written. Let `verify`
-return `Validation` only with evidence for that. The starter's adapter reports
-whether the page sent a save, and its model asks for that proof.
-
-One command runs such flows without a viewer:
-
-```sh
-daedlo --project ./project.mjs --run save_example --run refuse_empty_note
-```
-
-It prints PASS or FAIL for each flow, stops after the first one that does not
-pass, and exits with 0 only when all of them passed. Nothing is reset between two
-flows, so put what a flow needs into its earlier steps.
 
 ## See the page when a step did not pass
 

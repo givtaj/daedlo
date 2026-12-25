@@ -1,10 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { createDriverSession, createResourceScope } from "../src/index.mjs";
 import { viewerAddress } from "../src/viewer/address.mjs";
 import {
@@ -78,7 +77,6 @@ function harness(overrides = {}) {
     ...(overrides.args ?? []),
   ];
   const calls = { browser: 0, session: 0, viewer: 0, attached: 0, reports: [] };
-  const lines = [];
   const diagnostics = [];
   const diagnostic = deferred();
   const ready = deferred();
@@ -137,7 +135,7 @@ function harness(overrides = {}) {
     viewerAddress,
     process,
     {
-      log: (text) => lines.push(text),
+      log() {},
       error(text) {
         diagnostics.push(text);
         diagnostic.resolve();
@@ -174,7 +172,6 @@ function harness(overrides = {}) {
   return {
     process,
     calls,
-    lines,
     diagnostics,
     diagnostic,
     ready,
@@ -285,7 +282,6 @@ test("CLI exports the stopped active run only after endRun, preserving saved eff
       assert.equal(options.executablePath, "/selected browser");
       assert.equal(options.handleSIGINT, false);
       assert.equal(options.handleSIGTERM, false);
-      assert.equal(options.handleSIGHUP, false);
     },
     createSession: createDriverSession,
     adapter: {
@@ -663,8 +659,7 @@ for (const failure of ["missing engine", "descriptor mismatch"])
     assert.equal(h.intervals.size, 0);
   });
 
-// A closed terminal window sends SIGHUP: it must stop Daedlo as Ctrl+C does.
-for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"])
+for (const signal of ["SIGINT", "SIGTERM"])
   test(`CLI retains ${signal} ownership while finalization is pending`, async (t) => {
     const entered = deferred(),
       release = deferred();
@@ -693,7 +688,7 @@ for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"])
     await h.ready.promise;
     await tick();
     h.process.emit(signal);
-    await bounded(entered.promise);
+    await entered.promise;
     assert.equal(
       browserClosedByLibrarySignal,
       false,
@@ -1033,7 +1028,6 @@ test("CLI immediately cancels paused factory startup before its next command and
       assert.equal(options.executablePath, "/selected browser");
       assert.equal(options.handleSIGINT, false);
       assert.equal(options.handleSIGTERM, false);
-      assert.equal(options.handleSIGHUP, false);
     },
     project: () => ({
       url: "about:blank",
@@ -1392,187 +1386,6 @@ test("CLI exits after startup and its report keeps every completed run", async (
     Array(18).fill(true),
   );
   assert.equal(new Set(report.runs.map((run) => run.runId)).size, 18);
-});
-
-// --run runs a model's flows without a viewer, prints one verdict for each and
-// ends with an exit code, so that no project needs a script of its own for it.
-async function runFlow(
-  t,
-  { config = {}, args = ["--run", "sample"], ...more },
-) {
-  const folder = await mkdtemp(join(tmpdir(), "daedlo-cli-run-"));
-  const engine = join(folder, "engine.mjs");
-  await writeFile(engine, await readFile(enginePath, "utf8"), { mode: 0o755 });
-  await writeFile(join(folder, "fixture-config.json"), JSON.stringify(config));
-  const h = harness({
-    args,
-    enginePath: engine,
-    createSession: createDriverSession,
-    adapter: {
-      model: { id: "test", version: "1" },
-      observe: async () => ({
-        connected: true,
-        session: "alpha",
-        facts: { text: "draft", saved: false },
-      }),
-      handlers: {
-        edit: async (_, x) => x.effect(() => {}),
-        save: async (_, x) => x.effect(() => {}),
-      },
-    },
-    ...more,
-  });
-  t.after(async () => {
-    await h.dispose();
-    await rm(folder, { recursive: true, force: true });
-  });
-  return h;
-}
-const accepted = { save: { kind: "success", label: "One note saved" } };
-const refused = { save: { kind: "validation", label: "Write a note first" } };
-
-for (const { name, config, args, code, lines } of [
-  {
-    name: "passes a flow that succeeds",
-    config: { verifyOutcomes: accepted },
-    lines: [
-      "PASS sample: One note saved (outcome success, expected success, effect uncertain)",
-    ],
-  },
-  {
-    name: "passes a refusal that the flow expects",
-    config: { expects: "validation", verifyOutcomes: refused },
-    lines: [
-      "PASS sample: Write a note first (outcome validation, expected validation, effect uncertain)",
-    ],
-  },
-  {
-    name: "fails a flow that should have been refused",
-    config: { expects: "validation", verifyOutcomes: accepted },
-    code: 1,
-    lines: [
-      "FAIL sample: One note saved (outcome success, expected validation, effect uncertain)",
-    ],
-  },
-  {
-    name: "runs several flows in order",
-    config: { verifyOutcomes: accepted },
-    args: ["--run", "sample", "--run", "sample"],
-    lines: Array(2).fill(
-      "PASS sample: One note saved (outcome success, expected success, effect uncertain)",
-    ),
-  },
-  {
-    name: "stops at the first flow that does not pass",
-    config: { verifyOutcomes: refused },
-    args: ["--run", "sample", "--run", "sample"],
-    code: 1,
-    lines: [
-      "FAIL sample: Write a note first (outcome validation, expected success, effect uncertain)",
-    ],
-  },
-])
-  test(`CLI --run ${name}`, async (t) => {
-    const h = await runFlow(t, { config, args });
-    await bounded(h.run);
-    assert.deepEqual(h.lines, lines);
-    assert.equal(h.process.exitCode, code);
-    assert.equal(h.calls.viewer, 0, "No viewer starts");
-    assert.equal(h.calls.browser, 1);
-    assert.deepEqual(
-      h.calls.reports[0].runs.map((run) => run.lastResult.passed),
-      lines.map((line) => line.startsWith("PASS")),
-      "The report keeps every run",
-    );
-  });
-
-test("CLI --run names the model's flows when it does not know the one asked for", async (t) => {
-  const h = await runFlow(t, { args: ["--run", "sample", "--run", "missing"] });
-  await bounded(h.run);
-  assert.equal(h.process.exitCode, 1);
-  assert.deepEqual(h.lines, []);
-  assert.deepEqual(h.diagnostics, [
-    "This model has no flow missing. Its flows: sample.",
-  ]);
-  assert.deepEqual(h.calls.reports[0].runs, [], "Nothing ran");
-});
-
-test("CLI --run says why it could not run a flow", async (t) => {
-  let observations = 0;
-  const h = await runFlow(t, {
-    adapter: {
-      model: { id: "test", version: "1" },
-      observe: async () => {
-        if (++observations > 1) throw Error("private detail");
-        return { connected: true, session: "alpha", facts: { text: "" } };
-      },
-      handlers: { edit: async () => {}, save: async () => {} },
-    },
-  });
-  await bounded(h.run);
-  assert.equal(h.process.exitCode, 1);
-  assert.equal(h.lines.length, 1);
-  assert.match(h.lines[0], /^FAIL sample: .+ \(rejected, expected success, /);
-  assert.doesNotMatch(h.lines[0], /private detail|undefined/);
-});
-
-test("CLI --run stopped before or during its flow never exits as passed", async (t) => {
-  const starting = deferred(),
-    started = deferred();
-  const before = await runFlow(t, {
-    createAdapter: async () => {
-      starting.resolve();
-      await started.promise;
-      return { model: { id: "test", version: "1" } };
-    },
-  });
-  await bounded(starting.promise);
-  before.process.emit("SIGINT");
-  started.resolve();
-  await bounded(before.run);
-  assert.deepEqual(before.lines, []);
-  assert.equal(before.process.exitCode, 1);
-
-  const entered = deferred();
-  let over = false;
-  t.after(() => {
-    over = true;
-  });
-  const during = await runFlow(t, {
-    config: { verifyOutcomes: accepted },
-    adapter: {
-      model: { id: "test", version: "1" },
-      observe: async () => ({
-        connected: true,
-        session: "alpha",
-        facts: { text: "draft", saved: false },
-      }),
-      handlers: {
-        edit: async (_, x) => {
-          entered.resolve();
-          while (!over) {
-            await x.boundary();
-            await tick();
-          }
-        },
-        save: async () => {},
-      },
-    },
-  });
-  await bounded(entered.promise);
-  during.process.emit("SIGHUP");
-  await bounded(during.run);
-  assert.match(
-    during.lines[0],
-    /^FAIL sample: .+ \(stopped, expected success, /,
-  );
-  assert.equal(during.process.exitCode, 1);
-  assert.equal(
-    during.calls.reports[0].lastResult.execution,
-    "stopped",
-    "The report is written after the window closed",
-  );
-  assert.equal(during.process.listenerCount("SIGHUP"), 0);
 });
 
 test("CLI report says how many runs a session without listeners evicted", async (t) => {

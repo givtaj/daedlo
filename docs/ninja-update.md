@@ -61,7 +61,9 @@ can launch the accepted legacy installation before attempting an update.
 
 The [naming migration guide](https://github.com/givtaj/daedlo/blob/main/docs/rename.md)
 defines this sequence and the required customer upgrade/legacy-rollback drill.
-The selected kit's `release.json` records exact artifact verification; the current
+The selected kit's published
+`https://daedlo.com/downloads/VERSION/release.json` records exact
+artifact verification; the current
 [verification record](https://github.com/givtaj/daedlo/blob/main/docs/verification.md)
 records publication and feed rollout. Complete and record the customer drill
 separately; package compatibility does not establish application acceptance.

@@ -78,8 +78,7 @@ The session view's `completedRunsEvicted` counts reports dropped from memory, an
 finishes.
 
 `ok:true` only says a step ran. `passed` is true only for a completed step with
-outcome `success`, or for a flow with the outcome that the model's
-`expected_outcome` names; check it (or `outcome.kind`) to know whether a step worked.
+outcome `success`; check it (or `outcome.kind`) to know whether a step worked.
 With `pageEvidence:true`, a step that did not pass keeps `lastResult.page.text`
 (up to 500 characters of visible text, never form field text) and its completed
 report keeps a JPEG screenshot with form fields masked. Treat those reports as
@@ -110,8 +109,6 @@ Either route may add `ready({page,context,signal})`: the CLI awaits it after
 opening `url` and before the first observation, so single-page apps can draw
 first. It times out after `readyTimeoutMs` (default 15000) and the error says
 what the page showed. `--report PATH` keeps every completed run in `runs`.
-`--run FLOW` runs a flow without a viewer, prints PASS or FAIL and exits with 0
-only when it passed; repeat it to run more flows.
 `--exit-after-startup` exits once startup finishes, without a viewer, for checks
 scripted inside `createSession`; the project sets `process.exitCode` on failure.
 
@@ -156,10 +153,9 @@ Closable invalid returns are also acquired before validation so they can be clea
 A factory that throws before returning has no active session: its registered partial
 resources are cleaned, but `--report` is not written for that unreturned session.
 
-Ctrl+C or a closed terminal window immediately aborts the factory's `signal`, then
-waits for startup and active runs to settle before closing owned resources. A
-factory that performs startup actions must stop its facade on abort and check the
-signal before each next action:
+Ctrl+C immediately aborts the factory's `signal`, then waits for startup and active
+runs to settle before closing owned resources. A factory that performs startup
+actions must stop its facade on abort and check the signal before each next action:
 
 ```js
 async function createSession({page, context, signal, ownSession}) {

@@ -1,12 +1,9 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { once } from "node:events";
 import fs from "node:fs/promises";
 import { generateKeyPairSync } from "node:crypto";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 import { nativeDoctor } from "../scripts/release/native-doctor.mjs";
 
 async function fixture(t) {
@@ -393,28 +390,3 @@ test("wrapped OS permission failures retain their category without exposing priv
   assert.equal(check(report, "cargo")?.category, "dependency");
   assert.equal(JSON.stringify(report).includes("private-"), false);
 });
-
-// The doctor's registration is complete, so the older serve command opens it.
-test(
-  "ninja serve closes in order when its terminal window closes",
-  { timeout: 20000 },
-  async (t) => {
-    const f = await fixture(t);
-    const file = (path) => fileURLToPath(new URL(path, import.meta.url));
-    const terminal = spawn(
-      "python3",
-      ["-I", file("../packages/runtime/tests/terminal.py"), process.execPath]
-        .concat([file("../scripts/release/ninja.mjs"), "serve"])
-        .concat(["--config", f.configPath]),
-      { stdio: ["pipe", "pipe", "inherit"] },
-    );
-    const exited = once(terminal, "exit");
-    let shown = "";
-    terminal.stdout.on("data", (text) => {
-      shown += text;
-      if (shown.includes("Ninja-Update: http")) terminal.stdin.end();
-    });
-    const [code] = await exited;
-    assert.equal(code, 0, "A closed window takes the normal shutdown");
-  },
-);

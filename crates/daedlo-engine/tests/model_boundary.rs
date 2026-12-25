@@ -54,13 +54,6 @@ impl ApplicationModel for Model {
     fn outcome_report(&self, outcome: &OutcomeReport) -> OutcomeReport {
         outcome.clone()
     }
-    fn expected_outcome(&self, recipe: &str) -> OutcomeKind {
-        match recipe {
-            "refused" => OutcomeKind::Validation,
-            "retryable" => OutcomeKind::RecoverableError,
-            _ => OutcomeKind::Success,
-        }
-    }
 }
 
 fn descriptor() -> ModelDescriptor {
@@ -486,20 +479,4 @@ fn hello_carries_declared_writes_and_omits_undeclared_ones() {
     let mut invalid = serde_json::to_value(self::descriptor()).unwrap();
     invalid["commands"][0]["writes"] = json!("yes");
     assert!(serde_json::from_value::<ModelDescriptor>(invalid).is_err());
-}
-
-#[test]
-fn hello_names_the_outcome_a_recipe_expects_unless_it_is_success() {
-    let mut descriptor = serde_json::to_value(descriptor()).unwrap();
-    descriptor["recipes"] = ["ordinary", "refused", "retryable"]
-        .map(|id| json!({"id":id,"label":id,"steps":[{"command":"plain","params":{}}]}))
-        .to_vec()
-        .into();
-    let engine = Engine::new(Model {
-        descriptor: serde_json::from_value(descriptor).unwrap(),
-    });
-    let recipes = engine.dispatch(request("hello", json!({})))["descriptor"]["recipes"].clone();
-    assert!(recipes[0].get("expects").is_none(), "{recipes}");
-    assert_eq!(recipes[1]["expects"], "validation", "{recipes}");
-    assert_eq!(recipes[2]["expects"], "recoverable_error", "{recipes}");
 }

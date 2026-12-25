@@ -229,10 +229,8 @@ export async function runNinjaCli(args = process.argv.slice(2)) {
     port: 0,
   });
   process.stdout.write(`Ninja-Update: ${server.url}\n`);
-  // A deferred shutdown must also survive a closed terminal; see native.mjs.
-  process.stderr.on("error", () => {});
   let closing = false;
-  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"])
+  for (const signal of ["SIGINT", "SIGTERM"])
     process.on(signal, async () => {
       if (closing) return;
       closing = true;

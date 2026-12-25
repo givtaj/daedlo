@@ -99,9 +99,6 @@ async function withViewer(
       <p>Independent viewer conformance fixture</p>
       <label>Draft title <input value="Example draft"></label>
       <button>Save draft</button></main>`);
-    const kept = (await application.screenshot({ type: "jpeg" })).toString(
-      "base64",
-    );
     const session = {
       snapshot: async () => structuredClone(snapshot),
       command: async (body) => {
@@ -112,7 +109,6 @@ async function withViewer(
       resume: async () => calls.push(["resume"]),
       stop: async () => calls.push(["stop"]),
       setSpeed: async (speed) => calls.push(["speed", speed]),
-      report: () => ({ screenshot: { type: "image/jpeg", data: kept } }),
     };
     viewer = await createViewer({
       page: application,
@@ -1086,154 +1082,6 @@ test("a recipe refused before its first step reads as a settled refusal, not an 
     },
   );
 });
-
-test("a flow that names its result reads as expected or not as expected", async () => {
-  await withViewer("named-result", async ({ ui, snapshot }) => {
-    const show = async (runId, kind, passed, expected) => {
-      Object.assign(snapshot, {
-        execution: "completed",
-        runId,
-        progress: { step: passed ? 4 : 3, total: 4, lastAction: "readback" },
-        lastResult: {
-          ok: true,
-          passed,
-          runId,
-          command: recipe.id,
-          recipe: true,
-          execution: "completed",
-          outcome: { kind, label: "What the application showed" },
-          effect: { status: "not_attempted" },
-          ...(expected && { expected }),
-        },
-      });
-      await ui.waitForFunction(
-        (id) =>
-          document.querySelector("#result-identity").textContent.includes(id),
-        runId,
-      );
-      return ui.evaluate(() => ({
-        pill: document.querySelector("#outcome-kind").innerText,
-        kind: document.querySelector("#outcome-kind").className,
-        facts: document.querySelector("#effect-label").innerText,
-        step: document.querySelector("#flow-steps > li:last-child").innerText,
-      }));
-    };
-    const line = "Execution: Completed · Application effect: Not attempted";
-    const step = (state) => `4. Read back the stored draft\n${state}`;
-    const refused = await show("run-1", "validation", true, "validation");
-    await ui.screenshot({
-      path: join(evidence, "named-result-as-expected.png"),
-    });
-    assert.deepEqual(refused, {
-      pill: "Refused, as expected",
-      kind: "pill outcome-expected",
-      facts: `${line} · Outcome: Validation, expected: Validation`,
-      step: step("Refused, as expected"),
-    });
-    assert.deepEqual(
-      await show("run-2", "recoverable_error", true, "recoverable_error"),
-      {
-        pill: "Error, as expected",
-        kind: "pill outcome-expected",
-        facts: `${line} · Outcome: Recoverable error, expected: Recoverable error`,
-        step: step("Error, as expected"),
-      },
-    );
-    assert.deepEqual(await show("run-3", "success", false, "validation"), {
-      pill: "Not as expected",
-      kind: "pill outcome-unexpected",
-      facts: `${line} · Outcome: Success, expected: Validation`,
-      step: step("Needs attention"),
-    });
-    // A flow that names nothing keeps today's words.
-    assert.deepEqual(await show("run-4", "validation", false), {
-      pill: "Validation",
-      kind: "pill outcome-validation",
-      facts: line,
-      step: step("Needs attention"),
-    });
-    assert.deepEqual(await show("run-5", "success", true), {
-      pill: "Success",
-      kind: "pill outcome-success",
-      facts: line,
-      step: step("Finished"),
-    });
-  });
-});
-
-for (const viewport of [
-  { width: 1280, height: 720 },
-  { width: 1440, height: 900 },
-])
-  test(`the live picture stays readable beside a kept page at ${viewport.width}x${viewport.height}`, async () => {
-    await withViewer(
-      `kept-page-${viewport.width}x${viewport.height}`,
-      async ({ ui, snapshot }) => {
-        Object.assign(snapshot, {
-          execution: "completed",
-          runId: "49ac2235-3f2c-4ff8-8b95-ce98a4856248",
-          progress: { step: 3, total: 4, lastAction: "readback" },
-          lastResult: {
-            ok: true,
-            passed: false,
-            runId: "49ac2235-3f2c-4ff8-8b95-ce98a4856248",
-            command: recipe.id,
-            recipe: true,
-            execution: "completed",
-            expected: "validation",
-            outcome: { kind: "success", label: "The empty draft was stored" },
-            effect: { status: "saved" },
-            finishedAt: "2026-12-23T22:12:43.653Z",
-            page: {
-              text: "Synthetic draft workspace Draft editor Independent viewer conformance fixture Draft title Save draft",
-              screenshot: true,
-            },
-          },
-        });
-        await ui.waitForFunction(() => {
-          const image = document.querySelector("#result-page-screenshot");
-          return image.checkVisibility() && image.naturalWidth > 0;
-        });
-        const seen = await ui.evaluate(() => {
-          const box = (selector) =>
-            document.querySelector(selector).getBoundingClientRect();
-          const live = document.querySelector("#browser-image");
-          const { width, height } = box("#browser-image");
-          const card = box("#last-result");
-          const page = box("#result-page-screenshot");
-          const flow = box(".flow-region");
-          return {
-            live: Math.min(
-              height,
-              (width * live.naturalHeight) / live.naturalWidth,
-            ),
-            page: Math.min(card.bottom, page.bottom) - page.top,
-            pageHeight: page.height,
-            overlapping: [...document.querySelector("#flow-panel").children]
-              .filter((element) => element.checkVisibility())
-              .map((element) => element.getBoundingClientRect())
-              .filter((line) => line.bottom > flow.bottom + 1).length,
-            below: box(".execution-panel").bottom - innerHeight,
-          };
-        });
-        assert.ok(
-          seen.live >= 180,
-          `The live picture is ${seen.live}px high: ${JSON.stringify(seen)}`,
-        );
-        assert.ok(
-          seen.page >= 100 && seen.page >= seen.pageHeight - 1,
-          `The kept page must show whole: ${JSON.stringify(seen)}`,
-        );
-        assert.equal(
-          seen.overlapping,
-          0,
-          "The flow runs into the next actions",
-        );
-        assert.ok(seen.below <= 0, "The result must stay on the screen");
-      },
-      { viewport },
-    );
-  });
 
 test("mobile flow fits the viewport and reload retains current run attribution", async () => {
   await withViewer(

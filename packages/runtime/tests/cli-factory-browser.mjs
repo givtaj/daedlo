@@ -113,7 +113,6 @@ function browserEnvironment(
         executablePath,
         handleSIGINT: false,
         handleSIGTERM: false,
-        handleSIGHUP: false,
       });
       if (!failedLaunch) {
         assert.ok(rows[2].version);

@@ -31,9 +31,7 @@ Rust derives states from observed facts, authorizes commands and owns the recipe
 and outcome rules. Node measures the UI, performs guarded actions and obtains
 operation-scoped independent readback. An observed Saved screen alone cannot prove
 a write. Recoverable transport failure does not establish whether storage changed.
-Both recipes refuse to overwrite an existing nonempty draft. `refuse_empty_note`
-[expects a refusal](../../docs/evidence-reporting.md#name-the-result-that-a-flow-expects)
-and passes only with proof that the page sent no save.
+The recipe refuses to overwrite an existing nonempty draft.
 
 Acceptance covers the real Rust hello, strict Select metadata, a successful save,
 empty-note validation without a write, stale draft protection, uncertain effects,
@@ -68,12 +66,9 @@ node examples/starter/build-model.mjs --output artifacts/starter-build --offline
 Use the returned `enginePath` as `DAEDLO_STARTER_ENGINE`, choose an ignored
 `DAEDLO_STARTER_OUTPUT` evidence folder, then run the selected installed `daedlo`
 CLI with `--project /absolute/path/to/starter/project.mjs --report /absolute/path/to/fresh-report.json`.
-To run both recipes without a viewer, add `--run save_example --run refuse_empty_note`:
-the command prints PASS or FAIL for each and exits with 0 only when both passed.
-Without `--run`, open its exact viewer URL. The CLI owns its browser/context and
-the project owns its disposable fixture. Stopping the CLI cleans those owned
-resources. The adapter by itself owns only listeners and preserves an attached
-page/context.
+Open its exact viewer URL. The CLI owns its browser/context and the project owns
+its disposable fixture. Stopping the CLI cleans those owned resources. The
+adapter by itself owns only listeners and preserves an attached page/context.
 
 ## Use the copied starter with an exact installed release
 

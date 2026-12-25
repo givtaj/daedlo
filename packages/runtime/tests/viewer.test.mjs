@@ -1064,11 +1064,10 @@ test("viewer serves a retained run screenshot and publishes page text with the r
     execution: "completed",
     runId: "unknown-run",
     command: "write",
-    recipe: true,
+    recipe: false,
     startedAt: "2026-12-14T10:00:00.000Z",
     finishedAt: "2026-12-14T10:00:01.000Z",
     outcome: { kind: "unknown", label: "Expected change not seen" },
-    expected: "validation",
     effect: { status: "uncertain" },
     page: {
       text: "Lots of people are trying the demo.",
@@ -1111,7 +1110,6 @@ test("viewer serves a retained run screenshot and publishes page text with the r
   await viewer.close();
   const event = endedEvent(await stream.ended);
   assert.equal(event.lastResult.passed, false);
-  assert.equal(event.lastResult.expected, "validation");
   assert.deepEqual(event.lastResult.page, {
     text: "Lots of people are trying the demo.",
     truncated: false,

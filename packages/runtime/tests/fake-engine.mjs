@@ -38,7 +38,6 @@ const descriptor = {
   ],
 };
 if (behavior.sessionChange) descriptor.commands[0].changesSession = true;
-if (behavior.expects) descriptor.recipes[0].expects = behavior.expects;
 for (const command of descriptor.commands)
   if (Object.hasOwn(behavior.writes ?? {}, command.id))
     command.writes = behavior.writes[command.id];

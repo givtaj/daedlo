@@ -206,10 +206,6 @@ unknown/dirty drafts and incomplete cleanup defer shutdown. Attached application
 services survive. A closed viewer tab does not stop the runner. No automatic flow
 replay, process-name kill, port eviction or global browser cleanup is performed.
 
-Ctrl+C in the terminal of `start`, or closing that terminal window, asks for the
-same stop. If an unsaved draft defers it, the session keeps running, also without
-its terminal: save or discard the draft, then run `stop --config FILE`.
-
 Sandbox policies belong to the host. Run dependency setup/build and the persistent
 runner in the project's approved local context. A denied command/listener/browser
 launch needs the normal narrowly scoped host permission or environment action;

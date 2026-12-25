@@ -28,9 +28,9 @@ The current implementation uses a customer executable calling
 `daedlo_engine::serve(model)`. Implement `ApplicationModel` with associated
 `Facts`, `State`, `Command`, `Outcome`; provide `descriptor`, `state`, `state_id`,
 `decode_command`, `authorize`, `verify` and `outcome_report`. Use `display`,
-`command_available`, `authorize_recipe` and `expected_outcome` where needed. The
-descriptor supplies stable wire IDs, state hierarchy, typed parameter metadata and
-canonical recipe steps. The descriptor alone is not an executable state machine.
+`command_available` and `authorize_recipe` where needed. The descriptor supplies
+stable wire IDs, state hierarchy, typed parameter metadata and canonical recipe
+steps. The descriptor alone is not an executable state machine.
 
 Prefer minimal nested Rust enums expressing the agreed application branches.
 Reuse canonical application enums where practical without importing application
@@ -49,13 +49,6 @@ command that saves, creates or deletes, `writes: Some(false)` for navigation or
 draft editing. The runtime then reports navigation as no write without asking the
 adapter, and reports a declared write that the adapter called not attempted as
 `uncertain`.
-
-For a flow that checks a refusal, let `expected_outcome` return
-`OutcomeKind::Validation` for that recipe. The flow then passes when the
-application refuses and does not pass when it accepts. Put what the refusal needs,
-such as the invalid input, into the flow's earlier steps; those must end with
-success. Let `verify` return `Validation` only with evidence that nothing was
-written.
 
 Keep temporal proof separate from current UI facts. Rust `verify` receives before
 and after observations plus adapter evidence; it must distinguish success,
