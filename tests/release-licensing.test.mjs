@@ -43,6 +43,7 @@ test("next release declares Apache-2.0 consistently without reusing alpha.3", as
 test("every public component carries matching notices and excludes evaluation terms", async () => {
   const components = [
     "packages/runtime",
+    "packages/universal-runtime",
     "crates/daedlo-engine",
     "skills/daedlo",
   ];
@@ -61,6 +62,13 @@ test("every public component carries matching notices and excludes evaluation te
       );
     }
   }
+  // This folder has no licenses of its own.
+  for (const notice of ["LICENSE", "THIRD_PARTY_NOTICES.md"])
+    assert.equal(
+      await read(`docs/public-downloads/${notice}`),
+      await read(notice),
+      `docs/public-downloads must hold the complete ${notice}`,
+    );
   for (const boundary of ["", ...components]) {
     const path = join(root, boundary, "EVALUATION-LICENSE.md");
     await assert.rejects(fs.access(path), { code: "ENOENT" });
@@ -71,17 +79,21 @@ test("every public component carries matching notices and excludes evaluation te
   assert.ok(!files.includes("EVALUATION-LICENSE.md"));
 });
 
-test("the notices name every locked library of the engine and the Swagger engine", async () => {
+const libraries = async (path) => {
+  const found = [
+    ...(await read(path)).matchAll(
+      /^name = "(.+)"\nversion = "(.+)"\nsource = /gm,
+    ),
+  ];
+  assert.ok(found.length > 0, `${path} must list its libraries`);
+  return found;
+};
+
+test("the notices name every locked library and npm package", async () => {
   const notices = await read("THIRD_PARTY_NOTICES.md");
   // The workspace holds the engine; the Swagger engine ships its own lock file.
-  for (const path of ["Cargo.lock", "integrations/swagger/engine/Cargo.lock"]) {
-    const libraries = [
-      ...(await read(path)).matchAll(
-        /^name = "(.+)"\nversion = "(.+)"\nsource = /gm,
-      ),
-    ];
-    assert.ok(libraries.length >= 20, `${path} must list its libraries`);
-    for (const [, name, version] of libraries)
+  for (const path of ["Cargo.lock", "integrations/swagger/engine/Cargo.lock"])
+    for (const [, name, version] of await libraries(path))
       assert.match(
         notices,
         new RegExp(
@@ -89,9 +101,35 @@ test("the notices name every locked library of the engine and the Swagger engine
         ),
         `${path} pins ${name} ${version}`,
       );
+  const { packages } = JSON.parse(await read("package-lock.json"));
+  for (const [path, { link }] of Object.entries(packages)) {
+    if (link || !path.includes("node_modules/")) continue;
+    const name = path.split("node_modules/").at(-1);
+    assert.match(
+      notices,
+      new RegExp(`(?<![\\w-])${name}(?![\\w-])`, "i"),
+      `package-lock.json holds ${name}`,
+    );
   }
-  const { version } = JSON.parse(await read("package-lock.json")).packages[
-    "node_modules/playwright"
-  ];
+  const { version } = packages["node_modules/playwright"];
   assert.ok(notices.includes(`Playwright and playwright-core ${version}`));
+});
+
+test("the other models hold the engine's libraries in the same versions", async () => {
+  const engine = await libraries("Cargo.lock");
+  for (const path of [
+    "integrations/github/engine/Cargo.lock",
+    "integrations/roots-demo/engine/Cargo.lock",
+    "integrations/roots/checkin/Cargo.lock",
+    "integrations/roots/edit/engine/Cargo.lock",
+    "integrations/roots/engine/Cargo.lock",
+  ]) {
+    const lock = await read(path);
+    for (const [, name, version] of engine)
+      if (lock.includes(`name = "${name}"\n`))
+        assert.ok(
+          lock.includes(`name = "${name}"\nversion = "${version}"\n`),
+          `${path} must hold ${name} ${version}`,
+        );
+  }
 });

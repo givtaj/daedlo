@@ -86,8 +86,9 @@ engines, review their exact resolved packages and include every applicable notic
 including Unicode and bundled Playwright/browser component notices. The portable
 source archives alone do not perform that future redistribution.
 
-Development-only tooling (`@types/node`, Prettier, TypeScript and undici-types)
-is not shipped in the portable kit; its own upstream terms still apply when used.
+Development-only tooling (`@scarf/scarf`, `@types/node`, Prettier,
+`swagger-ui-dist`, TypeScript and undici-types) is not shipped in the portable kit;
+its own upstream terms still apply when used.
 
 ## Authoritative license references
 
