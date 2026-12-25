@@ -98,7 +98,7 @@ test("the note under the prompt says the prompt is new and where to report probl
   );
   assert.ok(
     copy.includes(
-      "The prompt is new. Claude Code rehearsed it end to end on small test apps with no one watching, before a few sentences changed. Codex ran it once on a small test app, also with no one watching: it built a working integration, but its sandbox kept Chromium from starting. When Codex asks to run the launch outside its sandbox, approve it. Gemini CLI has not run it yet.",
+      "The prompt is new. Claude Code rehearsed an earlier wording end to end on small test apps with no one watching. Codex ran an earlier wording once on a small test app, also with no one watching: it built a working integration, but its sandbox kept Chromium from starting. When Codex asks to run the launch outside its sandbox, approve it. Gemini CLI has not run it yet.",
     ),
     "Update this sentence together with docs/verification.md once Gemini CLI has run the prompt, or an agent has run it with a person watching.",
   );
@@ -211,7 +211,7 @@ test("both prompts match their reviewed text", async () => {
     assert.equal(
       promptFrom(html, id),
       (await readFile(resolve(fixtures, fixture), "utf8")).trim(),
-      "Changing a prompt changes what an agent does on a tester's machine. Update the fixture deliberately and rehearse the prompt again.",
+      "Changing a prompt changes what an agent does on a tester's machine. Update the fixture deliberately, rehearse the prompt again, and check the sentences under the prompt and in README.md that say which agent ran which wording.",
     );
 });
 
@@ -389,7 +389,7 @@ test("first-run prompt stays short and keeps the managed layer out of the first 
     "before extraction or execution; stop on mismatch.",
     "For every scoped npm install use both --prefix and --workspaces=false.",
     "Run the agreed flow yourself through the viewer's POST /command (see the installed docs/contracts.md).",
-    "Relaunch, run one relevant negative case and check independently that nothing was written.",
+    "Relaunch, run the negative case and check independently that nothing was written, also a few seconds later.",
     "Keep that viewer open until I say I have seen the refusal.",
     // The guides inside the alpha.14 kit still install Chromium without it.
     "Install Chromium with --no-remove, or other projects can lose their browsers.",

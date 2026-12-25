@@ -284,7 +284,7 @@ test("the setup routes state what is assisted and what is unverified", async () 
     "Have Node.js 22 or 24 with npm, and Rust and Cargo 1.96+ through rustup.",
     "add one line naming your flow, the result you expect, one case the app should refuse and where test writes are safe.",
     "During the first run, your agent starts Daedlo three times: for the flow, for the negative case and for a repeat. Each time it gives you the viewer’s local address and waits until you say you are watching. Open the address again each time, because an earlier viewer tab does not reconnect. After the flow, your agent tells you where to check the result yourself.",
-    "In the viewer a refused case shows as Rejected, or stops early with its last step marked Needs attention. Either is the expected result when nothing was written.",
+    "In the viewer a refused case shows as Rejected, or stops early with its last step marked Needs attention. Either is the expected result when nothing was written. Your agent keeps that viewer open until you say you have seen it.",
     "A write also requires explicit permission. The standalone project leaves a write’s effect uncertain; to have it read back, use a custom project with verifyEffect, as the installed README describes.",
   ])
     assert.ok(setup.includes(sentence), `The setup section is missing: ${sentence}`);

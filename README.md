@@ -47,12 +47,12 @@ under it: one existing flow, the outcome you want to check, a relevant negative
 case and where test writes are safe. Your agent verifies the release kit and
 connects the flow in a separate QA directory.
 This route is an assisted alpha for Apple silicon Macs with a coding agent.
-Linux, Intel Macs and Windows are unverified. Claude Code rehearsed the prompt
-with no one watching, before one sentence for other agents was added. Codex ran
-it once the same way: it built a working integration, but its sandbox kept
-Chromium from starting, so approve Codex's request to run the launch outside its
-sandbox. Gemini CLI has not yet run it; the
-[verification record](docs/verification.md) says what has been run.
+Linux, Intel Macs and Windows are unverified. Claude Code rehearsed an earlier
+wording of the prompt with no one watching. Codex ran an earlier wording once
+the same way: it built a working integration, but its sandbox kept Chromium from
+starting, so approve Codex's request to run the launch outside its sandbox.
+Gemini CLI has not yet run it; the [verification record](docs/verification.md)
+says what has been run.
 
 The first run uses the plain `daedlo` CLI. Managed registration, signed updates
 and rollback are a separate, later step with

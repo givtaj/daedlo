@@ -399,7 +399,7 @@ test("the tester guide times each step and records every request for help", asyn
     "If the app needs a sign-in, use a throwaway test account and keep its login in a git-ignored file or in environment variables.",
     "Each time your agent starts Daedlo (for the flow, the refused case and the repeat) it should give you the viewer's address and wait until you say you are watching; a run can be over in a few seconds.",
     "Open the new address each time: an earlier viewer tab does not reconnect.",
-    "After the flow it should tell you where to check the result yourself and wait again.",
+    "After the flow and the refusal it should wait again. Check the result yourself where it says.",
     "In the viewer a refused case shows as Rejected, or stops early with its last step marked Needs attention. Either is the expected result.",
     "You are done when you watched the flow run, checked the result yourself, read your agent's check that the refused case wrote nothing and got its final report.",
     "If you stop early, ask your agent to stop Daedlo and anything else it started.",
