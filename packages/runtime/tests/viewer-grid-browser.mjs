@@ -1089,11 +1089,18 @@ test("a recipe refused before its first step reads as a settled refusal, not an 
 
 test("a flow that names its result reads as expected or not as expected", async () => {
   await withViewer("named-result", async ({ ui, snapshot }) => {
-    const show = async (runId, kind, passed, expected) => {
+    const show = async (
+      runId,
+      kind,
+      passed,
+      expected,
+      rest,
+      step = passed ? 4 : 3,
+    ) => {
       Object.assign(snapshot, {
         execution: "completed",
         runId,
-        progress: { step: passed ? 4 : 3, total: 4, lastAction: "readback" },
+        progress: { step, total: 4, lastAction: "readback" },
         lastResult: {
           ok: true,
           passed,
@@ -1104,6 +1111,7 @@ test("a flow that names its result reads as expected or not as expected", async 
           outcome: { kind, label: "What the application showed" },
           effect: { status: "not_attempted" },
           ...(expected && { expected }),
+          ...rest,
         },
       });
       await ui.waitForFunction(
@@ -1145,7 +1153,13 @@ test("a flow that names its result reads as expected or not as expected", async 
       facts: `${line} · Outcome: Success, expected: Validation`,
       step: step("Needs attention"),
     });
-    // A flow that names nothing keeps today's words.
+    // A refusal that comes too early says at which step.
+    const early = ["validation", false, "validation", {}, 1];
+    assert.equal(
+      (await show("run-9", ...early)).facts,
+      `${line} · Outcome: Validation at step 2 of 4, expected: Validation`,
+    );
+    // A flow that names nothing keeps the usual words.
     assert.deepEqual(await show("run-4", "validation", false), {
       pill: "Validation",
       kind: "pill outcome-validation",
@@ -1157,6 +1171,39 @@ test("a flow that names its result reads as expected or not as expected", async 
       kind: "pill outcome-success",
       facts: line,
       step: step("Finished"),
+    });
+    // So does one that has no outcome to compare, or whose cleanup failed.
+    const plain = async (runId, rest) => {
+      const { pill, kind, facts } = await show(
+        runId,
+        "validation",
+        false,
+        "validation",
+        rest,
+      );
+      return { pill, kind, facts };
+    };
+    const none = { ok: false, outcome: undefined };
+    assert.deepEqual(
+      await plain("run-6", { ...none, execution: "stopped", error: "Stopped" }),
+      {
+        pill: "Unknown",
+        kind: "pill outcome-unknown",
+        facts: line.replace("Completed", "Stopped"),
+      },
+    );
+    assert.deepEqual(
+      await plain("run-7", { ...none, execution: "rejected", error: "Draft" }),
+      {
+        pill: "Refused",
+        kind: "pill outcome-refused",
+        facts: line.replace("Completed", "Rejected"),
+      },
+    );
+    assert.deepEqual(await plain("run-8", { ok: false, cleanupFailed: true }), {
+      pill: "Validation",
+      kind: "pill outcome-validation",
+      facts: `${line} · Owned transient cleanup incomplete`,
     });
   });
 });

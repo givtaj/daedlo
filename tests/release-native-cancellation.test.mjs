@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -160,9 +160,26 @@ test(
   },
 );
 
+test("a native command stops with an error when its output cannot be written", async (t) => {
+  const file = await fs.open(fileURLToPath(import.meta.url), "r");
+  t.after(() => file.close());
+  const { status, stderr } = spawnSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `import {runNativeCli} from ${JSON.stringify(nativeUrl)};
+      await runNativeCli(['status','--config','/any.json'],{command:async()=>({result:{ok:true}})});`,
+    ],
+    { encoding: "utf8", stdio: ["ignore", file.fd, "pipe"] },
+  );
+  assert.equal(status, 1);
+  assert.match(stderr, /EBADF/);
+});
+
 // A managed session in a terminal of its own, with the real manager, supervisor
 // and child process. Only the browser, session and installation are stand-ins.
-async function managedSession(t) {
+async function managedSession(t, shell) {
   const root = await fs.realpath(
       await fs.mkdtemp(join(tmpdir(), "native-terminal-")),
     ),
@@ -170,6 +187,7 @@ async function managedSession(t) {
     draft = join(root, "draft"),
     asked = join(root, "asked"),
     closed = join(root, "closed"),
+    runner = join(root, "runner"),
     executablePath = await fs.realpath(process.execPath);
   await fs.writeFile(draft, "true");
   await fs.writeFile(
@@ -211,6 +229,7 @@ async function managedSession(t) {
     import {createNinjaManager} from ${JSON.stringify(managerUrl)};
     import {createNinjaSupervisor} from ${JSON.stringify(supervisorUrl)};
     const root=${JSON.stringify(store)},registration={projectId:'fixture',model:{id:'fixture',version:'1'}};
+    await fs.writeFile(${JSON.stringify(runner)},String(process.pid));
     const supervisor=await createNinjaSupervisor({root:join(root,'supervisor'),timeoutMs:10000});
     const manager=await createNinjaManager({root,registration,supervisor,
       provider:{check:async()=>({checkpoint:{generation:1,sha256:'a'.repeat(64)},available:{id:'1.0.0',version:'1.0.0'}}),download:async(release)=>release},
@@ -222,7 +241,9 @@ async function managedSession(t) {
   );
   const terminal = spawn(
     "python3",
-    ["-I", terminalScript, process.execPath, join(root, "worker.mjs")],
+    ["-I", terminalScript]
+      .concat(shell)
+      .concat(process.execPath, join(root, "worker.mjs")),
     { stdio: ["pipe", "pipe", "inherit"] },
   );
   let shown = "";
@@ -238,7 +259,7 @@ async function managedSession(t) {
     }
   };
   t.after(async () => {
-    for (const pid of [parseInt(shown), (await child()).pid])
+    for (const pid of [Number(await read(runner)), (await child()).pid])
       if (pid && alive(pid)) process.kill(pid, "SIGKILL");
     await exited;
     await fs.rm(root, { recursive: true, force: true });
@@ -251,6 +272,7 @@ async function managedSession(t) {
     draft,
     closed,
     terminal,
+    shown: () => shown,
     exited,
     child,
     // The documented command, from outside the session's terminal.
@@ -273,15 +295,21 @@ async function managedSession(t) {
     asked: async () => (await read(asked))?.length ?? 0,
   };
 }
-for (const [name, stop] of [
-  ["Ctrl+C", (terminal) => terminal.stdin.write("\x03")],
-  ["a closed terminal window", (terminal) => terminal.stdin.end()],
+for (const [name, stop, shell] of [
+  ["Ctrl+C", (terminal) => terminal.stdin.write("\x03"), []],
+  // A real window runs a shell. When it closes, the hangup ends the shell and
+  // then reaches every process of the job that the shell started.
+  [
+    "a closed terminal window",
+    (terminal) => terminal.stdin.end(),
+    ["/bin/sh", "-c", '"$0" "$@"; true'],
+  ],
 ])
   test(
     `${name} keeps a managed session while its draft is unsaved, then stops it with its report`,
     { timeout: 30000 },
     async (t) => {
-      const f = await managedSession(t);
+      const f = await managedSession(t, shell);
       const before = await f.asked();
       stop(f.terminal);
       // Wait until the guard has asked about the draft or the session has ended.
@@ -295,12 +323,17 @@ for (const [name, stop] of [
       assert.equal(await read(f.closed), null, "The draft is still open");
       assert.equal(await f.childAlive(), true);
       assert.notEqual(await read(join(f.store, "native-session.json")), null);
+      if (!shell.length)
+        await until(() => f.shown().includes("then press Ctrl+C again"));
       await fs.writeFile(f.draft, "false");
       await f.stop();
-      assert.equal(await f.exited, 0);
+      await until(
+        async () => !(await read(join(f.store, "native-session.json"))),
+      );
+      const code = await f.exited;
+      if (!shell.length) assert.equal(code, 0);
       assert.equal(await read(f.closed), "closed");
       assert.equal((await f.child()).status, "closed");
-      assert.equal(await read(join(f.store, "native-session.json")), null);
       const reports = await fs.readdir(join(f.store, "reports"));
       assert.equal(reports.length, 1, "The final report is kept");
     },

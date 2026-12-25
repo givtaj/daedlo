@@ -193,7 +193,10 @@ for (const mode of [
 // output comes only after the terminal is gone.
 test(
   "CLI --run stops its flow, closes and reports when the terminal window closes",
-  { timeout: 20000 },
+  {
+    timeout: 20000,
+    skip: spawnSync("python3", ["--version"]).error && "needs python3",
+  },
   async (t) => {
     const f = fixture(t);
     writeFileSync(

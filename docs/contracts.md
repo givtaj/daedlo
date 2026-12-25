@@ -27,7 +27,7 @@ Requests: `{protocol:1,id,op,...}`. Every parsed response echoes `protocol:1,id,
 
 Observation envelope: `{connected:boolean,session:string,facts:object}`. Missing required facts, unknown state, incompatible model and absent handlers cannot imply success. Fingerprint includes the full typed observation and session. Application state is derived from observations, never assigned because a click ran. Facts and action parameters must be decoded at the Rust boundary. Model versions identify exact schema contracts; the Node adapter declares `model:{id,version}` and must match the descriptor before effects.
 
-Descriptor: `{id,version,label,states:[{id,label,parent:null|string,support:"supported"|"planned"}],commands:[{id,label,params:{field:Parameter},changesSession?:boolean,recipeOnly?:boolean}],recipes:[{id,label,expects?:"success"|"validation"|"recoverable_error",steps:[{command,params}]}]}`. IDs are explicit stable wire names, never Rust Debug output. Parameter: `{type:"text"|"password"|"number"|"boolean"|"select",label,required?:boolean,default?:value,options?:[{value,label}],minimum?:number,maximum?:number,maxLength?:number}`. All undeclared parameters rejected. A recipe's `expects` is how its last step must end for the run to pass, `success` if absent; every earlier step must end with `success`. Observe state is `{id}` referencing a supported descriptor leaf; `commands`/`recipes` contain `{id,enabled,reason?}`; display is `[{label,value}]` with safe public values only.
+Descriptor: `{id,version,label,states:[{id,label,parent:null|string,support:"supported"|"planned"}],commands:[{id,label,params:{field:Parameter},changesSession?:boolean,recipeOnly?:boolean}],recipes:[{id,label,expects?:"success"|"validation"|"recoverable_error",steps:[{command,params}]}]}`. IDs are explicit stable wire names, never Rust Debug output. Parameter: `{type:"text"|"password"|"number"|"boolean"|"select",label,required?:boolean,default?:value,options?:[{value,label}],minimum?:number,maximum?:number,maxLength?:number}`. All undeclared parameters rejected. A recipe's `expects`, which a Rust model names with `expected_outcome`, is how its last step must end for the run to pass, `success` if absent; every earlier step must end with `success`. Observe state is `{id}` referencing a supported descriptor leaf; `commands`/`recipes` contain `{id,enabled,reason?}`; display is `[{label,value}]` with safe public values only.
 
 The public `ApplicationModel` trait exposes associated `Facts`, `State`, `Command` and `Outcome` types. Models implement descriptor, state derivation/ID, typed command decoding, authorization, verification and outcome reporting. Optional display, command-availability, recipe-authorization and expected-outcome hooks support the catalog. The selected engine crate's `src/lib.rs` defines the implemented API. A source checkout additionally includes `examples/notebook-engine`; that example is not required or included in portable tools. Verification receives bounded before/after observations and read-only evidence. A declared state tree is descriptive metadata, not a promise of reachability.
 
@@ -358,7 +358,7 @@ alive after a pending close, writes the pending report when requested, and retai
 explicit signal retry. The managed runner uses the same scope rule. Callers must
 preserve this dependency boundary when nesting their own cleanup owners.
 
-`session.report()` returns a detached current session view with `format:"browser-driver-report/1"`, `identity`, `runId`, `lastResult`, the latest 200 session `events`, `resources`, and `completedRunIds`. During an active run, `lastResult` remains the prior result until the new result is available. The session view changes as work proceeds; it is not a frozen record of one run.
+`session.report()` returns a detached current session view with `format:"browser-driver-report/1"`, `identity`, `runId`, `progress`, `lastResult`, the latest 200 session `events`, `resources`, and `completedRunIds`. During an active run, `lastResult` remains the prior result until the new result is available. The session view changes as work proceeds; it is not a frozen record of one run.
 
 Optional session `presentations` decorates an existing command or canonical recipe
 with one public caption/hold per step; it cannot add a second application plan.
@@ -396,6 +396,8 @@ omits that option. Launch failure does not retry with the default executable.
 The CLI retains `handleSIGINT:false`, `handleSIGTERM:false` and `handleSIGHUP:false`
 so its existing shutdown settles active actions, reports results and cleans owned
 resources. Ctrl+C, SIGTERM and a closed terminal window all start that shutdown.
+If cleanup fails, the CLI keeps running and waits for another Ctrl+C or SIGTERM;
+after a closed window nobody sees that message, so send SIGTERM to the process.
 These overrides select trusted local code/executables, not a sandbox.
 
 A project may add `ready({page,context,signal})` and `readyTimeoutMs` (1 to
@@ -423,6 +425,9 @@ code is 0 only when every flow passed. `--report` keeps each run.
 ```text
 PASS refuse_empty_note: Application requires a note (outcome validation, expected validation, effect not_attempted)
 ```
+
+A flow that ended before its last step names the step, for example
+`outcome validation at step 1 of 2`.
 
 `--exit-after-startup` shuts down as Ctrl+C would once startup finishes, without
 starting a viewer, and still writes `--report`. Scripted checks that run inside

@@ -20,6 +20,9 @@ and Roots candidate results retain their own identities. Linux, Windows, agents
 other than Codex, fresh OS/toolchain installation and independent self-service
 onboarding are not part of this alpha's acceptance claim.
 
+On GitHub this page can be ahead of the newest release. If `daedlo --help` does
+not list `--run`, your release has neither `--run` nor `expected_outcome` yet.
+
 Keep the current native Rust engine and Node/Playwright runtime. A customer's
 backend can use JavaScript/TypeScript, Go, Rust, PHP or another language: the
 integration operates through the web UI and customer-specific evidence hooks.

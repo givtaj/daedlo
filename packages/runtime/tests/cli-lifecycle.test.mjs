@@ -1455,6 +1455,14 @@ for (const { name, config, args, code, lines } of [
     ],
   },
   {
+    name: "names the step of a refusal that comes too early",
+    config: { expects: "validation", verifyOutcomes: { edit: refused.save } },
+    code: 1,
+    lines: [
+      "FAIL sample: Write a note first (outcome validation at step 1 of 2, expected validation, effect uncertain)",
+    ],
+  },
+  {
     name: "runs several flows in order",
     config: { verifyOutcomes: accepted },
     args: ["--run", "sample", "--run", "sample"],

@@ -1156,6 +1156,7 @@ export async function createDriverSession({
             format: "browser-driver-report/1",
             identity: base().identity,
             runId,
+            progress: { ...progress },
             lastResult: structuredClone(lastResult),
             events: structuredClone(events),
             resources: resources?.snapshot?.() ?? [],
