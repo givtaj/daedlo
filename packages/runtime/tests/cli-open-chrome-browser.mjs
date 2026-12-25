@@ -145,11 +145,11 @@ test(
         fileURLToPath(new URL("../src/cli.mjs", import.meta.url));
       const env = { ...process.env, PLAYWRIGHT_MODULE: wrapper };
       delete env.CHROMIUM;
-      async function startCli() {
+      async function startCli(...named) {
         log = "";
         child = spawn(
           process.execPath,
-          [cli, "--project", project, "--use-my-open-chrome"],
+          [cli, "--project", project, "--use-my-open-chrome", ...named],
           {
             cwd: root,
             env,
@@ -161,7 +161,9 @@ test(
           stream.on("data", (data) => {
             log += data.toString();
           });
-        await waitForOutput(/Press Enter/i);
+        // With a tab's name nobody is at the terminal.
+        if (named.length) child.stdin.end();
+        else await waitForOutput(/Press Enter/i);
       }
       async function waitForOutput(pattern) {
         const deadline = Date.now() + 10000;
@@ -259,6 +261,34 @@ test(
         "Other draft",
       );
       assert.equal(app.signIns(), 1);
+
+      const secondTab = await context.newPage();
+      await secondTab.goto(app.url);
+      await startCli("--chrome-tab", "notebook");
+      await waitForOutput(/Daedlo monitor: /);
+      assert.match(
+        log,
+        new RegExp(
+          `Using the tab "Notebook · driver example" at ${app.url}\\.`,
+        ),
+      );
+      assert.doesNotMatch(log, /Press Enter|Private unrelated tab/);
+      await Promise.all([
+        once(child, "close", { signal: AbortSignal.timeout(10000) }),
+        target.goto(otherOrigin),
+      ]);
+      assert.equal(secondTab.url(), app.url + "/");
+
+      await target.goto(protectedUrl);
+      await secondTab.goto(protectedUrl);
+      await startCli("--chrome-tab", "notebook");
+      assert.deepEqual(
+        await once(child, "close", { signal: AbortSignal.timeout(10000) }),
+        [1, null],
+      );
+      assert.match(log, /2 open tabs at .* have "notebook" in their titles/);
+      assert.doesNotMatch(log, /Daedlo monitor:/);
+      assert.equal(target.url(), protectedUrl);
     } finally {
       if (child && child.exitCode === null && child.signalCode === null) {
         child.kill("SIGKILL");

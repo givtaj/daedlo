@@ -152,6 +152,9 @@ If the user wants their already-open desktop Chrome, check the installed CLI's
 interactive terminal. The user enables remote debugging in Chrome 144+, signs
 in at the project origin, presses Enter in the terminal and approves Chrome's
 connection prompt. Ask the user to confirm the intended tab if several match.
+If `--help` also lists `--chrome-tab`, ask the user for a part of the tab's title
+and pass it, for example `--use-my-open-chrome --chrome-tab "Orders"`. Daedlo then
+asks nothing in the terminal, and the user only chooses **Allow** in Chrome.
 The viewer's **Disconnect** button returns control with the tab still open.
 
 To preserve an existing controlled Playwright page/context, use the public API:
@@ -186,9 +189,13 @@ page/context; the caller separately closes only browsers it owns. Runtime
 
 Judge each step by `result.passed` (or `outcome.kind`), never `ok`: `ok` only says
 the step ran. The CLI's `--report` file keeps every completed run in `runs`, and a
-step that did not pass keeps the visible page text and a masked screenshot. For
-checks scripted inside `createSession`, add `--exit-after-startup` so the command
-ends, and set `process.exitCode` when a check fails.
+step that did not pass keeps the visible page text and a masked screenshot.
+
+To repeat flows without a viewer, add `--run FLOW` for each one instead of writing
+a script: the command prints PASS or FAIL per flow and exits with 0 only when all
+of them passed. For checks scripted inside `createSession`, add
+`--exit-after-startup` so the command ends, and set `process.exitCode` when a check
+fails.
 
 Persist the relevant completed `session.report({runId})` and customer assertions
 before later exploration. Completed reports are bounded in-memory records (latest
