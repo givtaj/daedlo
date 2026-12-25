@@ -9,12 +9,22 @@ E="$RUNNER_TEMP/release-test"; export K="$E/frozen" O="$E/out"; BASE="$E/base"
 mkdir -p "$K" "$O" "$BASE"
 say() { echo "TRY $(date -u '+%H:%M:%S') $*"; }
 stop() { say "RESULT FAIL: $*"; exit 1; }
+counts() { # what a log says it ran
+  awk '/^test result:/ {r = 1; p += $4; f += $6; i += $8} /^PASS / {b++} /^[^ ]+ (pass|fail|skipped) [0-9]+$/ {t = 1; n[$2] = $3}
+    END {if (r) printf "%d passed, %d failed, %d ignored", p, f, i
+         if (b) printf "%d checks passed%s", b, t ? " and " : ""
+         if (t) printf "%d test%s passed, %d failed, %d skipped", n["pass"], n["pass"] == 1 ? "" : "s", n["fail"], n["skipped"]}' "$1"
+}
 step() {
   local name=$1 t0=$(date +%s); shift
   "$@" > "$E/$name.log" 2>&1
   local code=$?
-  say "$name: exit $code after $(( $(date +%s) - t0 ))s $(grep -E '^. (tests|pass|fail|skipped) ' "$E/$name.log" | tr '\n' ' ')"
-  [ $code -eq 0 ] || { tail -80 "$E/$name.log"; stop "$name"; }
+  say "$name: exit $code after $(( $(date +%s) - t0 ))s $(counts "$E/$name.log")"
+  [ $code -eq 0 ] && return
+  tail -60 "$E/$name.log"
+  local inner; inner=$(find "$O" -name '*.log' -exec ls -t {} + | head -1) # the step that failed inside it
+  [ -n "$inner" ] && echo "--- ${inner#"$O/"}" && tail -60 "$inner"
+  stop "$name"
 }
 field() { node -p "require(process.argv[1]).$1" "$K/identity.json"; }
 clean() { [ "$(git rev-parse HEAD)" = "$F" ] && [ -z "$(git status --porcelain)" ]; }

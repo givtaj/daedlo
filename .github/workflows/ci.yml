@@ -1,4 +1,4 @@
-# A trial, not for merge: the release test on one of GitHub's Macs.
+# A trial, not for merge: a release's release test on one of GitHub's Macs.
 name: CI
 
 on:
@@ -12,8 +12,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  release-test:
-    name: Release test (macOS arm64)
+  macos:
+    name: The release test (macOS arm64)
     runs-on: macos-15
     timeout-minutes: 60
     env:
@@ -44,5 +44,6 @@ jobs:
           npm ci
           rustup show active-toolchain
           npx playwright install chromium
-      - name: Test the release
+          cargo fetch --locked --manifest-path integrations/swagger/engine/Cargo.toml
+      - name: Run the release test
         run: bash artifacts/try/try/release-test.sh
