@@ -184,10 +184,8 @@ By default the CLI creates an owned browser and context. For an integration
 that needs the user's signed-in desktop Chrome tab, a launcher that lists
 `--use-my-open-chrome` in its help supports an interactive handoff. Have the
 user complete sign-in in Chrome and follow the terminal prompt to request
-access. Chrome asks for approval. If the help also lists `--chrome-tab`, pass a
-part of the tab's title with it: Daedlo then asks nothing in the terminal, and the
-user only approves in Chrome. The viewer's **Disconnect** button leaves the tab
-open. See [CLI browser selection](contracts.md#cli-browser-selection).
+access. Chrome asks for approval. The viewer's **Disconnect** button leaves the
+tab open. See [CLI browser selection](contracts.md#cli-browser-selection).
 The public session API also accepts a caller-supplied page and context.
 
 ### Habits that save a first integration time

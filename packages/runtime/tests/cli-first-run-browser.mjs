@@ -1,7 +1,7 @@
 // The public CLI against a real Chromium page that draws after its load event,
 // like most single-page apps: the project's ready check runs before the first
 // observation (#100), --exit-after-startup ends scripted checks (#106) and
-// --report keeps every completed run (#103).
+// --report keeps every completed run (#103). A closed terminal window ends it.
 import assert from "node:assert/strict";
 import test from "node:test";
 import fs from "node:fs";
@@ -11,10 +11,12 @@ import http from "node:http";
 import { once } from "node:events";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
 
 const cli = fileURLToPath(new URL("../src/cli.mjs", import.meta.url));
 const runtime = new URL("../src/index.mjs", import.meta.url).href;
 const engine = fileURLToPath(new URL("./fake-engine.mjs", import.meta.url));
+const terminalScript = fileURLToPath(new URL("./terminal.py", import.meta.url));
 fs.chmodSync(engine, 0o755);
 
 // The app draws its heading 700 ms after load. `never` keeps a loading line.
@@ -41,6 +43,7 @@ function project(t, { url, ready, runs, readyTimeoutMs }) {
     `import fs from "node:fs";
 import { createDriverSession } from ${JSON.stringify(runtime)};
 export function createProject() {
+  fs.writeFileSync(${JSON.stringify(path.join(root, "pid"))}, String(process.pid));
   return {
     url: ${JSON.stringify(url)},
     ${ready ? `ready: ({ page }) => page.locator("h1").waitFor(),` : ""}
@@ -150,4 +153,57 @@ test("a ready check that never passes ends startup and says what the page showed
   assert.match(result.stderr, /at http:\/\/127\.0\.0\.1:\d+\/never:/);
   assert.doesNotMatch(result.stderr, /private/);
   assert.equal(fs.existsSync(path.join(root, "drawn.json")), false);
+});
+
+// As people start it: a shell in a terminal window, and the viewer open.
+test("a closed terminal window ends the CLI, its browser and its open viewer", async (t) => {
+  const url = await serve(t);
+  const { file, root } = project(t, { url, ready: true, runs: 1 });
+  const report = path.join(root, "report.json");
+  const until = async (check, message) => {
+    for (const end = Date.now() + 20000; !check(); ) {
+      assert.ok(Date.now() < end, message());
+      await new Promise((done) => setTimeout(done, 50));
+    }
+  };
+  const terminal = spawn(
+    "python3",
+    ["-I", terminalScript, "/bin/sh", "-c", '"$0" "$@"; true']
+      .concat(process.execPath, cli)
+      .concat("--project", file, "--report", report),
+    { stdio: ["pipe", "pipe", "inherit"] },
+  );
+  let shown = "";
+  terminal.stdout.on("data", (chunk) => (shown += chunk));
+  const viewer = () => shown.match(/Daedlo monitor: (http:\S+)/)?.[1];
+  t.after(() => terminal.kill());
+  await until(viewer, () => `No viewer: ${shown}`);
+  const pid = Number(fs.readFileSync(path.join(root, "pid"), "utf8"));
+  const alive = () => {
+    try {
+      return process.kill(pid, 0);
+    } catch {
+      return false;
+    }
+  };
+  t.after(() => alive() && process.kill(pid, "SIGKILL"));
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(viewer(), { waitUntil: "domcontentloaded" });
+  await page.locator("#connection", { hasText: "Connected" }).waitFor();
+  assert.equal(alive(), true);
+  terminal.stdin.end();
+  await until(
+    () => !alive(),
+    () => "The CLI outlived its window",
+  );
+  const written = JSON.parse(fs.readFileSync(report, "utf8"));
+  assert.equal(written.runs.length, 1);
+  assert.ok(written.resources.some((r) => r.label === "controlled browser"));
+  assert.ok(
+    written.resources.every((r) => ["closed", "attached"].includes(r.status)),
+    JSON.stringify(written.resources),
+  );
+  await assert.rejects(fetch(viewer()), "The viewer is still served");
 });

@@ -1,11 +1,24 @@
 #!/bin/bash
-# A try on GitHub's runner, not for merge. Every line starts with TRY. Both lanes end on purpose.
+# A try on GitHub's runner, not for merge. Its lines start with TRY. It runs the two new browser
+# cases without and with the change. When they end as wanted, the ordinary suites go on.
 set -u
+bad=0
+run() { # run LABEL WANT COMMAND...
+  local label=$1 want=$2 got=pass; shift 2
+  timeout 300 "$@" > "$RUNNER_TEMP/$label.txt" 2>&1 < /dev/null || got=fail
+  echo "TRY $label: $got, wanted $want; $(grep -hE '^(ℹ|#) (tests|pass|fail) ' "$RUNNER_TEMP/$label.txt" | sed -E 's/^(ℹ|#) //' | tr '\n' ' ')"
+  grep -hE "AssertionError|ENOENT|^[+-] +(pill|kind|facts)" "$RUNNER_TEMP/$label.txt" | sort -u | head -8 | sed 's/^/TRY   | /'
+  [ $got = $want ] || { bad=1; tail -60 "$RUNNER_TEMP/$label.txt" | sed 's/^/TRY   > /'; }
+}
+viewer=(node --test --test-name-pattern="names its result" packages/runtime/tests/viewer-grid-browser.mjs)
+window=(node --test --test-name-pattern="closed terminal window" packages/runtime/tests/cli-first-run-browser.mjs)
 echo "TRY at $(git rev-parse HEAD), node $(node -v), $(uname -sm)"
-[ "$(node -p 'process.versions.node.split(".")[0]')" = 22 ] && echo "TRY nothing to try in this lane" && exit 1
-(sudo apt-get install -y xdotool imagemagick xvfb) > "$RUNNER_TEMP/apt.txt" 2>&1 || tail -5 "$RUNNER_TEMP/apt.txt" | sed 's/^/TRY apt: /'
-go() { timeout 400 xvfb-run -a -s "-screen 0 1200x800x24" node try/dialogs.mjs "$@" > "$RUNNER_TEMP/out.txt" 2>&1 < /dev/null; echo "TRY ended with $?"; sed 's/^/TRY /' "$RUNNER_TEMP/out.txt"; }
-go 1 2
-node try/change.mjs && git diff --stat packages/runtime/src | sed 's/^/TRY /' && go 3
-echo "TRY ends here on purpose"
-exit 1
+git apply try/viewer.patch && run viewer-without fail "${viewer[@]}"
+git checkout -q -- packages/runtime/src/viewer/monitor.mjs && run viewer-with pass "${viewer[@]}"
+sed -i 's/const signals = \["SIGINT", "SIGTERM", "SIGHUP"\];/const signals = ["SIGINT", "SIGTERM"];/' packages/runtime/src/cli.mjs
+git diff --quiet && { echo "TRY nothing changed"; exit 1; }
+run window-without fail "${window[@]}"
+git checkout -q -- packages/runtime/src/cli.mjs && run window-with pass "${window[@]}"
+git diff --quiet || { echo "TRY the source is not as committed"; exit 1; }
+echo "TRY done, bad $bad"
+exit $bad

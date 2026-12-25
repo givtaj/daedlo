@@ -23,8 +23,7 @@ function usage() {
   const command = installedCommand();
   const indent = " ".repeat(command.length + 1);
   return `${command} --project PATH [--port NUMBER] [--headed] [--use-my-open-chrome] [--report PATH]
-${indent}[--run FLOW]... [--exit-after-startup]
-${indent}[--chrome-tab NAME] [--chrome-address 127.0.0.1:PORT]
+${indent}[--run FLOW]... [--exit-after-startup] [--chrome-address 127.0.0.1:PORT]
 ${indent}[--host 127.0.0.1|0.0.0.0 --public-origin http://127.0.0.1:PUBLISHED_PORT]
 
 Start a trusted project's local Daedlo integration.
@@ -45,8 +44,6 @@ The two creation routes are mutually exclusive. By default the CLI starts its ow
                        at chrome://inspect/#remote-debugging and allow the connection in Chrome.
                        Sign in and select the app tab at the terminal prompt.
                        Disconnect in the viewer or press Ctrl+C to leave Chrome and its tabs open.
---chrome-tab           With --use-my-open-chrome, use the one open tab of the app that has NAME in its
-                       title, without questions in the terminal. You still choose Allow in Chrome.
 --chrome-address       With --use-my-open-chrome, use the loopback server address shown in Chrome's remote debugging settings.
 Existing attached resources are preserved. Without --run, the CLI dispatches no command itself.
 Trusted project factories may perform explicitly configured startup actions.
@@ -81,7 +78,6 @@ function options(args) {
         "--report",
         "--run",
         "--host",
-        "--chrome-tab",
         "--chrome-address",
         "--public-origin",
       ].includes(args[i])
@@ -101,10 +97,6 @@ function options(args) {
     } else if (key === "run") {
       (result.run ??= []).push(value);
       result.exitAfterStartup = true;
-    } else if (key === "chrome-tab") {
-      result.chromeTab = value.trim();
-      if (!result.chromeTab)
-        throw Error("--chrome-tab needs a part of the tab's title.");
     } else if (key === "chrome-address")
       result.chromeEndpoint = chromeEndpointFromAddress(value);
     else if (key === "public-origin") result.publicOrigin = value;
@@ -114,8 +106,6 @@ function options(args) {
     throw Error("--project is required. Use --help for the project contract.");
   if (result.chromeEndpoint && !result.useOpenChrome)
     throw Error("--chrome-address requires --use-my-open-chrome.");
-  if (result.chromeTab && !result.useOpenChrome)
-    throw Error("--chrome-tab requires --use-my-open-chrome.");
   if (result.useOpenChrome && result.host === "0.0.0.0")
     throw Error(
       "Use my open Chrome requires a loopback viewer. Use --host 127.0.0.1.",
@@ -184,9 +174,13 @@ async function runFlows(session, flows) {
 }
 async function main() {
   // Shutdown must also work after the terminal has closed. Open both streams
-  // now, because opening one later blocks on macOS, and let their writes fail.
+  // now, because opening one later blocks on macOS, and let writes to a closed
+  // terminal or pipe fail. Any other failure, such as a full disk, stops the
+  // command.
   for (const stream of [process.stdout, process.stderr])
-    stream?.on("error", () => {});
+    stream?.on("error", (error) => {
+      if (error.code !== "EIO" && error.code !== "EPIPE") throw error;
+    });
   const opt = options(process.argv.slice(2));
   if (opt.help) {
     console.log(usage());
@@ -336,7 +330,6 @@ async function main() {
       ? await attachOpenChrome({
           chromium,
           endpoint: opt.chromeEndpoint,
-          tabName: opt.chromeTab,
           projectUrl: project.frontend?.targetOrigin ?? project.url,
           resources,
           signal: startupController.signal,
