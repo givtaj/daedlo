@@ -1,9 +1,7 @@
 # Migrate browser-driver naming to Daedlo
 
 This guide describes the naming and compatibility of **0.1.4-alpha.4**. The
-selected kit's published
-`https://daedlo.com/downloads/VERSION/release.json` records exact
-source and artifact identities and
+selected kit's `release.json` records exact source and artifact identities and
 scoped verification. Current publication results belong in the
 [verification record](https://github.com/givtaj/daedlo/blob/main/docs/verification.md);
 customer upgrade and rollback results belong in that project's handoff.
@@ -124,8 +122,7 @@ A package/store compatibility test alone is not this customer migration drill.
 ## Verification boundaries
 
 Release verification and customer adoption require distinct evidence. Use the
-selected kit's published `release.json` and current verification record to
-identify completed
+selected kit's `release.json` and current verification record to identify completed
 release checks, and the customer handoff for application-specific acceptance:
 
 - Verify the exact new tools bootstrap against an accepted alpha.3 installation,

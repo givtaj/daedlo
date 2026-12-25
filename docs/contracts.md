@@ -1,12 +1,11 @@
-# Daedlo v0.1 contract
-
-This is the contract between the Daedlo runtime, a customer's Rust model and the
-adapter that drives the application.
+# Daedlo v0.1 contract (implementation target)
 
 Daedlo is the product and current-source technical name: `@daedlo/runtime`,
 `daedlo`, `daedlo-engine` and `skills/daedlo`. Published alpha.3 and earlier kits
 keep their original names. Protocol and report identifiers remain stable, including
 `browser-driver-report/1`; the naming change does not redefine those contracts.
+
+The user approved implementation of the proposed local driver and isolated Roots-first workflow. Roots' live checkout and normal entry point must not be modified. Its first consumer acceptance runs in an isolated snapshot, with explicit candidate dependencies and recorded identities. Migration of the everyday Roots entry point is a separate promotion.
 
 ## Ownership
 
@@ -14,6 +13,7 @@ keep their original names. Protocol and report identifiers remain stable, includ
 - One Rust library: `daedlo-engine`, released at the same version; compiled customer engine binaries implement `ApplicationModel`.
 - Runtime owns one execution, revisions, interruption, transport and the viewer. Customer owns facts, nested state enums, commands, guards, outcome interpretation, browser handlers and fixture semantics.
 - App integrations are trusted code. Guarded action helpers are the supported effect path, not an isolation boundary against malicious adapters.
+- The first Roots consumer remains tied to commit `d4008e39aeaa137bb54ff48ca2d11748083a971a`. The explicitly requested Journal edit port may stage a reviewed working-tree feature overlay on pinned base `96275b53145e00e282d7c6a6f80faf3a5ad6df10` through the source checkout's `integrations/roots/prepare-feature.mjs` (not included in portable tools). Only selected source files whose bytes match the supplied review receipts are copied into the isolated snapshot. Record its source digest and distinguish this overlay from committed Roots source; unrelated dirty files remain untouched. Later ports still require a requested review of explicit source identities. No automatic sync or services.
 
 ## JSON Lines protocol 1
 
@@ -27,9 +27,9 @@ Requests: `{protocol:1,id,op,...}`. Every parsed response echoes `protocol:1,id,
 
 Observation envelope: `{connected:boolean,session:string,facts:object}`. Missing required facts, unknown state, incompatible model and absent handlers cannot imply success. Fingerprint includes the full typed observation and session. Application state is derived from observations, never assigned because a click ran. Facts and action parameters must be decoded at the Rust boundary. Model versions identify exact schema contracts; the Node adapter declares `model:{id,version}` and must match the descriptor before effects.
 
-Descriptor: `{id,version,label,states:[{id,label,parent:null|string,support:"supported"|"planned"}],commands:[{id,label,params:{field:Parameter},changesSession?:boolean,recipeOnly?:boolean}],recipes:[{id,label,steps:[{command,params}]}]}`. IDs are explicit stable wire names, never Rust Debug output. Parameter: `{type:"text"|"password"|"number"|"boolean"|"select",label,required?:boolean,default?:value,options?:[{value,label}],minimum?:number,maximum?:number,maxLength?:number}`. All undeclared parameters rejected. Observe state is `{id}` referencing a supported descriptor leaf; `commands`/`recipes` contain `{id,enabled,reason?}`; display is `[{label,value}]` with safe public values only.
+Descriptor: `{id,version,label,states:[{id,label,parent:null|string,support:"supported"|"planned"}],commands:[{id,label,params:{field:Parameter},changesSession?:boolean,recipeOnly?:boolean}],recipes:[{id,label,expects?:"success"|"validation"|"recoverable_error",steps:[{command,params}]}]}`. IDs are explicit stable wire names, never Rust Debug output. Parameter: `{type:"text"|"password"|"number"|"boolean"|"select",label,required?:boolean,default?:value,options?:[{value,label}],minimum?:number,maximum?:number,maxLength?:number}`. All undeclared parameters rejected. A recipe's `expects` is how its last step must end for the run to pass, `success` if absent; every earlier step must end with `success`. Observe state is `{id}` referencing a supported descriptor leaf; `commands`/`recipes` contain `{id,enabled,reason?}`; display is `[{label,value}]` with safe public values only.
 
-The public `ApplicationModel` trait exposes associated `Facts`, `State`, `Command` and `Outcome` types. Models implement descriptor, state derivation/ID, typed command decoding, authorization, verification and outcome reporting. Optional display, command-availability and recipe-authorization hooks support the catalog. The selected engine crate's `src/lib.rs` defines the implemented API. A source checkout additionally includes `examples/notebook-engine`; that example is not required or included in portable tools. Verification receives bounded before/after observations and read-only evidence. A declared state tree is descriptive metadata, not a promise of reachability.
+The public `ApplicationModel` trait exposes associated `Facts`, `State`, `Command` and `Outcome` types. Models implement descriptor, state derivation/ID, typed command decoding, authorization, verification and outcome reporting. Optional display, command-availability, recipe-authorization and expected-outcome hooks support the catalog. The selected engine crate's `src/lib.rs` defines the implemented API. A source checkout additionally includes `examples/notebook-engine`; that example is not required or included in portable tools. Verification receives bounded before/after observations and read-only evidence. A declared state tree is descriptive metadata, not a promise of reachability.
 
 ## Actionable descriptor validation
 
@@ -138,9 +138,9 @@ controlled page. The decoration survives that page's reload
 while the session is open; close removes its own overlay and reload listener.
 These visuals do not authorize actions or establish application outcomes.
 
-Session API: `observe()` / `snapshot()`; `execute(id,params,revision)`; `runRecipe(id,revision)`; compatibility `command({id,params,revision,recipe})`; `pause()`, `resume()`, `stop()`, `setSpeed("slow"|"normal"|"fast")`, `report()`, `report({runId})`, `close()`. Snapshot includes `connected,descriptor,state,revision,commands,recipes,display,execution,busy,paused,speed,runId,activeRun,progress,lastResult,identity`. Result separates `execution` (`completed|rejected|failed|stopped`) from `outcome` and `effect`. It also contains the descriptor command or recipe ID in `command`, a boolean `recipe`, and ISO `startedAt`/`finishedAt` timestamps. Unknown requested IDs are recorded as `command:null`; arbitrary identifiers, parameters and facts are not copied into these result fields. Only an active run receives a `runId`. `ok:true` or `execution:"completed"` alone does not establish a successful application outcome or persistence: `ok` means the step ran. Every result also carries `passed`, which is `true` only for `execution:"completed"` with outcome `success` and complete cleanup. A script that asks "did this step work" checks `passed` (or `outcome.kind`), never `ok`. `passed` says nothing about persistence, which stays in `effect`.
+Session API: `observe()` / `snapshot()`; `execute(id,params,revision)`; `runRecipe(id,revision)`; compatibility `command({id,params,revision,recipe})`; `pause()`, `resume()`, `stop()`, `setSpeed("slow"|"normal"|"fast")`, `report()`, `report({runId})`, `close()`. Snapshot includes `connected,descriptor,state,revision,commands,recipes,display,execution,busy,paused,speed,runId,activeRun,progress,lastResult,identity`. Result separates `execution` (`completed|rejected|failed|stopped`) from `outcome` and `effect`. It also contains the descriptor command or recipe ID in `command`, a boolean `recipe`, and ISO `startedAt`/`finishedAt` timestamps. Unknown requested IDs are recorded as `command:null`; arbitrary identifiers, parameters and facts are not copied into these result fields. Only an active run receives a `runId`. `ok:true` or `execution:"completed"` alone does not establish a successful application outcome or persistence: `ok` means the step ran. Every result also carries `passed`, which is `true` only for `execution:"completed"` with the expected outcome and complete cleanup. That outcome is `success`, unless the recipe's `expects` names another; its results then also carry `expected`. A script that asks "did this step work" checks `passed` (or `outcome.kind`), never `ok`. `passed` says nothing about persistence, which stays in `effect`.
 
-Optional session `pageEvidence:true` (default `false`) keeps evidence of how a run ended when it did not pass: a completed run whose outcome is not `success`, and a run that started and then failed or was refused. Stopped runs and immediate refusals without a `runId` read nothing. The runtime reads the page right after the outcome is known, before `effectStatus()`, and adds `lastResult.page:{text,truncated,screenshot}`. `text` is the page's visible text, whitespace collapsed, at most 500 characters. Text inside `input`, `textarea`, `select` and editable regions never contributes, so typed values and password fields stay out. The completed report then holds `screenshot:{type:"image/jpeg",data}`, a base64 viewport JPEG of at most 512 KiB with those form fields masked; results and snapshots carry only the `screenshot:true` flag. Each read is bounded to a few seconds and a failed read omits the evidence. Visible page text and screenshots are private application content, not public metadata: protect reports that contain them like other local evidence. The CLI turns this on for `createAdapter` projects; a `createSession` project passes it to `createDriverSession`.
+Optional session `pageEvidence:true` (default `false`) keeps evidence of how a run ended when it did not pass: a completed run whose outcome is not the expected one, and a run that started and then failed or was refused. Stopped runs and immediate refusals without a `runId` read nothing. The runtime reads the page right after the outcome is known, before `effectStatus()`, and adds `lastResult.page:{text,truncated,screenshot}`. `text` is the page's visible text, whitespace collapsed, at most 500 characters. Text inside `input`, `textarea`, `select` and editable regions never contributes, so typed values and password fields stay out. The completed report then holds `screenshot:{type:"image/jpeg",data}`, a base64 viewport JPEG of at most 512 KiB with those form fields masked; results and snapshots carry only the `screenshot:true` flag. Each read is bounded to a few seconds and a failed read omits the evidence. Visible page text and screenshots are private application content, not public metadata: protect reports that contain them like other local evidence. The CLI turns this on for `createAdapter` projects; a `createSession` project passes it to `createDriverSession`.
 
 `activeRun` is a detached `{command,recipe}` identity while a run is busy,
 including startup and final cleanup, or `null` otherwise. `command` is a declared
@@ -219,7 +219,7 @@ current state unconfirmed. The controller can report its phase when its own
 deadline expires. A transport timeout before a complete reply has no controller
 timings. See [native status polling](native-setup.md#recover-observation-in-the-existing-owned-session).
 
-`createViewer({page,context,session,port:0})` returns `{url,close()}`. Viewer HTTP: GET `/`, assets, `/status` returns `{connected,frames,driver:snapshot}`, `/stream` MJPEG. POST `/command` accepts `{id,params,revision,recipe?}`; POST `/control` accepts `{action,value?}`. Bounded JSON, loopback Host and same Origin policy, CSP. It renders descriptor-driven hierarchy, command-specific fields, availability reasons, progress, results and live images. Execution, application outcome, overall effect and individual operation labels/statuses remain separate; incomplete transient cleanup is disclosed. No Roots fields.
+`createViewer({page,context,session,port:0})` returns `{url,close()}`. Viewer HTTP: GET `/`, assets, `/status` returns `{connected,frames,driver:snapshot}`, `/stream` MJPEG. POST `/command` accepts `{id,params,revision,recipe?}`; POST `/control` accepts `{action,value?}`. Bounded JSON, loopback Host and same Origin policy, CSP. It renders descriptor-driven hierarchy, command-specific fields, availability reasons, progress, results and live images. Execution, application outcome, overall effect and individual operation labels/statuses remain separate; incomplete transient cleanup is disclosed. When a recipe expects another outcome than `success`, its result reads **Refused, as expected**, **Error, as expected** or **Not as expected**, and names both outcomes. No Roots fields.
 
 Viewer status additionally separates `connections:{browser,application}` from
 aggregate command readiness. `application` conservatively requires a usable
@@ -366,7 +366,7 @@ with one public caption/hold per step; it cannot add a second application plan.
 `advancePresentation(stageId)` consumes only the current unpaused hold; existing
 pause/resume/stop controls remain available. Holds default to 10 seconds, are
 independent of execution speed, and compare the verified revision/session
-throughout the hold and at exit. A stale observation, disconnection or non-success
+throughout the hold and at exit. A stale observation, disconnection or unexpected
 outcome halts presentation without recovery effects. Snapshots add `presentations`
 and `presentation`; presentation results retain that progress in the completed
 report. Captions do not establish success or persistence. POST `/presentation`
@@ -393,8 +393,9 @@ Import or validation failure stops startup without falling back to another modul
 
 A truthy `CHROMIUM` value is passed unchanged as `executablePath`; unset or empty
 omits that option. Launch failure does not retry with the default executable.
-The CLI retains `handleSIGINT:false` and `handleSIGTERM:false` so its existing
-shutdown settles active actions, reports results and cleans owned resources.
+The CLI retains `handleSIGINT:false`, `handleSIGTERM:false` and `handleSIGHUP:false`
+so its existing shutdown settles active actions, reports results and cleans owned
+resources. Ctrl+C, SIGTERM and a closed terminal window all start that shutdown.
 These overrides select trusted local code/executables, not a sandbox.
 
 A project may add `ready({page,context,signal})` and `readyTimeoutMs` (1 to
@@ -414,6 +415,15 @@ completed run report the CLI kept, oldest first. The CLI subscribes with
 file. `runsOmitted` counts finished runs that are not in `runs`: beyond 1,000
 kept runs, or evicted by a session without `onRunCompleted`.
 
+`--run FLOW` runs that recipe without a viewer, prints one line and shuts down as
+Ctrl+C would. Repeat `--run` to run more flows in that order. Nothing is reset
+between them, and the first flow that does not pass is the last to run. The exit
+code is 0 only when every flow passed. `--report` keeps each run.
+
+```text
+PASS refuse_empty_note: Application requires a note (outcome validation, expected validation, effect not_attempted)
+```
+
 `--exit-after-startup` shuts down as Ctrl+C would once startup finishes, without
 starting a viewer, and still writes `--report`. Scripted checks that run inside
 `createSession` then end with the process; a project sets `process.exitCode` to
@@ -427,9 +437,14 @@ on, unless the project sets `pageEvidence:false`.
 to finish sign-in and selects a tab from the default context matching the
 project's configured `frontend.targetOrigin`, or the origin of `project.url`.
 Only HTTP(S) pages without embedded credentials qualify. Selection does not
-navigate or reload the page. This mode binds its viewer to host loopback.
-A failed connection ends startup. `CHROMIUM` and
-`--headed` apply only when launching an owned browser.
+navigate or reload the page. With `--chrome-tab NAME` the CLI asks nothing in the
+terminal: it takes the one qualifying tab whose title contains NAME in upper or
+lower case, brings it to the front and prints the title. Startup ends without a
+choice when no such tab or more than one is open, or when it cannot read a
+qualifying tab's title within five seconds. The option needs Chrome 144 or later,
+because an older Chrome lets a program connect without asking the user.
+This mode binds its viewer to host loopback. A failed connection ends startup.
+`CHROMIUM` and `--headed` apply only when launching an owned browser.
 
 An operator can supply the loopback address displayed by Chrome using
 `--use-my-open-chrome --chrome-address 127.0.0.1:PORT`. This opens Chrome's

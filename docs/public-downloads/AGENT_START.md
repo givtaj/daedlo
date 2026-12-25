@@ -119,7 +119,7 @@ private ESM `package.json` before installing:
 ```sh
 npm --prefix "$driver_integration" install --save-exact --ignore-scripts \
   --no-audit --no-fund "$runtime_tarball"
-node "$driver_integration/node_modules/playwright/cli.js" install --no-remove chromium
+node "$driver_integration/node_modules/playwright/cli.js" install chromium
 ```
 
 Verify ordinary `{{RUNTIME_NAME}}` imports resolve inside this integration.

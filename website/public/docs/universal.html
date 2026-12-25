@@ -113,7 +113,7 @@ SHA256
     "$release_dir/daedlo-universal-0.1.0-alpha.7.tgz" \
     "$release_dir/daedlo-universal-runtime-0.1.0-alpha.6.tgz"
   daedlo-universal --help
-  playwright install --no-remove chromium
+  playwright install chromium
 )</code></pre>
             <p class="doc-check"><strong>Check</strong> Each file prints <code>OK</code>. The CLI help starts with <code>Daedlo Universal (optional installation)</code>.</p>
           </section>
@@ -193,7 +193,7 @@ daedlo-universal history --workspace "$workspace" --target example-notebook \
             <h3>The shell cannot find the command</h3>
             <p>In the directory where you downloaded the files, run <code>./consumer/node_modules/.bin/daedlo-universal --help</code>. If that works, set <code>release_dir="$(pwd -P)"</code> there and repeat the <code>export PATH</code> line from <a href="#install">installation</a>. The published alpha.6 workspace uses a <a href="https://github.com/givtaj/daedlo/blob/affe85aedb84b265011e614e6e338bbcad0c83ee/docs/universal-alpha6-cli.md">different launcher</a>.</p>
             <h3>Chromium or the model cannot start</h3>
-            <p>Run <code>playwright install --no-remove chromium</code> using the local bin directory from the install step. For missing Linux browser libraries, use <code>playwright install --no-remove --with-deps chromium</code>. For a compiler error, check <code>rustc --version</code>, Cargo and the host linker. On macOS, the linker comes with Xcode Command Line Tools.</p>
+            <p>Run <code>playwright install chromium</code> using the local bin directory from the install step. For missing Linux browser libraries, use <code>playwright install --with-deps chromium</code>. For a compiler error, check <code>rustc --version</code>, Cargo and the host linker. On macOS, the linker comes with Xcode Command Line Tools.</p>
             <h3>The output directory exists or history looks empty</h3>
             <p>The example creates a fresh model directory and recording directory. To inspect an earlier run, read the <code>workspace</code>, <code>target</code> and <code>runId</code> in its <code>recording.json</code> and use those values with <code>history</code>. To repeat the whole walkthrough, start in another empty directory. Keep interrupted output for diagnosis.</p>
             <p>For <code>target_not_found</code>, run <code>daedlo-universal targets --workspace "$workspace"</code> and use the registered ID for that workspace. This walkthrough registers <code>example-notebook</code>.</p>

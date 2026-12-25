@@ -13,9 +13,7 @@ follow the instructions bundled with the selected version.
 This guide covers **0.1.4-alpha.14**, an assisted alpha for **macOS arm64 with a
 coding agent**, covering one agreed existing application flow and a relevant
 negative case. Exact package and representative-flow results belong to the
-selected kit's published
-`https://daedlo.com/downloads/VERSION/release.json`; current publication status
-belongs in the
+selected kit's `release.json`; current publication status belongs in the
 [verification record](https://github.com/givtaj/daedlo/blob/main/docs/verification.md).
 This guide does not establish acceptance for a new customer. Earlier public-preview
 and Roots candidate results retain their own identities. Linux, Windows, agents
@@ -186,8 +184,10 @@ By default the CLI creates an owned browser and context. For an integration
 that needs the user's signed-in desktop Chrome tab, a launcher that lists
 `--use-my-open-chrome` in its help supports an interactive handoff. Have the
 user complete sign-in in Chrome and follow the terminal prompt to request
-access. Chrome asks for approval. The viewer's **Disconnect** button leaves the
-tab open. See [CLI browser selection](contracts.md#cli-browser-selection).
+access. Chrome asks for approval. If the help also lists `--chrome-tab`, pass a
+part of the tab's title with it: Daedlo then asks nothing in the terminal, and the
+user only approves in Chrome. The viewer's **Disconnect** button leaves the tab
+open. See [CLI browser selection](contracts.md#cli-browser-selection).
 The public session API also accepts a caller-supplied page and context.
 
 ### Habits that save a first integration time
@@ -203,6 +203,10 @@ The public session API also accepts a caller-supplied page and context.
 - **Check `passed`, not `ok`.** `ok:true` only says the step ran. A step whose
   result could not be confirmed is `ok:true` with outcome `unknown`. Test
   `result.passed` or `result.outcome.kind` in project checks.
+- **Name the result a flow expects.** For a flow that checks a refusal, let the
+  model's `expected_outcome` return `Validation`. The flow then passes when the
+  app refuses and does not pass when the app accepts. See
+  [the example](evidence-reporting.md#name-the-result-that-a-flow-expects).
 - **Declare which commands write.** Mark each command descriptor
   `writes: true` (it saves, creates or deletes something) or `writes: false`
   (it only moves around or edits a draft). Daedlo then reports navigation as
@@ -218,7 +222,9 @@ The public session API also accepts a caller-supplied page and context.
   "…" come out garbled, labels like "Unsaved draft · Will save to …" never match
   and the adapter fails in a confusing way. See
   `integrations/roots-demo/synthetic-test.mjs` in the source repository.
-- **Let scripted checks end.** Checks that run inside a project's
+- **Let scripted checks end.** To repeat flows of the model, `--run FLOW` is
+  enough: it runs them without a viewer, prints PASS or FAIL and exits with 0
+  only when all of them passed. Checks that run inside a project's
   `createSession` finish before the viewer starts. Add `--exit-after-startup`
   so the command exits when they are done, and set `process.exitCode` in the
   project when a check fails.
@@ -288,8 +294,6 @@ Complete the assisted handoff against the exact installed package pair:
 2. Run the agreed flow and negative case through the visible viewer. Check the
    actual fields and application outcomes; record independent persistence
    assertions for any save and a no-write assertion where rejection requires it.
-   Read the stored data again a few seconds later, before any reload: a late
-   second write shows only then.
 3. Preserve the customer assertions and useful completed reports. The runtime
    retains only the latest 16 completed reports in memory. An integration using
    the session API can capture `session.report({runId})` after each run or
@@ -297,8 +301,9 @@ Complete the assisted handoff against the exact installed package pair:
    observations and persistence evidence require separate records.
 4. Launch the CLI with `--report` pointing to a fresh file in a git-ignored
    report directory that you create before launch. When finished, send Ctrl+C
-   once and wait for finalization, or use `--exit-after-startup` for checks
-   that run inside `createSession`. Inspect the final session report and
+   once and wait for finalization, or use `--run` to repeat flows and
+   `--exit-after-startup` for checks that run inside `createSession`; both end
+   by themselves. Inspect the final session report and
    owned-resource cleanup before claiming success. The report file keeps every
    completed run in `runs`, so the flow and the negative case can share one
    report file. For each run, read `lastResult.passed`, `outcome` and `effect`,

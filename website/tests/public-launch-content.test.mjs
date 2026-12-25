@@ -519,7 +519,7 @@ test("the homepage sample matches the docs and its reports", async () => {
   );
   const commands = [
     "npm ci",
-    "npx playwright install --no-remove chromium",
+    "npx playwright install chromium",
     "npm run sample:save",
   ].join("\n");
   assert.ok(
