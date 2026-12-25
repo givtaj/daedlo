@@ -186,9 +186,13 @@ page/context; the caller separately closes only browsers it owns. Runtime
 
 Judge each step by `result.passed` (or `outcome.kind`), never `ok`: `ok` only says
 the step ran. The CLI's `--report` file keeps every completed run in `runs`, and a
-step that did not pass keeps the visible page text and a masked screenshot. For
-checks scripted inside `createSession`, add `--exit-after-startup` so the command
-ends, and set `process.exitCode` when a check fails.
+step that did not pass keeps the visible page text and a masked screenshot.
+
+To repeat flows without a viewer, add `--run FLOW` for each one instead of writing
+a script: the command prints PASS or FAIL per flow and exits with 0 only when all
+of them passed. For checks scripted inside `createSession`, add
+`--exit-after-startup` so the command ends, and set `process.exitCode` when a check
+fails.
 
 Persist the relevant completed `session.report({runId})` and customer assertions
 before later exploration. Completed reports are bounded in-memory records (latest

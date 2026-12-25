@@ -804,6 +804,10 @@ export async function runNativeCli(
     ...(args[0] === "abandon" ? { reviewId: args[4] } : {}),
   };
   commandArguments(args[0], options);
+  // Shutdown must also work after the terminal has closed. Open both streams
+  // now, because opening one later blocks on macOS, and let their writes fail.
+  for (const stream of [process.stdout, process.stderr])
+    stream.on("error", () => {});
   let handle;
   const abort = new AbortController();
   const close = async () => {
@@ -819,8 +823,8 @@ export async function runNativeCli(
   const onSignal = () => {
     void close();
   };
-  process.on("SIGINT", onSignal);
-  process.on("SIGTERM", onSignal);
+  const signals = ["SIGINT", "SIGTERM", "SIGHUP"];
+  for (const name of signals) process.on(name, onSignal);
   try {
     handle = await command(args[0], args[2], {
       ...options,
@@ -837,8 +841,7 @@ export async function runNativeCli(
       await handle.closed;
     }
   } finally {
-    process.off("SIGINT", onSignal);
-    process.off("SIGTERM", onSignal);
+    for (const name of signals) process.off(name, onSignal);
   }
 }
 if (
