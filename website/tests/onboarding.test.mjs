@@ -356,7 +356,7 @@ test("first-run prompt stays short and keeps the managed layer out of the first 
   const words = prompt.split(/\s+/).length;
   // The prompt grew because two rehearsals showed that a run was over before anyone could watch it, and one rehearsal rebuilt its model twice over typed input. Later audits showed that a tester could watch only the first of three launches, that the commands left behind did not always rerun when pasted, and that two agents counted setup attempts differently.
   // Opening the prompt to agents other than Codex added one sentence about the kit's Codex wording: 602 words became 627.
-  // A second look at a save and the open viewer after the refused case took the place of a longer opening: 629 words.
+  // A second look at a save, the open viewer after the refused case and the browser option took the place of a longer opening and of what the install block says about itself: 630 words.
   assert.ok(
     words <= 630,
     `A first-run prompt may have at most 630 words; this one has ${words}.`,
@@ -391,6 +391,8 @@ test("first-run prompt stays short and keeps the managed layer out of the first 
     "Run the agreed flow yourself through the viewer's POST /command (see the installed docs/contracts.md).",
     "Relaunch, run one relevant negative case and check independently that nothing was written.",
     "Keep that viewer open until I say I have seen the refusal.",
+    // The guides inside the alpha.14 kit still install Chromium without it.
+    "Install Chromium with --no-remove, or other projects can lose their browsers.",
     "Stop with Ctrl+C: only then is the report written, with every completed run of that launch.",
     "close only owned resources.",
     "The flow passes only with outcome success and, for a save, effect saved and read back; the negative case passes only when refused with nothing written.",
