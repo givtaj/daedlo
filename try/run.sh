@@ -12,12 +12,7 @@ want() { # want NAME COMMAND...
 }
 say "at $(git rev-parse HEAD), node $(node -v), $(uname -sm)"
 if [ "$(node -p 'process.versions.node.split(".")[0]')" = 22 ]; then
-  # Two viewer tests of an earlier try, without their change: the failing lines.
-  git fetch -q --depth=1 --no-tags origin e493c09eb75201a6295a236a73dfb6a14a5392f2 && git worktree add -q --detach "$RUNNER_TEMP/viewer" FETCH_HEAD || exit 1
-  cd "$RUNNER_TEMP/viewer" && ln -s "$root/node_modules" node_modules && ln -s "$root/target" target && git apply -R "$root/try/viewer.patch" || exit 1
-  say "viewer at $(git rev-parse HEAD), without its change"
-  timeout 600 node --test --test-reporter=spec --test-name-pattern='reads as expected|stays readable beside' packages/runtime/tests/viewer-grid-browser.mjs 2>&1 | sed 's/^/TRY /'
-  exit 1
+  say "nothing to try in this lane"; exit 1
 fi
 
 # daedlo.com with this source, built as the publisher builds it, but signed with
