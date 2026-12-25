@@ -159,8 +159,11 @@ async function runFlows(session, flows) {
       ? await session.runRecipe(flow, revision)
       : { execution: "rejected", error, effect: { status: "not_attempted" } };
     const { passed, outcome, effect, expected = "success" } = result;
+    // The named result counts for the last step only, so name an earlier one.
+    const { step, total } = session.report()?.progress ?? {};
+    const early = step < total - 1 ? ` at step ${step + 1} of ${total}` : "";
     const facts = [
-      outcome ? `outcome ${outcome.kind}` : result.execution,
+      outcome ? `outcome ${outcome.kind}${early}` : result.execution,
       `expected ${expected}`,
       `effect ${effect.status}`,
       ...(result.cleanupFailed ? ["cleanup incomplete"] : []),

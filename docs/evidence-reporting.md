@@ -25,6 +25,9 @@ in `effect`.
 
 ## Name the result that a flow expects
 
+On GitHub this page can be ahead of the newest release. If `daedlo --help` does not
+list `--run`, your release does not have this section's parts yet.
+
 A flow that checks a refusal has worked when the application refuses. Say so in
 the model, as the [starter](../examples/starter/README.md) does for its empty note:
 
@@ -41,7 +44,9 @@ The flow then passes only when its last step ends with that outcome and every
 earlier step with `success`. The viewer says **Refused, as expected**. When the
 application accepts the input, the run does not pass and the viewer says **Not as
 expected**. Use `RecoverableError` for a flow that expects an error. `Unknown`
-cannot be expected, because it says that nobody could tell.
+cannot be expected, because it says that nobody could tell. Naming a result changes
+the model's descriptor, so a managed installation takes it through a
+[reviewed model change](model-migration.md).
 
 A refusal on the screen does not show that nothing was written. Let `verify`
 return `Validation` only with evidence for that. The starter's adapter reports

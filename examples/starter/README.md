@@ -77,8 +77,10 @@ page/context.
 
 ## Use the copied starter with an exact installed release
 
-Copy this whole directory into the application's separate QA area. Keep the
-application's normal dependencies unchanged. Verify and install the selected
+Copy this whole directory from the installed tools, or from the release's tag, into
+the application's separate QA area. On `main` it can be ahead of the newest release
+and then does not build with it. Keep the application's normal dependencies
+unchanged. Verify and install the selected
 runtime artifact using the selected tools' installation instructions, then run:
 
 ```sh

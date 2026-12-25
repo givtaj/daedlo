@@ -55,7 +55,10 @@ For a flow that checks a refusal, let `expected_outcome` return
 application refuses and does not pass when it accepts. Put what the refusal needs,
 such as the invalid input, into the flow's earlier steps; those must end with
 success. Let `verify` return `Validation` only with evidence that nothing was
-written.
+written. Naming a result changes the model's descriptor, so a managed installation
+takes it through a reviewed model change: `docs/model-migration.md`. On GitHub this
+page can be ahead of the newest release: if `daedlo --help` does not list `--run`,
+your release does not have `expected_outcome` yet.
 
 Keep temporal proof separate from current UI facts. Rust `verify` receives before
 and after observations plus adapter evidence; it must distinguish success,

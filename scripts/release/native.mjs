@@ -4,7 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { hostname } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { openNinja, readNinjaConfig } from "./ninja.mjs";
+import { openNinja, outliveTerminal, readNinjaConfig } from "./ninja.mjs";
 import { ninjaDirectory, ninjaRead, ninjaWrite } from "./ninja-manager.mjs";
 import { createNinjaServer } from "./ninja-server.mjs";
 import { prepareNativeFixture, readNativeFixture } from "./native-fixture.mjs";
@@ -804,10 +804,7 @@ export async function runNativeCli(
     ...(args[0] === "abandon" ? { reviewId: args[4] } : {}),
   };
   commandArguments(args[0], options);
-  // Shutdown must also work after the terminal has closed. Open both streams
-  // now, because opening one later blocks on macOS, and let their writes fail.
-  for (const stream of [process.stdout, process.stderr])
-    stream.on("error", () => {});
+  outliveTerminal();
   let handle;
   const abort = new AbortController();
   const close = async () => {
@@ -816,7 +813,9 @@ export async function runNativeCli(
       try {
         await handle.close();
       } catch (e) {
-        process.stderr.write(`Shutdown deferred: ${e.message}\n`);
+        process.stderr.write(
+          `Shutdown deferred: ${e.message} Let a run finish, save or discard the draft, then press Ctrl+C again. If the page can no longer be observed, see docs/managed-abandonment.md.\n`,
+        );
       }
     }
   };

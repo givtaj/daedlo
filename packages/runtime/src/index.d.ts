@@ -272,6 +272,7 @@ export interface DriverReport {
   format: "browser-driver-report/1";
   identity: Record<string, unknown>;
   runId: string | null;
+  progress: Snapshot["progress"];
   lastResult: Result | null;
   events: DriverEvent[];
   resources: ReportResource[];
@@ -283,7 +284,7 @@ export interface DriverReport {
 export interface CompletedRunReport
   extends Omit<
     DriverReport,
-    "completedRunIds" | "completedRunsEvicted" | "finalization"
+    "progress" | "completedRunIds" | "completedRunsEvicted" | "finalization"
   > {
   runId: string;
   lastResult: Result;
