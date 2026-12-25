@@ -37,6 +37,20 @@ for (const path of [
     assert.match(guide, /final session view and every completed run/);
     assert.match(guide, /private persistence evidence/);
   });
+
+  test(`${path} says how a managed model gains the field the core requires`, async () => {
+    const read = (file) =>
+      fs.readFile(new URL("../" + file, import.meta.url), "utf8");
+    assert.match(
+      await read("crates/daedlo-engine/src/lib.rs"),
+      /pub struct CommandDescriptor \{[^}]*pub writes: Option<bool>/,
+      "Without this field in the core, remove the guides' note about it",
+    );
+    assert.match(
+      (await read(path)).replace(/\s+/g, " "),
+      /struct literal adds `writes: None`\. In a managed installation, .*registered model source .*\*\*Install update\*\*/,
+    );
+  });
 }
 
 test("the shipped install guide names this release for standalone Swagger", async () => {
