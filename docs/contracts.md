@@ -437,9 +437,14 @@ on, unless the project sets `pageEvidence:false`.
 to finish sign-in and selects a tab from the default context matching the
 project's configured `frontend.targetOrigin`, or the origin of `project.url`.
 Only HTTP(S) pages without embedded credentials qualify. Selection does not
-navigate or reload the page. This mode binds its viewer to host loopback.
-A failed connection ends startup. `CHROMIUM` and
-`--headed` apply only when launching an owned browser.
+navigate or reload the page. With `--chrome-tab NAME` the CLI asks nothing in the
+terminal: it takes the one qualifying tab whose title contains NAME in upper or
+lower case, brings it to the front and prints the title. Startup ends without a
+choice when no such tab or more than one is open, or when it cannot read a
+qualifying tab's title within five seconds. The option needs Chrome 144 or later,
+because an older Chrome lets a program connect without asking the user.
+This mode binds its viewer to host loopback. A failed connection ends startup.
+`CHROMIUM` and `--headed` apply only when launching an owned browser.
 
 An operator can supply the loopback address displayed by Chrome using
 `--use-my-open-chrome --chrome-address 127.0.0.1:PORT`. This opens Chrome's

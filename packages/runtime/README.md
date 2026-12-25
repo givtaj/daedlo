@@ -144,6 +144,19 @@ selected page, preserving its draft and sign-in. Choose **Disconnect** in the
 viewer or press Ctrl+C in the terminal when finished. The tab and Chrome stay
 open. Closing the tab or navigating it to another site ends the attachment.
 
+When your coding agent starts Daedlo, name the tab in the command. Sign in and
+open the app in Chrome first:
+
+```sh
+daedlo --project ./project.mjs --use-my-open-chrome --chrome-tab "Orders"
+```
+
+Daedlo then asks nothing in the terminal, and you only choose **Allow** in
+Chrome. The name is a part of the tab's title; upper and lower case don't matter.
+Exactly one open tab at the project's origin must have it. Daedlo brings that tab
+to the front and prints its title. Otherwise it stops and leaves your tabs as
+they are.
+
 ### Project resource ownership
 
 Register owned fixture resources with `resources.own(handle,{label,close})`; use
