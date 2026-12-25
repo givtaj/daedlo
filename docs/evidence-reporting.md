@@ -24,16 +24,33 @@ in `effect`.
 
 ## See the page when a step did not pass
 
-Create the session with `pageEvidence:true` (the CLI does this for
-`createAdapter` projects) and a step that did not pass keeps
-`lastResult.page.text`: up to 500 characters of the page's visible text, such as
-"Lots of people are trying the demo. Wait 5 seconds, then try again." Its
-completed report keeps a screenshot as `screenshot:{type:"image/jpeg",data}`, and
-the viewer shows both beside the result. Text in form fields and editable regions
-is never read and those fields are masked in the screenshot, so typed values and
-passwords stay out. The page's own text can still be customer data: treat reports
-with page evidence as private local evidence, not shareable metadata. Leave
-`pageEvidence` off where even visible page text must not be kept.
+With `pageEvidence` on, the report of a step that did not pass keeps two things
+from the page, and the viewer shows both beside the result:
+
+- **Text.** `lastResult.page.text` holds the first 500 characters of the page's
+  visible text, such as "Lots of people are trying the demo. Wait 5 seconds, then
+  try again." It starts at the top of the page, so the header and the menu often
+  come first. Text inside form fields and editable regions is not read.
+- **A picture.** The completed report holds the part of the page that was in view
+  as `screenshot:{type:"image/jpeg",data}`, with form fields masked. A picture
+  larger than 512 KiB is left out.
+
+Nothing else is masked: names and amounts are kept as the page shows them, and so
+is what someone typed or chose when the page repeats it outside a form field, such
+as in a preview or a message. Treat a report with page evidence as private, and
+check its text and pictures before you share it.
+
+A step that passed keeps neither, and neither does a step that was stopped before
+the runtime knew how it ended.
+
+The CLI turns `pageEvidence` on for `createAdapter` projects; `pageEvidence: false`
+in the project turns it off. A project with its own `createSession`, such as the
+Swagger integration, and a managed launcher keep neither unless they pass
+`pageEvidence: true` to `createDriverSession`.
+
+Every report, also of a step that passed, holds the texts that your own model and
+adapter write, such as outcome labels, error messages and the observed value of a
+failed check. Put no page content into them.
 
 This guide accompanies the shipped [starter](../examples/starter/README.md) and
 [managed integration reference](managed-integration.md). They are independent
@@ -143,7 +160,8 @@ does not establish complete coverage between snapshots.
 | Retention                                        | Contract                                                                       |
 | ------------------------------------------------ | ------------------------------------------------------------------------------ |
 | Completed reports in memory                      | Latest **16** finished active runs; `completedRunsEvicted` counts the rest     |
-| Every completed run, as it finishes              | `session.onRunCompleted(listener)`; the CLI's `--report` file keeps them all   |
+| Every completed run, as it finishes              | `session.onRunCompleted(listener)`                                             |
+| The CLI's `--report` file                        | Up to 1,000 completed runs; `runsOmitted` counts any that are missing          |
 | Events in a session view or one completed report | At most **200** events                                                         |
 | Frozen per-run values                            | Identity, result, run events and resource snapshot do not change after capture |
 | Missing early events                             | `eventRange.truncated` is true and `retainedFirst` exceeds `first`             |

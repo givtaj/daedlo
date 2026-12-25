@@ -22,7 +22,7 @@ For a negative case, Architecture Studio’s editor detected an empty model name
 
 ## What do I check when something goes wrong?
 
-- **A first-run report is missing.** The plain `daedlo` CLI writes the `--report` file once, when you stop it with Ctrl+C, and it keeps every completed run of that launch. Check that the report directory existed before launch, then relaunch with a new report file name. [Complete the first onboarding](agent-onboarding.md#complete-the-first-onboarding)
+- **A first-run report is missing.** The plain `daedlo` CLI writes the `--report` file once, when you stop it with Ctrl+C, and it keeps up to 1,000 completed runs of that launch. Check that the report directory existed before launch, then relaunch with a new report file name. [Complete the first onboarding](agent-onboarding.md#complete-the-first-onboarding)
 - **The save finished with an uncertain effect.** Read back the exact operation independently. If proof arrives after finalization, keep a separate record linked by `runId`. [Persistence evidence](evidence-reporting.md#connect-independent-verification-before-the-result-is-frozen)
 - **After you add managed updates: the managed viewer lost observation.** Use `status` on the existing owner to obtain a fresh measurement. [Recover observation](native-setup.md#recover-observation-in-the-existing-owned-session)
 - **After you add managed updates: a managed report failed to archive.** Repair local storage and use `retry-evidence` to archive the existing result. [Evidence and recovery](native-setup.md#evidence-and-recovery)

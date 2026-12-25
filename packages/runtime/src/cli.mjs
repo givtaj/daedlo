@@ -34,7 +34,7 @@ Either may add ready({page,context,signal}) and readyTimeoutMs (default 15000):
 the CLI waits for ready after opening the page, before the first observation.
 Use it for single-page apps that draw after the browser's load event.
 The two creation routes are mutually exclusive. By default the CLI starts its own browser.
---report               When the CLI stops, write the session report and every completed run's report.
+--report               When the CLI stops, write the session report and the reports of up to 1,000 completed runs.
 --exit-after-startup   Close and exit once startup finishes, without a viewer. For scripted checks
                        that run in createSession; set process.exitCode there to report a failure.
 --use-my-open-chrome   Use my open Chrome (desktop Chrome 144+). Enable remote debugging

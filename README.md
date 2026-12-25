@@ -68,7 +68,7 @@ say you are watching. Watch the flow in the viewer. For a save, read the record
 back independently and check it after reload. For a rejected save, check that
 the write count stayed
 the same. The plain CLI writes its report when you stop it with Ctrl+C, and each
-report keeps every completed run of that launch, so
+report keeps up to 1,000 completed runs of that launch, so
 use a new report file for every launch. Keep the reports, the steps that reset
 your test data and the launch command, then reopen and repeat.
 The [worked handoff](docs/agent-onboarding.md#worked-first-flow-handoff)

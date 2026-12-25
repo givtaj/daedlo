@@ -30,11 +30,11 @@ for (const path of [
     assert.match(guide, /docs\/model-migration\.md/);
   });
 
-  test(`${path} says the CLI report keeps every completed run`, async () => {
+  test(`${path} says what the CLI report holds`, async () => {
     const guide = (
       await fs.readFile(new URL("../" + path, import.meta.url), "utf8")
     ).replace(/\s+/g, " ");
-    assert.match(guide, /final session view and every completed run/);
+    assert.match(guide, /final session view and up to 1,000 completed runs/);
     assert.match(guide, /private persistence evidence/);
   });
 

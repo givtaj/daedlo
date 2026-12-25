@@ -4,6 +4,10 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import { join } from "node:path";
 import { createReportArchive } from "../examples/starter/report-archive.mjs";
+import {
+  PAGE_TEXT_LIMIT,
+  SCREENSHOT_BYTE_LIMIT,
+} from "../packages/runtime/src/page-evidence.mjs";
 
 async function fixture(t) {
   const root = await fs.mkdtemp(
@@ -202,4 +206,52 @@ test("failed owned temporary cleanup is retained and retried without another app
   assert.deepEqual(await fs.readdir(f.directory), ["run-1.json"]);
   assert.equal(f.calls(), 1);
   assert.equal(f.archive.status().saved, 1);
+});
+
+test("the guides say how many runs a report keeps, and what of the page", async () => {
+  const read = async (path) =>
+    (await fs.readFile(new URL("../" + path, import.meta.url), "utf8")).replace(
+      /\s+/g,
+      " ",
+    );
+  assert.match(
+    await read("packages/runtime/src/cli.mjs"),
+    /if \(keptRuns\.size > 1000\)/,
+    "The guides name this limit",
+  );
+  const page = [
+    "docs/evidence-reporting.md",
+    "docs/public-downloads/AGENT_START.md",
+    "docs/public-downloads/START_HERE.md",
+    "packages/runtime/README.md",
+    "skills/daedlo/references/onboarding.md",
+  ];
+  for (const path of [
+    ...page,
+    "README.md",
+    "docs/README.md",
+    "docs/agent-onboarding.md",
+  ]) {
+    const guide = await read(path);
+    assert.match(
+      guide,
+      /up to 1,000 completed runs/i,
+      `${path}: name the limit`,
+    );
+    assert.doesNotMatch(
+      guide,
+      /(keeps|and|holds) every completed run/,
+      `${path}: a report keeps 1,000 runs at most`,
+    );
+    if (page.includes(path))
+      assert.match(
+        guide,
+        new RegExp(`first ${PAGE_TEXT_LIMIT} characters of `),
+        `${path}: say how much of the page's text is kept`,
+      );
+  }
+  assert.match(
+    await read("docs/evidence-reporting.md"),
+    new RegExp(`larger than ${SCREENSHOT_BYTE_LIMIT / 1024} KiB is left out`),
+  );
 });

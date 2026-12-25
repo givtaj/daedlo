@@ -185,10 +185,14 @@ page/context; the caller separately closes only browsers it owns. Runtime
    visible result before claiming its presentation is ready.
 
 Judge each step by `result.passed` (or `outcome.kind`), never `ok`: `ok` only says
-the step ran. The CLI's `--report` file keeps every completed run in `runs`, and a
-step that did not pass keeps the visible page text and a masked screenshot. For
-checks scripted inside `createSession`, add `--exit-after-startup` so the command
-ends, and set `process.exitCode` when a check fails.
+the step ran. The CLI's `--report` file keeps up to 1,000 completed runs in `runs`.
+In a `createAdapter` project, a step that did not pass also keeps the first 500
+characters of the page's visible text and a masked screenshot; `pageEvidence: false`
+in the project turns that off. A `createSession` project and a managed launcher keep
+neither unless they pass `pageEvidence: true` to `createDriverSession`. Treat a
+report with page evidence as private. For checks scripted inside `createSession`,
+add `--exit-after-startup` so the command ends, and set `process.exitCode` when a
+check fails.
 
 Persist the relevant completed `session.report({runId})` and customer assertions
 before later exploration. Completed reports are bounded in-memory records (latest

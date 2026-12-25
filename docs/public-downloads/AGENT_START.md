@@ -185,8 +185,12 @@ traces out of shared records.
 
 Send Ctrl+C once in the CLI terminal and wait for finalization. Inspect the
 `--report` file, final application outcome and resource cleanup. The file holds the
-final session view and every completed run, not private persistence evidence. Preserve
-attached services and sessions. If owned cleanup fails, retain its handles,
+final session view and up to 1,000 completed runs, not private persistence evidence;
+`runsOmitted` counts any runs that are missing. When a step did not pass in a
+`createAdapter` project, the file also holds the first 500 characters of the page's
+visible text and a screenshot of the page, unless the project sets
+`pageEvidence: false`. Treat that file as private. Preserve attached services and
+sessions. If owned cleanup fails, retain its handles,
 investigate, and retry through the CLI's documented Ctrl+C or SIGTERM path without
 replaying application actions. A deliberately retained viewer needs an owner and
 close procedure; record shutdown acceptance as pending.

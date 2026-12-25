@@ -80,11 +80,12 @@ finishes.
 `ok:true` only says a step ran. `passed` is true only for a completed step with
 outcome `success`; check it (or `outcome.kind`) to know whether a step worked.
 With `pageEvidence:true`, a step that did not pass keeps `lastResult.page.text`
-(up to 500 characters of visible text, never form field text) and its completed
-report keeps a JPEG screenshot with form fields masked. Treat those reports as
-private. A command descriptor may declare `writes:true|false`: effects only from
-`writes:false` commands report `not_attempted` without calling `effectStatus()`,
-and an attempted `writes:true` command cannot report `not_attempted`.
+(the first 500 characters of visible text, never form field text) and its
+completed report keeps a JPEG screenshot with form fields masked. Nothing else is
+masked, so treat those reports as private. A command descriptor may declare
+`writes:true|false`: effects only from `writes:false` commands report
+`not_attempted` without calling `effectStatus()`, and an attempted `writes:true`
+command cannot report `not_attempted`.
 `x.fill(locator, value, {instant:true})` enters long text in one guarded step.
 
 `endRun({runId,command,recipe})` is awaited after every active run, including
@@ -108,7 +109,8 @@ The CLI itself does not run sign-in or authored commands during startup.
 Either route may add `ready({page,context,signal})`: the CLI awaits it after
 opening `url` and before the first observation, so single-page apps can draw
 first. It times out after `readyTimeoutMs` (default 15000) and the error says
-what the page showed. `--report PATH` keeps every completed run in `runs`.
+what the page showed. `--report PATH` keeps up to 1,000 completed runs in `runs`;
+`runsOmitted` counts any that are missing.
 `--exit-after-startup` exits once startup finishes, without a viewer, for checks
 scripted inside `createSession`; the project sets `process.exitCode` on failure.
 
