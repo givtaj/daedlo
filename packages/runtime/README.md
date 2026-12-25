@@ -82,9 +82,10 @@ finishes.
 outcome `success`; check it (or `outcome.kind`) to know whether a step worked.
 With `pageEvidence` on, a step that did not pass keeps `lastResult.page.text`
 (the first 500 characters of visible text, never form field text) and its
-completed report keeps a JPEG screenshot with form fields masked. Nothing else is
-masked, so treat those reports as private. The CLI turns `pageEvidence` on for
-`createAdapter` projects; `pageEvidence:false` in the project turns it off.
+completed report keeps a JPEG screenshot. The runtime masks the form fields that it
+finds, but it can miss one, and nothing else is masked, so treat those reports as
+private. The CLI turns `pageEvidence` on for `createAdapter` projects;
+`pageEvidence:false` in the project turns it off.
 A command descriptor may declare `writes:true|false`: effects only from
 `writes:false` commands report `not_attempted` without calling `effectStatus()`,
 and an attempted `writes:true` command cannot report `not_attempted`.

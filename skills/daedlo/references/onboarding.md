@@ -187,7 +187,7 @@ page/context; the caller separately closes only browsers it owns. Runtime
 Judge each step by `result.passed` (or `outcome.kind`), never `ok`: `ok` only says
 the step ran. The CLI's `--report` file keeps up to 1,000 completed runs in `runs`.
 In a `createAdapter` project, a step that did not pass also keeps the first 500
-characters of the page's visible text and a masked screenshot; `pageEvidence: false`
+characters of the page's visible text and a screenshot; `pageEvidence: false`
 in the project turns that off. A `createSession` project and a managed launcher keep
 neither unless they pass `pageEvidence: true` to `createDriverSession`. Treat a
 report with page evidence as private. For checks scripted inside `createSession`,

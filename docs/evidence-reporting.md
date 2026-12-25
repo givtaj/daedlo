@@ -33,14 +33,14 @@ from the page, and the viewer shows both beside the result:
   come first, and text meant only for screen readers counts too. Text inside form
   fields and editable regions is not read.
 - **A picture.** The completed report holds the part of the page that was in view
-  as `screenshot:{type:"image/jpeg",data}`, with form fields masked. A picture
+  as `screenshot:{type:"image/jpeg",data}`. Daedlo masks the form fields that it
+  finds, but it can miss one, so look at the picture before you share it. A picture
   larger than 512 KiB is left out.
 
 Nothing else is masked: names and amounts are kept as the page shows them, and so
 is what someone typed or chose when the page repeats it outside a form field, such
-as in a preview or a message. Treat a report with page evidence as private. Before
-you share one, look at every `lastResult.page` and `screenshot` in it, or delete
-them.
+as in a preview or a message. Treat a report with page evidence as private. To share
+one, check every `lastResult.page` and `screenshot` in it, or delete them.
 
 Nothing is kept from the page in three cases: the step's outcome was `success`,
 even if its cleanup failed afterwards; the step was stopped before its outcome was

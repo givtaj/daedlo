@@ -23,7 +23,7 @@ The three checks take about 20 seconds. Each prints one line ending in PASS or F
 
 Add `--headed` to watch the browser.
 
-To run the checks and exit, for example in CI or from a coding agent, add `--exit-after-startup`. The command then exits with 0 when all three checks pass and 1 when one fails. Add `--report run.json` to keep every step's report in one file. A step that did not pass keeps the first 500 characters of the page's visible text and a screenshot with form fields hidden.
+To run the checks and exit, for example in CI or from a coding agent, add `--exit-after-startup`. The command then exits with 0 when all three checks pass and 1 when one fails. Add `--report run.json` to keep every step's report in one file. A step that did not pass keeps the first 500 characters of the page's visible text and a screenshot of the page.
 
 Daedlo waits for Roots to draw its page (Try the demo or a signed-in account) before the first step. Roots draws after the browser's load event, so the project gives the CLI a `ready` check.
 
