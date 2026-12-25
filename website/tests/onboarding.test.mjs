@@ -389,7 +389,7 @@ test("first-run prompt stays short and keeps the managed layer out of the first 
     "For every scoped npm install use both --prefix and --workspaces=false.",
     "Run the agreed flow yourself through the viewer's POST /command (see the installed docs/contracts.md).",
     "Relaunch, run one relevant negative case and check independently that nothing was written.",
-    "Stop with Ctrl+C: only then is the report written, and it holds only the last run's result.",
+    "Stop with Ctrl+C: only then is the report written, with every completed run of that launch.",
     "close only owned resources.",
     "The flow passes only with outcome success and, for a save, effect saved and read back; the negative case passes only when refused with nothing written.",
     "Say how many setup attempts you needed: 1 plus each install, build, launch or flow run repeated after a failure; name each failed command.",
@@ -899,7 +899,7 @@ test("homepage and integration guide retain discoverable installation entrypoint
     .replace(/\s+/g, " ");
   assert.ok(
     result?.includes(
-      "On a first run through the plain daedlo CLI, the --report file is written when you press Ctrl+C once and holds only the last run’s result. Give each launch a new report file name. After you add managed updates, the managed integration keeps one session for execution, the viewer and run reports.",
+      "On a first run through the plain daedlo CLI, the --report file is written when you press Ctrl+C once and keeps every completed run of that launch. Give each launch a new report file name. After you add managed updates, the managed integration keeps one session for execution, the viewer and run reports.",
     ),
   );
 });

@@ -71,13 +71,47 @@
           disposable fixture and acceptance before an update is ready to use.
         </p>
       </section>
+      <section class="guide-block" aria-labelledby="alpha14-tools-title">
+        <h2 id="alpha14-tools-title">Upgrade from alpha.13 to alpha.14</h2>
+        <p>
+          Stop the current owner safely with your alpha.13 tools and original
+          configuration. Keep the old tools, installations, browser cache and
+          reports. Follow the <a href="/install.html#manual">verified install
+          instructions</a> in a separate directory. Start the alpha.14 tools
+          with the same configuration, registration, store, publisher trust
+          and signed checkpoint. Check the accepted installation, then choose
+          <strong>Check for updates → Install update → Restart Daedlo</strong>.
+          To roll back, choose <strong>Revert update</strong> and check the
+          selected and running versions. Keep the original configuration and
+          both tools directories. If Revert reports <code>fixture_preflight</code>,
+          follow the
+          <a href="https://github.com/givtaj/daedlo/blob/v{{VERSION}}/docs/native-setup.md#continuing-development-and-future-daedlo-updates">fixture rollback steps</a>.
+        </p>
+        <p>
+          Alpha.14 uses the same Playwright dependencies and manager contract as
+          alpha.13. If your Rust model builds <code>CommandDescriptor</code> with
+          a struct literal, add <code>writes: None</code> when you rebuild it
+          against alpha.14.
+          <a href="https://github.com/givtaj/daedlo/blob/v{{VERSION}}/docs/evidence-reporting.md#connect-independent-verification-before-the-result-is-frozen">Declare which commands write</a>.
+        </p>
+        <p>
+          When a step does not pass in a <code>createAdapter</code> project run
+          with the alpha.14 CLI, the report also keeps a short excerpt of the
+          page's visible text and a screenshot with form fields masked. Set
+          <code>pageEvidence: false</code> in your project to turn that off. A
+          managed installation keeps neither unless its launcher passes
+          <code>pageEvidence: true</code> to <code>createDriverSession</code>.
+        </p>
+      </section>
       <section class="guide-block" aria-labelledby="alpha13-tools-title">
-        <h2 id="alpha13-tools-title">Upgrade from alpha.12 to alpha.13</h2>
+        <h2 id="alpha13-tools-title">Earlier upgrade from alpha.12 to alpha.13</h2>
         <p>
           Stop the current owner safely with your alpha.12 tools and original
           configuration. Keep the old tools, installations, browser cache and
-          reports. Follow the <a href="/install.html#manual">verified install
-          instructions</a> in a separate directory. Start the alpha.13 tools
+          reports. Download the verified kit from the
+          <a href="https://github.com/givtaj/daedlo/releases/tag/v0.1.4-alpha.13">alpha.13 release</a>
+          and follow its <code>START_HERE.md</code> to bootstrap the alpha.13
+          tools in a separate directory. Start them
           with the same configuration, registration, store, publisher trust
           and signed checkpoint. Check the accepted installation, then choose
           <strong>Check for updates → Install update → Restart Daedlo</strong>.

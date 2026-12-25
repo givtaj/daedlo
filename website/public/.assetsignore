@@ -139,3 +139,9 @@
 !/downloads/0.1.4-alpha.13/daedlo-0.1.4-alpha.13.zip
 !/downloads/0.1.4-alpha.13/SHA256SUMS
 !/downloads/0.1.4-alpha.13/release.json
+
+# Exact open Chrome tab and complete run report release.
+!/downloads/0.1.4-alpha.14/
+!/downloads/0.1.4-alpha.14/daedlo-0.1.4-alpha.14.zip
+!/downloads/0.1.4-alpha.14/SHA256SUMS
+!/downloads/0.1.4-alpha.14/release.json

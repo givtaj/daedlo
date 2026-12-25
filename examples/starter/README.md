@@ -49,6 +49,14 @@ under ignored `artifacts/alpha4-starter/` and runs the shipped browser acceptanc
 late terminal callbacks with deterministic doubles; those checks do not replace
 the real hello or browser run.
 
+The source repository also keeps one recorded browser run of this example,
+`tests/fixtures/starter-run.jsonl`: each question that the runtime asked the
+model, with its answer. `node --test tests/starter-run.test.mjs` asks a freshly
+built model the same questions without a browser and lists every answer that
+changed. If you meant the change, record a new run with
+`npm run test:starter -- --record` and commit it with the change. The recording
+holds everything the run reads and types, so it is for this made-up example only.
+
 For a visible interactive run, build into a fresh ignored folder:
 
 ```sh

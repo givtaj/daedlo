@@ -11,10 +11,14 @@ const files = [
   "examples/starter/model/Cargo.toml",
   "integrations/roots/engine/Cargo.toml",
   "integrations/roots/edit/engine/Cargo.toml",
+  "integrations/roots/checkin/Cargo.toml",
   "integrations/swagger/engine/Cargo.toml",
   "Cargo.lock",
   "integrations/roots/engine/Cargo.lock",
   "integrations/roots/edit/engine/Cargo.lock",
+  "integrations/roots/checkin/Cargo.lock",
+  "integrations/roots-demo/engine/Cargo.lock",
+  "integrations/github/engine/Cargo.lock",
   "integrations/swagger/engine/Cargo.lock",
 ];
 

@@ -1,4 +1,4 @@
-# A trial, not for merge: a release's live test on one of GitHub's Macs.
+# A trial, not for merge: the refreshed Rust libraries on one of GitHub's Macs.
 name: CI
 
 on:
@@ -13,15 +13,13 @@ concurrency:
 
 jobs:
   macos:
-    name: The live test (macOS arm64)
+    name: The refreshed libraries (macOS arm64)
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 45
     env:
-      F: "1d4c7192c06eed2f084576560230da8b52f76ada"
-      NEXT: "14"
-      PREV: "13"
+      F: "dd19b96ad397e6de99e0a9aa5f60f3ed86d2d77e"
     steps:
-      - name: Check out the frozen commit
+      - name: Check out the commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.F }}
@@ -39,11 +37,9 @@ jobs:
         run: |
           npm install --global npm@11.21.2 --ignore-scripts --no-audit --no-fund
           test "$(npm --version)" = "11.21.2"
-      - name: Install locked dependencies, Rust and Chromium
+      - name: Install locked dependencies and Rust
         run: |
           npm ci
           rustup show active-toolchain
-          npx playwright install chromium
-          cargo fetch --locked --manifest-path integrations/swagger/engine/Cargo.toml
-      - name: Run the live test
-        run: bash artifacts/try/try/live-test.sh
+      - name: Build and test the engines
+        run: bash artifacts/try/try/libraries.sh

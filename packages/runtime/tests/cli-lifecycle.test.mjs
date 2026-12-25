@@ -1421,3 +1421,111 @@ test("CLI report says how many runs a session without listeners evicted", async 
   );
   assert.equal(report.runsOmitted, 5);
 });
+
+// A project may run checks before it hands its session to the CLI. The file
+// keeps the runs the session still holds then and counts those it dropped, once,
+// also when the project returns a wrapper around the session it handed over.
+for (const { name, ownedAt, returned, omitted } of [
+  {
+    name: "a session owned after 18 of 20 runs",
+    ownedAt: 18,
+    returned: (driver) => driver,
+    omitted: 2,
+  },
+  {
+    name: "a wrapper around a session owned at once",
+    ownedAt: 0,
+    returned: (driver) => ({ ...driver }),
+    omitted: 0,
+  },
+  {
+    name: "a wrapper around a session owned after 18 of 20 runs",
+    ownedAt: 18,
+    returned: (driver) => ({ ...driver }),
+    omitted: 2,
+  },
+])
+  test(`CLI report counts the runs dropped before ownership once: ${name}`, async (t) => {
+    const h = harness({
+      args: ["--exit-after-startup"],
+      project: () => ({
+        url: "about:blank",
+        createSession: async ({ ownSession }) => {
+          const driver = await createDriverSession({
+            page: { isClosed: () => false },
+            enginePath,
+            adapter: {
+              model: { id: "test", version: "1" },
+              observe: async () => ({
+                connected: true,
+                session: "alpha",
+                facts: { text: "draft", saved: false },
+              }),
+              handlers: {
+                edit: async (_, x) => x.effect(() => {}),
+                save: async (_, x) => x.effect(() => {}),
+              },
+            },
+          });
+          for (let i = 0; i < 20; i++) {
+            if (i === ownedAt) ownSession(driver);
+            await driver.execute(
+              "edit",
+              { text: `check ${i}` },
+              (await driver.snapshot()).revision,
+            );
+          }
+          return returned(driver);
+        },
+      }),
+    });
+    t.after(() => h.dispose());
+    await bounded(h.run);
+    const report = h.calls.reports[0];
+    assert.equal(report.completedRunsEvicted, 4);
+    assert.equal(report.runsOmitted, omitted);
+    assert.equal(
+      new Set(report.runs.map((run) => run.runId)).size,
+      20 - omitted,
+    );
+    assert.equal(report.runs.length, 20 - omitted);
+  });
+
+// A file keeps 1,000 runs. The runs of a session that is handed over later push
+// older ones out, and those are missing as well as the runs it dropped itself.
+test("CLI report counts the runs that a later session pushes out", async (t) => {
+  const standIn = (name, count, finishesOwned) => {
+    const reports = Array.from({ length: count }, (_, index) => ({
+      runId: `${name}-${index}`,
+      lastResult: { finishedAt: `${name}-${String(index).padStart(4, "0")}` },
+    }));
+    return customSession({
+      onRunCompleted: (listener) => {
+        if (finishesOwned) reports.forEach(listener);
+      },
+      report: (options) =>
+        options?.runId
+          ? reports.find(({ runId }) => runId === options.runId)
+          : {
+              identity: { model: { id: "custom", version: "1" } },
+              completedRunIds: reports.slice(-16).map(({ runId }) => runId),
+              completedRunsEvicted: Math.max(0, count - 16),
+            },
+    });
+  };
+  const h = harness({
+    args: ["--exit-after-startup"],
+    project: () => ({
+      url: "about:blank",
+      createSession: async ({ ownSession }) => {
+        ownSession(standIn("first", 1000, true));
+        return standIn("second", 20, false);
+      },
+    }),
+  });
+  t.after(() => h.dispose());
+  await bounded(h.run);
+  const report = h.calls.reports[0];
+  assert.equal(report.runs.length, 1000);
+  assert.equal(report.runsOmitted, 20, "16 pushed out and 4 dropped");
+});

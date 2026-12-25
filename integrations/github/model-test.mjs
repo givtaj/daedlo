@@ -509,6 +509,16 @@ for (const [name, facts, code] of [
     "not_private",
   ],
   ["no lock", { ...issues, visibility_lock: "public" }, "not_private"],
+  [
+    "no breadcrumb link",
+    { ...issues, visibility_lock: "absent" },
+    "not_private",
+  ],
+  [
+    "conflicting locks",
+    { ...issues, visibility_lock: "ambiguous" },
+    "not_private",
+  ],
   ["Public label", { ...issues, visibility_label: "public" }, "not_private"],
   [
     "no New issue link",
@@ -588,6 +598,12 @@ for (const [name, facts, code] of [
     "not_private",
   ],
   ["no lock", { ...form, visibility_lock: "public" }, "not_private"],
+  ["no breadcrumb link", { ...form, visibility_lock: "absent" }, "not_private"],
+  [
+    "conflicting locks",
+    { ...form, visibility_lock: "ambiguous" },
+    "not_private",
+  ],
   ["Public label", { ...form, visibility_label: "public" }, "not_private"],
   [
     "wrong account",

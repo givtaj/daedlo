@@ -97,6 +97,8 @@ const visibilityMetadata =
   'head meta[name="octolytics-dimension-repository_public"]';
 // GitHub's breadcrumb links each page to its repository. On a private
 // repository's pages GitHub draws a lock in that link; a public one has none.
+// If GitHub's page header changes and this matches nothing, the lock reads as
+// absent and Rust refuses every test-issue step.
 const breadcrumbLinks = 'nav[aria-label="Breadcrumbs"] a[href]';
 // GitHub's visibility label sits beside the repository name on its Code page
 // (classic and current GitHub).

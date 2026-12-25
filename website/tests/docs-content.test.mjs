@@ -278,7 +278,7 @@ test("the setup routes state what is assisted and what is unverified", async () 
   assert.match(setup, /one case the app should refuse/);
   assert.match(
     setup,
-    /writes its report when you press Ctrl\+C once, and the file holds only the last run/,
+    /writes its report when you press Ctrl\+C once, and the file keeps every completed run of that launch, so give each launch a new report file name/,
   );
   for (const sentence of [
     "They need a POSIX shell, so Windows is out for now, and they are unverified on Linux and Intel Macs. On Linux or an Intel Mac, the sample save is the only step for now.",
@@ -310,7 +310,7 @@ test("a missing first-run report is explained before managed recovery", async ()
   assert.match(paragraphs[0], /^On a first run with the plain daedlo CLI, the file named by --report is written once, when you press Ctrl\+C/);
   assert.ok(
     paragraphs[0].includes(
-      "On a first run with the plain daedlo CLI, the file named by --report is written once, when you press Ctrl+C in the CLI’s terminal, and it holds only the last run’s result.",
+      "On a first run with the plain daedlo CLI, the file named by --report is written once, when you press Ctrl+C in the CLI’s terminal, and it keeps every completed run of that launch.",
     ),
   );
   const uncertain = html.slice(
