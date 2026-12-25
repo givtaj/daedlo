@@ -64,6 +64,22 @@ async function startProtectedNotebook() {
   };
 }
 
+// Chrome writes its port file some time after it starts.
+async function debuggingPort(profile) {
+  const file = join(profile, "DevToolsActivePort");
+  const deadline = Date.now() + 10000;
+  while (Date.now() < deadline) {
+    try {
+      const [, port] = (await readFile(file, "utf8")).match(/^(\d+)\n/) ?? [];
+      if (port) return port;
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    await delay(25);
+  }
+  throw Error(`Chrome wrote no debugging port to ${file} within 10 seconds.`);
+}
+
 test(
   "Use my open Chrome edits the signed-in tab and leaves the browser usable after disconnect",
   { timeout: 45000 },
@@ -82,10 +98,7 @@ test(
         args: ["--remote-debugging-port=0"],
       });
       context.setDefaultTimeout(10000);
-      const port = (
-        await readFile(join(profile, "DevToolsActivePort"), "utf8")
-      ).split("\n")[0];
-      assert.match(port, /^\d+$/);
+      const port = await debuggingPort(profile);
       const target = context.pages()[0];
       const protectedUrl = app.url + "/notebook";
       assert.equal((await context.request.get(protectedUrl)).status(), 403);
