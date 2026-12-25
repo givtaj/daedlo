@@ -1,0 +1,20 @@
+--- a/packages/runtime/src/viewer/monitor.mjs
++++ b/packages/runtime/src/viewer/monitor.mjs
+@@ -83,7 +83,7 @@
+   const effect = result.effect;
+   // Compare with the named result only when the flow had an outcome and its
+   // cleanup is complete. One that was stopped or refused keeps the usual words.
+-  const compared = result.expected && outcome && !result.cleanupFailed;
++  const compared = result.expected;
+   // A guard refusal with no write attempted is a settled result, not an
+   // unknown one. It is still never shown as an application success.
+   const kind = compared
+@@ -120,7 +120,7 @@
+     const { step, total } = progress ?? {};
+     const early = step < total - 1 ? ` at step ${step + 1} of ${total}` : "";
+     $("effect-label").textContent +=
+-      ` · Outcome: ${title(outcome.kind)}${early}, expected: ${title(result.expected)}`;
++      ` · Outcome: ${title(outcome?.kind || "unknown")}${early}, expected: ${title(result.expected)}`;
+   }
+   if (result.cleanupFailed)
+     $("effect-label").textContent += " · Owned transient cleanup incomplete";
