@@ -210,6 +210,20 @@ The public session API also accepts a caller-supplied page and context.
   character at a time so the viewer shows typing. For long or test-only text,
   such as a value one character over a limit, use
   `x.fill(locator, value, { instant: true })`: one guarded step.
+- **Type like a person to catch a jumping cursor.** `x.click` waits until a
+  field can be used, and `x.fill` focuses the field again before each character.
+  Both can hide a cursor that jumps away while someone types. In `x.effect`,
+  click an empty field (its locator is `notes` here) with `force: true`, then
+  type the string `text` with `page.keyboard`. Afterwards, check that the field
+  holds exactly `text`. Make `text` long enough that typing is still going on
+  when the page changes.
+  ```js
+  await x.effect(async () => {
+    await notes.waitFor(); // as soon as a person could see it
+    await notes.click({ force: true }); // even while it is still locked
+    await page.keyboard.type(text, { delay: 40 });
+  });
+  ```
 - **Serve fixture HTML as UTF-8.** An offline fixture served with Playwright's
   `route.fulfill` needs `contentType: "text/html; charset=utf-8"` (or a
   `<meta charset="utf-8">` in the page). Without it, characters such as "·" and
