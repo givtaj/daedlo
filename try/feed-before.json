@@ -1,0 +1,414 @@
+{
+  "schemaVersion": 1,
+  "kind": "daedlo-signed-catalog",
+  "signed": {
+    "schemaVersion": 1,
+    "kind": "daedlo-public-kit-catalog",
+    "publisher": "daedlo",
+    "generation": 88,
+    "issuedAt": "2026-12-22T11:51:27.702Z",
+    "expiresAt": "2026-12-29T11:51:27.702Z",
+    "releases": [
+      {
+        "version": "0.1.4-alpha.2",
+        "channel": "preview",
+        "platforms": [
+          {
+            "os": "darwin",
+            "arch": "arm64"
+          }
+        ],
+        "contracts": {
+          "manager": 1,
+          "launcher": 1,
+          "nodeAdapter": 1,
+          "rustModel": 1,
+          "protocol": 1,
+          "capabilities": [
+            "recipeContext:1"
+          ]
+        },
+        "notesUrl": "https://daedlo.com/updates.html",
+        "kit": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.2/daedlo-0.1.4-alpha.2.zip",
+          "bytes": 160545,
+          "sha256": "b9555b6b237ac437f62b984f6994e3ef12ba4e8f95b730f52c9aa9313a375ee1"
+        },
+        "metadata": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.2/release.json",
+          "bytes": 7184,
+          "sha256": "666d3389c182d6aba28fa650ce5b9768a20cf4f75cbd7b3ff03af168ec862cc5"
+        },
+        "checksums": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.2/SHA256SUMS",
+          "bytes": 91,
+          "sha256": "8fc8a1e1cd8e1777396f12a99c2ed0eb3414d5f246aaf9019c47400195d62cc9"
+        }
+      },
+      {
+        "version": "0.1.4-alpha.3",
+        "channel": "preview",
+        "platforms": [
+          {
+            "os": "darwin",
+            "arch": "arm64"
+          }
+        ],
+        "contracts": {
+          "manager": 1,
+          "launcher": 1,
+          "nodeAdapter": 1,
+          "rustModel": 1,
+          "protocol": 1,
+          "capabilities": [
+            "recipeContext:1"
+          ]
+        },
+        "notesUrl": "https://daedlo.com/updates.html",
+        "kit": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.3/daedlo-0.1.4-alpha.3.zip",
+          "bytes": 206234,
+          "sha256": "f569bc0c84bf1b7ac5efe59c610916ac8ab0d5bb3322ed520114d8880262b190"
+        },
+        "metadata": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.3/release.json",
+          "bytes": 7067,
+          "sha256": "e771773a0fcdcfc578208cc6572da87670af4a44c2769b15c8a8a0b5c8aebe45"
+        },
+        "checksums": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.3/SHA256SUMS",
+          "bytes": 91,
+          "sha256": "1a8a91494fe684d0eabebea97ae332dad4ce8f3f907873beb90a654102ae6b6f"
+        }
+      },
+      {
+        "version": "0.1.4-alpha.4",
+        "channel": "preview",
+        "platforms": [
+          {
+            "os": "darwin",
+            "arch": "arm64"
+          }
+        ],
+        "contracts": {
+          "manager": 2,
+          "launcher": 1,
+          "nodeAdapter": 1,
+          "rustModel": 1,
+          "protocol": 1,
+          "capabilities": [
+            "recipeContext:1"
+          ]
+        },
+        "notesUrl": "https://daedlo.com/updates.html",
+        "kit": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.4/daedlo-0.1.4-alpha.4.zip",
+          "bytes": 280815,
+          "sha256": "3676d52869a30fba57798afd64d64722b7c8ee1e622e56f52013adc4107a6e75"
+        },
+        "metadata": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.4/release.json",
+          "bytes": 6978,
+          "sha256": "7ff86a221af63c212bf4a271263367e72c674ff9497281da9253d3f1ffc2f70b"
+        },
+        "checksums": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.4/SHA256SUMS",
+          "bytes": 91,
+          "sha256": "f3415dda3246bca2277c2d175b22aa97bb19c301843a0e2fa9f2401dbe162b07"
+        }
+      },
+      {
+        "version": "0.1.4-alpha.5",
+        "channel": "preview",
+        "platforms": [
+          {
+            "os": "darwin",
+            "arch": "arm64"
+          }
+        ],
+        "contracts": {
+          "manager": 2,
+          "launcher": 1,
+          "nodeAdapter": 1,
+          "rustModel": 1,
+          "protocol": 1,
+          "capabilities": [
+            "recipeContext:1"
+          ]
+        },
+        "notesUrl": "https://daedlo.com/updates.html",
+        "kit": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.5/daedlo-0.1.4-alpha.5.zip",
+          "bytes": 298366,
+          "sha256": "2d9cbae796edd4cd5967b76458020e3366fa9d33cc1eed65a3e1d523eb65122f"
+        },
+        "metadata": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.5/release.json",
+          "bytes": 7869,
+          "sha256": "865cd55317899052a4e71fff1257e835a2abe418a818a66dd1a893bc2adea704"
+        },
+        "checksums": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.5/SHA256SUMS",
+          "bytes": 91,
+          "sha256": "3698a6f2ebe9025af0ddebb13558494ff7c0673710d590255233e966e808bd3a"
+        }
+      },
+      {
+        "version": "0.1.4-alpha.6",
+        "channel": "preview",
+        "platforms": [
+          {
+            "os": "darwin",
+            "arch": "arm64"
+          }
+        ],
+        "contracts": {
+          "manager": 2,
+          "launcher": 1,
+          "nodeAdapter": 1,
+          "rustModel": 1,
+          "protocol": 1,
+          "capabilities": [
+            "recipeContext:1"
+          ]
+        },
+        "notesUrl": "https://daedlo.com/updates.html",
+        "kit": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.6/daedlo-0.1.4-alpha.6.zip",
+          "bytes": 301268,
+          "sha256": "536476e8a3f160d58b269873ffb6da55820e804357a95aa0f4358c9d5a515123"
+        },
+        "metadata": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.6/release.json",
+          "bytes": 8082,
+          "sha256": "e5ba120148d22474aa457582b48754ec635f532dffea52e23bc1f65c52c991c2"
+        },
+        "checksums": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.6/SHA256SUMS",
+          "bytes": 91,
+          "sha256": "f022fed5fe80291893dc0dadf9908bbe37bdd74a24a45fcb6bf856d3816b2838"
+        }
+      },
+      {
+        "version": "0.1.4-alpha.7",
+        "channel": "preview",
+        "platforms": [
+          {
+            "os": "darwin",
+            "arch": "arm64"
+          }
+        ],
+        "contracts": {
+          "manager": 2,
+          "launcher": 1,
+          "nodeAdapter": 1,
+          "rustModel": 1,
+          "protocol": 1,
+          "capabilities": [
+            "recipeContext:1"
+          ]
+        },
+        "notesUrl": "https://daedlo.com/updates.html",
+        "kit": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.7/daedlo-0.1.4-alpha.7.zip",
+          "bytes": 311661,
+          "sha256": "cb56901e85572c73dbbeb2c2566c97db31608fa15dd861704b674ef84ba1fd5e"
+        },
+        "metadata": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.7/release.json",
+          "bytes": 8752,
+          "sha256": "ec13bf2656751996b335805f3950ac29a97bbf6785d21a3a88fd283ee064ded0"
+        },
+        "checksums": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.7/SHA256SUMS",
+          "bytes": 91,
+          "sha256": "b3666e5be14f8542ceba3084086b0f6a57a0e4a266d58099bce158ff249b6c9f"
+        }
+      },
+      {
+        "version": "0.1.4-alpha.9",
+        "channel": "preview",
+        "platforms": [
+          {
+            "os": "darwin",
+            "arch": "arm64"
+          }
+        ],
+        "contracts": {
+          "manager": 2,
+          "launcher": 1,
+          "nodeAdapter": 1,
+          "rustModel": 1,
+          "protocol": 1,
+          "capabilities": [
+            "recipeContext:1"
+          ]
+        },
+        "notesUrl": "https://daedlo.com/updates.html",
+        "kit": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.9/daedlo-0.1.4-alpha.9.zip",
+          "bytes": 358374,
+          "sha256": "81b252cc4853278360e893713c778676b492df5d60afe4f19d7880484327f4b2"
+        },
+        "metadata": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.9/release.json",
+          "bytes": 10880,
+          "sha256": "4d85aeafd0699ccd8a142b4e7ca4546763f7c0423476b13806d448fb4ea1a1a2"
+        },
+        "checksums": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.9/SHA256SUMS",
+          "bytes": 91,
+          "sha256": "e44b46953df301aa102655e8f14ee7d89e7cd9a17e8b2603c2589ddab7fa8631"
+        }
+      },
+      {
+        "version": "0.1.4-alpha.10",
+        "channel": "preview",
+        "platforms": [
+          {
+            "os": "darwin",
+            "arch": "arm64"
+          }
+        ],
+        "contracts": {
+          "manager": 2,
+          "launcher": 1,
+          "nodeAdapter": 1,
+          "rustModel": 1,
+          "protocol": 1,
+          "capabilities": [
+            "recipeContext:1"
+          ]
+        },
+        "notesUrl": "https://daedlo.com/updates.html",
+        "kit": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.10/daedlo-0.1.4-alpha.10.zip",
+          "bytes": 366928,
+          "sha256": "543ab597a1c5d30af7d9b12cefa6dec8a01bed2e985426056f5fed57ea8a0c29"
+        },
+        "metadata": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.10/release.json",
+          "bytes": 6951,
+          "sha256": "87190840350b08caca0c5c279bd4c6364cea021ee13c7c500947f1d2a6eed033"
+        },
+        "checksums": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.10/SHA256SUMS",
+          "bytes": 92,
+          "sha256": "009e217bc512ecae1b9c0af6c5b384f6a6d8288a4aa0bf42ab3d209e60e20206"
+        }
+      },
+      {
+        "version": "0.1.4-alpha.11",
+        "channel": "preview",
+        "platforms": [
+          {
+            "os": "darwin",
+            "arch": "arm64"
+          }
+        ],
+        "contracts": {
+          "manager": 2,
+          "launcher": 1,
+          "nodeAdapter": 1,
+          "rustModel": 1,
+          "protocol": 1,
+          "capabilities": [
+            "recipeContext:1"
+          ]
+        },
+        "notesUrl": "https://daedlo.com/updates.html",
+        "kit": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.11/daedlo-0.1.4-alpha.11.zip",
+          "bytes": 380817,
+          "sha256": "4c9c747f7530984db09e859783f447ba720c87bc5b41b609039453644230249c"
+        },
+        "metadata": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.11/release.json",
+          "bytes": 7561,
+          "sha256": "113eaa403420e22a532164be052cc43a61075f6d77038f7baa45e31f360615d5"
+        },
+        "checksums": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.11/SHA256SUMS",
+          "bytes": 92,
+          "sha256": "c088b9f82c0a60c8d5e36d2f71ec17c492a30c4d04d1b89a7e7f96fc97afe832"
+        }
+      },
+      {
+        "version": "0.1.4-alpha.12",
+        "channel": "preview",
+        "platforms": [
+          {
+            "os": "darwin",
+            "arch": "arm64"
+          }
+        ],
+        "contracts": {
+          "manager": 2,
+          "launcher": 1,
+          "nodeAdapter": 1,
+          "rustModel": 1,
+          "protocol": 1,
+          "capabilities": [
+            "recipeContext:1"
+          ]
+        },
+        "notesUrl": "https://daedlo.com/updates.html",
+        "kit": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.12/daedlo-0.1.4-alpha.12.zip",
+          "bytes": 391508,
+          "sha256": "fa69913ddcea6cf52df9879d9a36eec3b2a47423854deeccdb2bc8c00d3a7d2b"
+        },
+        "metadata": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.12/release.json",
+          "bytes": 7743,
+          "sha256": "5b5b3f218e3d1a88b3272183dc3174b4aa34d7896ad6bb22967bbb3a2d621f1c"
+        },
+        "checksums": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.12/SHA256SUMS",
+          "bytes": 92,
+          "sha256": "d3a37fa6b52f20838f66cce742f7ea361fff8b518aa8da782ce7ae711d8a3b88"
+        }
+      },
+      {
+        "version": "0.1.4-alpha.13",
+        "channel": "preview",
+        "platforms": [
+          {
+            "os": "darwin",
+            "arch": "arm64"
+          }
+        ],
+        "contracts": {
+          "manager": 2,
+          "launcher": 1,
+          "nodeAdapter": 1,
+          "rustModel": 1,
+          "protocol": 1,
+          "capabilities": [
+            "recipeContext:1"
+          ]
+        },
+        "notesUrl": "https://daedlo.com/updates.html",
+        "kit": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.13/daedlo-0.1.4-alpha.13.zip",
+          "bytes": 399613,
+          "sha256": "1aa0589071f0101e4782ad22f548938741d000d29ecd8185aaec7436314e5727"
+        },
+        "metadata": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.13/release.json",
+          "bytes": 6959,
+          "sha256": "8ecdc0ec3f929913a59cb6d81bdb0fce449b14a502949f94c6dda5e7af1a4a72"
+        },
+        "checksums": {
+          "url": "https://daedlo.com/downloads/0.1.4-alpha.13/SHA256SUMS",
+          "bytes": 92,
+          "sha256": "f992836f81a6f8d2218388466f9eed9dd2c9df67e04d3877c5763d0f655d7e27"
+        }
+      }
+    ]
+  },
+  "signature": {
+    "keyId": "daedlo-release-2026-10",
+    "value": "7rT8Is7DNlUmNjxPPl+3f5k/LZHkfzwgNQ4Y5oz1hXmPTewxcnujE/HRHNIP0B1dgmEtK0bolo/EhbX6icXNAA=="
+  }
+}
