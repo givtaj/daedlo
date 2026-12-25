@@ -27,7 +27,9 @@ success. The model decides the evidence necessary for each outcome.
 `command_available` supplies parameter-independent availability for the viewer;
 `authorize` checks the actual decoded command immediately before execution.
 `authorize_recipe` checks initial recipe prerequisites. The runtime subsequently
-authorizes each step with fresh observations. Authored recipes are not automatic
+authorizes each step with fresh observations. `expected_outcome` names how a
+recipe's last step must end when that is not success, for example `Validation`
+for a flow that checks a refusal. Authored recipes are not automatic
 planning or learning.
 
 Models and Node adapters are trusted integration code. Keep credentials and raw
