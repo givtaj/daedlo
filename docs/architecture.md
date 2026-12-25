@@ -138,8 +138,11 @@ processes are registered explicitly, and partial setup/cleanup failures retain
 enough ownership information to retry. No global process or container cleanup.
 
 Session reports contain measured runtime/engine identities, customer-supplied app
-metadata, bounded execution events and outcomes. They do not retain the adapter's
-verification evidence. Screenshots and API/persistence evidence currently live in
-separate acceptance artifacts, linked from the verification records. No telemetry
-is required. Raw credentials and cookies do not belong in protocol exports, and
-stable digests must not be described as anonymous data.
+metadata, bounded execution events and outcomes. With page evidence on, the report
+of a step that did not pass also holds
+[page text and a screenshot](evidence-reporting.md#see-the-page-when-a-step-did-not-pass).
+Reports do not retain the adapter's verification evidence. Other screenshots and
+API/persistence evidence currently live in separate acceptance artifacts, linked
+from the verification records. No telemetry is required. Raw credentials and cookies
+do not belong in protocol exports, and stable digests must not be described as
+anonymous data.

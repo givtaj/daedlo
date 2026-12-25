@@ -413,7 +413,8 @@ completed run report the CLI kept, oldest first. The CLI subscribes with
 `ownSession`), so runs beyond the session's 16 retained reports stay in the
 file. `runsOmitted` counts finished runs that are not in `runs`: beyond 1,000
 kept runs, evicted before the CLI owned the session, or evicted by a session
-without `onRunCompleted`.
+without `onRunCompleted`. Alpha.14 does not count the ones evicted before the CLI
+owned the session.
 
 `--exit-after-startup` shuts down as Ctrl+C would once startup finishes, without
 starting a viewer, and still writes `--report`. Scripted checks that run inside

@@ -72,20 +72,22 @@ from the latest 16 runs, or `null` when unavailable. Its captured result, identi
 resources and run-only events do not change with later commands or caller edits.
 At most 200 events are retained; `eventRange` gives the first/last sequence and
 `retainedFirst`/`truncated` so partial history is explicit. These in-memory reports
-contain public summaries, not raw facts, command parameters or persistence proof.
+contain summaries, not raw facts, command parameters or persistence proof. The
+runtime puts page content into them only as page evidence, described below.
 The session view's `completedRunsEvicted` counts reports dropped from memory, and
 `session.onRunCompleted(listener)` receives a copy of every completed report as it
 finishes.
 
 `ok:true` only says a step ran. `passed` is true only for a completed step with
 outcome `success`; check it (or `outcome.kind`) to know whether a step worked.
-With `pageEvidence:true`, a step that did not pass keeps `lastResult.page.text`
+With `pageEvidence` on, a step that did not pass keeps `lastResult.page.text`
 (the first 500 characters of visible text, never form field text) and its
 completed report keeps a JPEG screenshot with form fields masked. Nothing else is
-masked, so treat those reports as private. A command descriptor may declare
-`writes:true|false`: effects only from `writes:false` commands report
-`not_attempted` without calling `effectStatus()`, and an attempted `writes:true`
-command cannot report `not_attempted`.
+masked, so treat those reports as private. The CLI turns `pageEvidence` on for
+`createAdapter` projects; `pageEvidence:false` in the project turns it off.
+A command descriptor may declare `writes:true|false`: effects only from
+`writes:false` commands report `not_attempted` without calling `effectStatus()`,
+and an attempted `writes:true` command cannot report `not_attempted`.
 `x.fill(locator, value, {instant:true})` enters long text in one guarded step.
 
 `endRun({runId,command,recipe})` is awaited after every active run, including
@@ -98,7 +100,7 @@ runtime preserves execution/outcome/effect evidence, sets `ok:false` and
 
 `daedlo --project ./project.mjs` launches a new owned browser. The trusted
 project module exports `createProject({resources})`, returning either
-`{url,enginePath,createAdapter({page,context}),identity?,presentations?}` or
+`{url,enginePath,createAdapter({page,context}),identity?,presentations?,pageEvidence?}` or
 `{url,createSession({page,context,resources,signal,ownSession})}`. These routes are
 mutually exclusive. The default adapter route is unchanged. The custom route
 returns a complete `DriverSession` facade; its `report().identity.model` must

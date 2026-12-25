@@ -208,50 +208,52 @@ test("failed owned temporary cleanup is retained and retried without another app
   assert.equal(f.archive.status().saved, 1);
 });
 
-test("the guides say how many runs a report keeps, and what of the page", async () => {
+test("the guides name the limits that the code has", async () => {
   const read = async (path) =>
     (await fs.readFile(new URL("../" + path, import.meta.url), "utf8")).replace(
       /\s+/g,
       " ",
     );
-  assert.match(
+  const [, limit] = /keptRuns\.size > (\d+)/.exec(
     await read("packages/runtime/src/cli.mjs"),
-    /if \(keptRuns\.size > 1000\)/,
-    "The guides name this limit",
   );
-  const page = [
-    "docs/evidence-reporting.md",
-    "docs/public-downloads/AGENT_START.md",
-    "docs/public-downloads/START_HERE.md",
-    "packages/runtime/README.md",
-    "skills/daedlo/references/onboarding.md",
-  ];
-  for (const path of [
-    ...page,
-    "README.md",
-    "docs/README.md",
-    "docs/agent-onboarding.md",
-  ]) {
+  const count = Number(limit).toLocaleString("en-US");
+  const runs = `up to ${count} completed runs`;
+  const text = `first ${PAGE_TEXT_LIMIT} characters of `;
+  const picture = `${SCREENSHOT_BYTE_LIMIT / 1024} KiB`;
+  const guides = {
+    "README.md": [runs],
+    "docs/README.md": [runs],
+    "docs/agent-onboarding.md": [runs],
+    "docs/contracts.md": [
+      `beyond ${count} kept runs`,
+      `at most ${PAGE_TEXT_LIMIT} characters`,
+      `up to ${PAGE_TEXT_LIMIT} characters of visible page text`,
+      `at most ${picture}`,
+    ],
+    "docs/evidence-reporting.md": [
+      `Up to ${count} completed runs`,
+      text,
+      `larger than ${picture} is left out`,
+    ],
+    "docs/public-downloads/AGENT_START.md": [runs, text],
+    "docs/public-downloads/START_HERE.md": [runs, text],
+    "integrations/roots-demo/README.md": [text],
+    "packages/runtime/README.md": [runs, text],
+    "packages/runtime/src/cli.mjs": [runs],
+    "packages/runtime/src/index.d.ts": [
+      `At most ${PAGE_TEXT_LIMIT} characters`,
+    ],
+    "skills/daedlo/references/onboarding.md": [runs, text],
+  };
+  for (const [path, sentences] of Object.entries(guides)) {
     const guide = await read(path);
-    assert.match(
-      guide,
-      /up to 1,000 completed runs/i,
-      `${path}: name the limit`,
-    );
+    for (const sentence of sentences)
+      assert.ok(guide.includes(sentence), `${path}: say "${sentence}"`);
     assert.doesNotMatch(
       guide,
-      /(keeps|and|holds) every completed run/,
-      `${path}: a report keeps 1,000 runs at most`,
+      /(keeps|holds|and) every completed run/,
+      `${path}: a report keeps ${count} runs at most`,
     );
-    if (page.includes(path))
-      assert.match(
-        guide,
-        new RegExp(`first ${PAGE_TEXT_LIMIT} characters of `),
-        `${path}: say how much of the page's text is kept`,
-      );
   }
-  assert.match(
-    await read("docs/evidence-reporting.md"),
-    new RegExp(`larger than ${SCREENSHOT_BYTE_LIMIT / 1024} KiB is left out`),
-  );
 });

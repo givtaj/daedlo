@@ -30,27 +30,31 @@ from the page, and the viewer shows both beside the result:
 - **Text.** `lastResult.page.text` holds the first 500 characters of the page's
   visible text, such as "Lots of people are trying the demo. Wait 5 seconds, then
   try again." It starts at the top of the page, so the header and the menu often
-  come first. Text inside form fields and editable regions is not read.
+  come first, and text meant only for screen readers counts too. Text inside form
+  fields and editable regions is not read.
 - **A picture.** The completed report holds the part of the page that was in view
   as `screenshot:{type:"image/jpeg",data}`, with form fields masked. A picture
   larger than 512 KiB is left out.
 
 Nothing else is masked: names and amounts are kept as the page shows them, and so
 is what someone typed or chose when the page repeats it outside a form field, such
-as in a preview or a message. Treat a report with page evidence as private, and
-check its text and pictures before you share it.
+as in a preview or a message. Treat a report with page evidence as private. Before
+you share one, look at every `lastResult.page` and `screenshot` in it, or delete
+them.
 
-A step that passed keeps neither, and neither does a step that was stopped before
-the runtime knew how it ended.
+Nothing is kept from the page in three cases: the step's outcome was `success`,
+even if its cleanup failed afterwards; the step was stopped before its outcome was
+known; or the page could not be read within a few seconds.
 
 The CLI turns `pageEvidence` on for `createAdapter` projects; `pageEvidence: false`
 in the project turns it off. A project with its own `createSession`, such as the
 Swagger integration, and a managed launcher keep neither unless they pass
-`pageEvidence: true` to `createDriverSession`.
+`pageEvidence: true` to `createDriverSession`. Keep it off where even visible page
+text must not be kept.
 
 Every report, also of a step that passed, holds the texts that your own model and
-adapter write, such as outcome labels, error messages and the observed value of a
-failed check. Put no page content into them.
+adapter write, such as outcome labels, `DriverError` messages and the observed value
+of a failed check. Put no page content into them.
 
 This guide accompanies the shipped [starter](../examples/starter/README.md) and
 [managed integration reference](managed-integration.md). They are independent
