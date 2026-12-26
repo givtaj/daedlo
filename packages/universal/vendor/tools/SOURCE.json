@@ -8,6 +8,7 @@
     "dirty": false,
     "treeSha256": "14fb0cc28f9e7a9373476c72a256439fa62250d51a3b1ec2b2f7f7d1403922a8"
   },
+  "changedSinceSource": ["docs/ninja-update.md"],
   "files": [
     {
       "file": "LICENSE",
@@ -66,7 +67,7 @@
     {
       "file": "docs/ninja-update.md",
       "bytes": 14863,
-      "sha256": "d27d0fca2774ebf59a8d797f491464adce1e33871646dc9a072785a8e82cb74c",
+      "sha256": "db2fabac3196d0c9860c40ea3fa40960041c3336b575eeaf5322060dc0662ab2",
       "mode": 420
     },
     {
