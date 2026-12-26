@@ -7,7 +7,8 @@ import { fileURLToPath } from "node:url";
 
 // Universal bundles a frozen snapshot of the release tools. Fixes made to
 // scripts/release do not reach it, and it must not be edited in place: a
-// change is a separate, reviewed re-vendoring with a new inventory.
+// change is a separate, reviewed re-vendoring with a new inventory. One guide
+// differs from alpha.9: two lines of docs/ninja-update.md have other words.
 const tools = fileURLToPath(
   new URL("../packages/universal/vendor/tools/", import.meta.url),
 );

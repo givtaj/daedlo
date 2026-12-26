@@ -176,8 +176,8 @@
     },
     {
       "file": "vendor/tools/docs/ninja-update.md",
-      "bytes": 14863,
-      "sha256": "d27d0fca2774ebf59a8d797f491464adce1e33871646dc9a072785a8e82cb74c"
+      "bytes": 14877,
+      "sha256": "a40d061aecf989f9c3968a75f6ee58a8f4607298fdc167acd2fb04578f13aa19"
     },
     {
       "file": "vendor/tools/docs/presentation.md",
@@ -557,7 +557,7 @@
     {
       "file": "vendor/tools/SOURCE.json",
       "bytes": 15385,
-      "sha256": "79baa242240f84a70d38592dbc7da21effad105d1fe06be0f1dd371db99c9663"
+      "sha256": "852872356908e14c657bba1f9e9dd4fdeed706359f744ed8ee0db7217d89bc2f"
     },
     {
       "file": "vendor/tools/THIRD_PARTY_NOTICES.md",
