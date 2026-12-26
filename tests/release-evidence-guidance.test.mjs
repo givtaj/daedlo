@@ -4,6 +4,10 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import { join } from "node:path";
 import { createReportArchive } from "../examples/starter/report-archive.mjs";
+import {
+  PAGE_TEXT_LIMIT,
+  SCREENSHOT_BYTE_LIMIT,
+} from "../packages/runtime/src/page-evidence.mjs";
 
 async function fixture(t) {
   const root = await fs.mkdtemp(
@@ -202,4 +206,54 @@ test("failed owned temporary cleanup is retained and retried without another app
   assert.deepEqual(await fs.readdir(f.directory), ["run-1.json"]);
   assert.equal(f.calls(), 1);
   assert.equal(f.archive.status().saved, 1);
+});
+
+test("the guides name the limits that the code has", async () => {
+  const read = async (path) =>
+    (await fs.readFile(new URL("../" + path, import.meta.url), "utf8")).replace(
+      /\s+/g,
+      " ",
+    );
+  const [, limit] = /keptRuns\.size > (\d+)/.exec(
+    await read("packages/runtime/src/cli.mjs"),
+  );
+  const count = Number(limit).toLocaleString("en-US");
+  const runs = `up to ${count} completed runs`;
+  const text = `first ${PAGE_TEXT_LIMIT} characters of `;
+  const picture = `${SCREENSHOT_BYTE_LIMIT / 1024} KiB`;
+  const guides = {
+    "README.md": [runs],
+    "docs/README.md": [runs],
+    "docs/agent-onboarding.md": [runs],
+    "docs/contracts.md": [
+      `beyond ${count} kept runs`,
+      `at most ${PAGE_TEXT_LIMIT} characters`,
+      `up to ${PAGE_TEXT_LIMIT} characters of visible page text`,
+      `at most ${picture}`,
+    ],
+    "docs/evidence-reporting.md": [
+      `Up to ${count} completed runs`,
+      text,
+      `larger than ${picture} is left out`,
+    ],
+    "docs/public-downloads/AGENT_START.md": [runs, text],
+    "docs/public-downloads/START_HERE.md": [runs, text],
+    "integrations/roots-demo/README.md": [text],
+    "packages/runtime/README.md": [runs, text],
+    "packages/runtime/src/cli.mjs": [runs],
+    "packages/runtime/src/index.d.ts": [
+      `At most ${PAGE_TEXT_LIMIT} characters`,
+    ],
+    "skills/daedlo/references/onboarding.md": [runs, text],
+  };
+  for (const [path, sentences] of Object.entries(guides)) {
+    const guide = await read(path);
+    for (const sentence of sentences)
+      assert.ok(guide.includes(sentence), `${path}: say "${sentence}"`);
+    assert.doesNotMatch(
+      guide,
+      /(keeps|holds|and) every completed run/,
+      `${path}: a report keeps ${count} runs at most`,
+    );
+  }
 });

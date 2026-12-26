@@ -220,8 +220,12 @@ report; a screenshot or completed execution alone does not establish persistence
 
 When finished, send Ctrl+C once in the CLI terminal and wait for finalization.
 Inspect the written session report and owned-resource cleanup. The report holds the
-final session view and every completed run. It does not hold the application's
-private persistence evidence; preserve that separately.
+final session view and up to 1,000 completed runs; `runsOmitted` counts any that are
+missing. It does not hold the application's private persistence evidence; preserve
+that separately. When a step did not pass in a `createAdapter` project, the report
+also holds the first 500 characters of the page's visible text and a screenshot of
+the page, so treat the file as private. `pageEvidence: false` in the project turns
+this off.
 Attached application services and browser sessions remain their owner's resources.
 If cleanup fails, retain the handles and follow the CLI's Ctrl+C or SIGTERM retry
 after investigating the owned resource. Do not terminate unrelated services.
