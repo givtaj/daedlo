@@ -1,7 +1,8 @@
 # Daedlo portable release tools
 
-This guide covers the portable tools. The selected kit's `release.json`
-records exact artifact identities and verification; the current
+This guide covers the portable tools. The selected kit's published
+`https://daedlo.com/downloads/VERSION/release.json` records exact
+artifact identities and verification; the current
 [verification record](https://github.com/givtaj/daedlo/blob/main/docs/verification.md)
 records publication status. The public core uses Apache-2.0 with required legacy
 MIT and third-party notices retained. Alpha.3 retains its original terms.

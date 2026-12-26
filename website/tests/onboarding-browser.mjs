@@ -206,7 +206,7 @@ export async function checkOnboardingBrowser({
     );
     assert.deepEqual(
       await start.page.evaluate(() => window.__onboardingCopies),
-      ["npm ci\nnpx playwright install chromium\nnpm run sample:save"],
+      ["npm ci\nnpx playwright install --no-remove chromium\nnpm run sample:save"],
       "The sample's Copy button must copy exactly the three commands.",
     );
     assert.equal(

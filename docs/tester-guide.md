@@ -57,11 +57,11 @@ the test login is.
 Each time your agent starts Daedlo (for the flow, the refused case and the
 repeat) it should give you the viewer's address and wait until you say you are
 watching; a run can be over in a few seconds. Open the new address each time:
-an earlier viewer tab does not reconnect. After the flow it should tell you
-where to check the result yourself and wait again. For a save, check that the
-record is still there after you reload the app. In the viewer a refused case
-shows as Rejected, or stops early with its last step marked Needs attention.
-Either is the expected result.
+an earlier viewer tab does not reconnect. After the flow and the refusal it
+should wait again. Check the result yourself where it says. For a save, check
+that the record is still there after you reload the app. In the viewer a refused
+case shows as Rejected, or stops early with its last step marked Needs
+attention. Either is the expected result.
 
 You are done when you watched the flow run, checked the result yourself, read
 your agent's check that the refused case wrote nothing and got its final
