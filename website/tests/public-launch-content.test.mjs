@@ -602,6 +602,24 @@ test("the homepage asks testers to say where they stopped", async () => {
   );
 });
 
+test("the privacy page names everyone who handles contact mail", async () => {
+  const page = await read("public/privacy.html");
+  assert.match(
+    text(page),
+    /uses Cloudflare Email Routing and a Google mailbox\. Claude, Anthropic’s AI model, also reads these messages, to sort them and prepare replies\. A person sends every reply\./,
+  );
+  assert.match(
+    text(page),
+    /Cloudflare, Google and Anthropic process information/,
+  );
+  for (const policy of [
+    "https://www.cloudflare.com/privacypolicy",
+    "https://policies.google.com/privacy",
+    "https://www.anthropic.com/legal/privacy",
+  ])
+    assert.ok(linked(page, policy), "Link the provider's policy: " + policy);
+});
+
 test("homepage social description matches its meta description", async () => {
   const home = await read("public/index.html");
   const meta = (attribute, value) =>
