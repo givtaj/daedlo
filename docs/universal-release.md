@@ -33,10 +33,10 @@ npm install --prefix "$release_dir/consumer" --workspaces=false --ignore-scripts
   "$release_dir/daedlo-universal-$version.tgz" \
   "$release_dir/daedlo-universal-runtime-$version.tgz"
 "$release_dir/consumer/node_modules/.bin/daedlo-universal" --help
-"$release_dir/consumer/node_modules/.bin/playwright" install chromium
+"$release_dir/consumer/node_modules/.bin/playwright" install --no-remove chromium
 ```
 
-The companion package is `@daedlo/universal-runtime@0.1.0-alpha.6`. It resolves Playwright 1.65.0. On Linux, use `playwright install --with-deps chromium` when system packages are needed. Keep the generated consumer lockfile for subsequent installs.
+The companion package is `@daedlo/universal-runtime@0.1.0-alpha.6`. It resolves Playwright 1.65.0. On Linux, use `playwright install --no-remove --with-deps chromium` when system packages are needed. Keep the generated consumer lockfile for subsequent installs.
 
 ## Record and read a local live run
 
