@@ -144,7 +144,7 @@ test("refuses other Chrome addresses and incompatible launch modes before loadin
 });
 
 function tab(address) {
-  return {
+  return Object.assign(new EventEmitter(), {
     address,
     closed: false,
     previews: 0,
@@ -157,7 +157,7 @@ function tab(address) {
     async bringToFront() {
       this.previews++;
     },
-  };
+  });
 }
 test("the selected tab must still have the exact HTTP origin and no embedded credentials", async () => {
   const { matchesChromeOrigin } = await import("../src/open-chrome.mjs");
@@ -215,14 +215,14 @@ test("a connection approved after cancellation is released before any tab is ins
   await resources.close();
   assert.equal(disconnects, 1);
 });
-async function selection(pages, respond) {
+async function selection(pages, respond, inspect) {
   const { attachOpenChrome } = await import("../src/open-chrome.mjs");
   const input = new PassThrough();
   const output = new PassThrough();
   const controller = new AbortController();
   const browser = new EventEmitter();
   let disconnects = 0;
-  const context = { pages: () => pages };
+  const context = Object.assign(new EventEmitter(), { pages: () => pages });
   const hidden = {
     pages: () => assert.fail("must only list the default Chrome context"),
   };
@@ -248,6 +248,7 @@ async function selection(pages, respond) {
       input,
       output,
     });
+    await inspect?.(connection, transcript);
   } finally {
     await resources.close();
     assert.equal(
@@ -314,6 +315,55 @@ test("rechecks the chosen tab after preview if it redirects or closes", async ()
     }
   });
   assert.equal(chosen, stayed);
+});
+
+test("dialogs stay with the user, except alerts and questions in the selected tab", async () => {
+  const other = tab("https://fixture.test/private-other");
+  const selected = tab("https://fixture.test/private-selected");
+  const answers = (context, page, type) => {
+    const given = [];
+    const dialog = {
+      page: () => page,
+      type: () => type,
+      accept: async () => given.push("accept"),
+      dismiss: async () => given.push("dismiss"),
+    };
+    if (!context.emit("dialog", dialog)) return "nobody listens";
+    page.emit("dialog", dialog);
+    return given;
+  };
+  let early;
+  await selection(
+    [other, selected],
+    (line, { input, browser }) => {
+      if (line.includes("Press Enter")) input.write("\n");
+      if (line.includes("tab number")) {
+        input.write("2\n");
+        // No tab is selected yet, so this question waits for the user too.
+        early = answers(browser.contexts()[0], selected, "confirm");
+      }
+      if (line.includes("Type use")) input.write("use\n");
+    },
+    async ({ context }, transcript) => {
+      assert.deepEqual(early, []);
+      const said = transcript.length;
+      assert.deepEqual(answers(context, other, "confirm"), []);
+      assert.deepEqual(answers(context, other, "beforeunload"), []);
+      assert.deepEqual(answers(context, selected, "confirm"), ["dismiss"]);
+      assert.deepEqual(answers(context, selected, "beforeunload"), []);
+      for (const target of [selected, context]) {
+        const adapter = () => {};
+        target.on("dialog", adapter);
+        for (const type of ["confirm", "beforeunload"])
+          assert.deepEqual(answers(context, selected, type), []);
+        target.off("dialog", adapter);
+      }
+      await new Promise(setImmediate);
+      assert.deepEqual(transcript.slice(said), [
+        'Chrome asks "Leave site?" in the selected tab. Answer it there to go on.\n',
+      ]);
+    },
+  );
 });
 
 for (const stop of ["EOF", "user quit", "signal", "disconnect"]) {
