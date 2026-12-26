@@ -23,7 +23,7 @@ function usage() {
   const command = installedCommand();
   const indent = " ".repeat(command.length + 1);
   return `${command} --project PATH [--port NUMBER] [--headed] [--use-my-open-chrome] [--report PATH]
-${indent}[--exit-after-startup] [--chrome-address 127.0.0.1:PORT]
+${indent}[--run FLOW]... [--exit-after-startup] [--chrome-address 127.0.0.1:PORT]
 ${indent}[--host 127.0.0.1|0.0.0.0 --public-origin http://127.0.0.1:PUBLISHED_PORT]
 
 Start a trusted project's local Daedlo integration.
@@ -35,6 +35,9 @@ the CLI waits for ready after opening the page, before the first observation.
 Use it for single-page apps that draw after the browser's load event.
 The two creation routes are mutually exclusive. By default the CLI starts its own browser.
 --report               When the CLI stops, write the session report and every completed run's report.
+--run                  Run this flow of the model without a viewer, print PASS or FAIL, and exit.
+                       The exit code is 0 only when the flow passed. Repeat --run to run more
+                       flows in that order; the first one that does not pass is the last to run.
 --exit-after-startup   Close and exit once startup finishes, without a viewer. For scripted checks
                        that run in createSession; set process.exitCode there to report a failure.
 --use-my-open-chrome   Use my open Chrome (desktop Chrome 144+). Enable remote debugging
@@ -42,7 +45,7 @@ The two creation routes are mutually exclusive. By default the CLI starts its ow
                        Sign in and select the app tab at the terminal prompt.
                        Disconnect in the viewer or press Ctrl+C to leave Chrome and its tabs open.
 --chrome-address       With --use-my-open-chrome, use the loopback server address shown in Chrome's remote debugging settings.
-Existing attached resources are preserved. The CLI does not automatically dispatch commands.
+Existing attached resources are preserved. Without --run, the CLI dispatches no command itself.
 Trusted project factories may perform explicitly configured startup actions.
 The viewer binds to loopback by default. Container binding requires an explicit
 public loopback origin and a Docker port published only on host 127.0.0.1.
@@ -73,6 +76,7 @@ function options(args) {
         "--project",
         "--port",
         "--report",
+        "--run",
         "--host",
         "--chrome-address",
         "--public-origin",
@@ -90,6 +94,9 @@ function options(args) {
       if (!["127.0.0.1", "0.0.0.0"].includes(value))
         throw Error("Host must be 127.0.0.1 or 0.0.0.0");
       result.host = value;
+    } else if (key === "run") {
+      (result.run ??= []).push(value);
+      result.exitAfterStartup = true;
     } else if (key === "chrome-address")
       result.chromeEndpoint = chromeEndpointFromAddress(value);
     else if (key === "public-origin") result.publicOrigin = value;
@@ -119,6 +126,7 @@ async function launchOwnedPage(
     // Let the CLI settle runs and complete retryable cleanup before closing Chrome.
     handleSIGINT: false,
     handleSIGTERM: false,
+    handleSIGHUP: false,
   });
   resources.own(browser, {
     label: "controlled browser",
@@ -134,7 +142,41 @@ async function launchOwnedPage(
   await page.goto(projectUrl);
   return { page, context };
 }
+// Run flows in the given order, one printed verdict each. A flow that does not
+// pass ends the list, because a later flow may build on it.
+async function runFlows(session, flows) {
+  const { descriptor } = await session.snapshot();
+  const known = descriptor.recipes.map(({ id }) => id);
+  const unknown = flows.find((flow) => !known.includes(flow));
+  if (unknown !== undefined)
+    throw Error(
+      `This model has no flow ${unknown}. Its flows: ${known.join(", ") || "none"}.`,
+    );
+  for (const flow of flows) {
+    const { revision, error } = await session.snapshot();
+    // Without an observation there is no revision to run on; say why instead.
+    const result = revision
+      ? await session.runRecipe(flow, revision)
+      : { execution: "rejected", error, effect: { status: "not_attempted" } };
+    const { passed, outcome, effect, expected = "success" } = result;
+    const facts = [
+      outcome ? `outcome ${outcome.kind}` : result.execution,
+      `expected ${expected}`,
+      `effect ${effect.status}`,
+      ...(result.cleanupFailed ? ["cleanup incomplete"] : []),
+    ];
+    console.log(
+      `${passed ? "PASS" : "FAIL"} ${flow}: ${outcome?.label ?? result.error} (${facts.join(", ")})`,
+    );
+    if (!passed) return false;
+  }
+  return true;
+}
 async function main() {
+  // Shutdown must also work after the terminal has closed. Open both streams
+  // now, because opening one later blocks on macOS, and let their writes fail.
+  for (const stream of [process.stdout, process.stderr])
+    stream?.on("error", () => {});
   const opt = options(process.argv.slice(2));
   if (opt.help) {
     console.log(usage());
@@ -210,6 +252,7 @@ async function main() {
     };
   };
   let session,
+    flowsPassed = !opt.run,
     stopping = false,
     shutdownPromise,
     sessionClosePromise,
@@ -398,6 +441,10 @@ async function main() {
       model = adapter.model;
     }
     checkStop();
+    if (opt.run) {
+      flowsPassed = await runFlows(session, opt.run);
+      return null;
+    }
     if (opt.exitAfterStartup) {
       console.log(
         `Model: ${model.id}@${model.version} · protocol 1 · startup finished, closing`,
@@ -511,8 +558,9 @@ async function main() {
       process.exitCode = 1;
     });
   };
-  process.on("SIGINT", signal);
-  process.on("SIGTERM", signal);
+  // A closed terminal window sends SIGHUP.
+  const signals = ["SIGINT", "SIGTERM", "SIGHUP"];
+  for (const name of signals) process.on(name, signal);
   try {
     try {
       await startup;
@@ -527,8 +575,9 @@ async function main() {
     }
     await lifetime;
   } finally {
-    process.off("SIGINT", signal);
-    process.off("SIGTERM", signal);
+    for (const name of signals) process.off(name, signal);
+    // Also when a signal ended startup before the flows could run.
+    if (!flowsPassed) process.exitCode ||= 1;
   }
 }
 main().catch((error) => {

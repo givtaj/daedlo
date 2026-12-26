@@ -3,15 +3,24 @@
 // a browser: real executable selection/OS rejection remain browser acceptance.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 
 const cli =
   process.env.CLI_ENVIRONMENT_BINARY ||
   fileURLToPath(new URL("../src/cli.mjs", import.meta.url));
+const engine = fileURLToPath(new URL("./fake-engine.mjs", import.meta.url));
+const terminalScript = fileURLToPath(new URL("./terminal.py", import.meta.url));
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), "daedlo cli environment "));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -45,6 +54,7 @@ function fixture(t) {
   );
   return {
     root,
+    events,
     custom,
     bare,
     record,
@@ -89,6 +99,7 @@ function launchResult(result, name, executablePath) {
     headless: true,
     handleSIGINT: false,
     handleSIGTERM: false,
+    handleSIGHUP: false,
     ...(executablePath ? { executablePath } : {}),
   });
   assert.doesNotMatch(result.stdout, /Daedlo monitor:/);
@@ -177,3 +188,65 @@ for (const mode of [
     assert.doesNotMatch(r.stdout, /Daedlo monitor:/);
     assert.doesNotMatch(r.stderr, /recorded launch sentinel/);
   });
+
+// The real command in a real terminal, with a stand-in browser. Its first own
+// output comes only after the terminal is gone.
+test(
+  "CLI --run stops its flow, closes and reports when the terminal window closes",
+  { timeout: 20000 },
+  async (t) => {
+    const f = fixture(t);
+    writeFileSync(
+      f.custom,
+      `${f.record}
+      const page={goto:async()=>{},isClosed:()=>false};
+      export const chromium={launch:async()=>({newContext:async()=>({newPage:async()=>page}),close:async()=>record({event:'browser-close'})})};`,
+    );
+    const project = join(f.root, "waiting.mjs");
+    writeFileSync(
+      project,
+      `${f.record}
+      export const createProject=()=>({url:'about:blank',enginePath:${JSON.stringify(engine)},createAdapter:()=>({
+        model:{id:'test',version:'1'},
+        observe:async()=>({connected:true,session:'alpha',facts:{text:'draft',saved:false}}),
+        handlers:{save:async()=>{},edit:async(_,x)=>{
+          record({event:'waiting'});
+          for(;;){await x.boundary();await new Promise((done)=>setTimeout(done,10));}
+        }}})});`,
+    );
+    const report = join(f.root, "report.json");
+    const terminal = spawn(
+      "python3",
+      ["-I", terminalScript, process.execPath, cli]
+        .concat(["--project", project])
+        .concat(["--run", "sample", "--report", report]),
+      {
+        cwd: f.root,
+        env: { ...process.env, PLAYWRIGHT_MODULE: f.custom },
+        stdio: ["pipe", "pipe", "inherit"],
+      },
+    );
+    const exited = once(terminal, "exit");
+    const [first] = await once(terminal.stdout, "data");
+    terminal.stdout.resume();
+    t.after(async () => {
+      if (terminal.exitCode === null) process.kill(parseInt(first), "SIGKILL");
+      await exited;
+    });
+    const seen = () =>
+      readFileSync(f.events, "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line).event);
+    while (!existsSync(f.events) || !seen().includes("waiting"))
+      await new Promise((done) => setTimeout(done, 20));
+    terminal.stdin.end();
+    const [code] = await exited;
+    assert.equal(code, 1, "An interrupted flow did not pass");
+    assert.deepEqual(seen(), ["waiting", "browser-close"]);
+    assert.equal(
+      JSON.parse(readFileSync(report, "utf8")).lastResult.execution,
+      "stopped",
+    );
+  },
+);
