@@ -8,6 +8,7 @@
     "dirty": false,
     "treeSha256": "14fb0cc28f9e7a9373476c72a256439fa62250d51a3b1ec2b2f7f7d1403922a8"
   },
+  "changedSinceSource": ["docs/ninja-update.md"],
   "files": [
     {
       "file": "LICENSE",

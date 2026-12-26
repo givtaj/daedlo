@@ -8,7 +8,8 @@ import { fileURLToPath } from "node:url";
 // Universal bundles a frozen snapshot of the release tools. Fixes made to
 // scripts/release do not reach it, and it must not be edited in place: a
 // change is a separate, reviewed re-vendoring with a new inventory. One guide
-// differs from alpha.9: two lines of docs/ninja-update.md have other words.
+// differs from the commit that SOURCE.json names: two lines of
+// docs/ninja-update.md have other words.
 const tools = fileURLToPath(
   new URL("../packages/universal/vendor/tools/", import.meta.url),
 );
@@ -38,6 +39,7 @@ test("the vendored release tools match their frozen alpha.9 inventory byte for b
     "3587be1cb084720656e1682ef46d8bc02cb2f93a",
   );
   assert.equal(inventory.source.dirty, false);
+  assert.deepEqual(inventory.changedSinceSource, ["docs/ninja-update.md"]);
   const listed = inventory.files.map(({ file }) => file).sort();
   assert.deepEqual(
     (await listFiles(tools)).filter((file) => file !== "SOURCE.json").sort(),

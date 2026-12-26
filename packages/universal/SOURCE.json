@@ -8,6 +8,7 @@
     "dirty": false,
     "treeSha256": "14fb0cc28f9e7a9373476c72a256439fa62250d51a3b1ec2b2f7f7d1403922a8"
   },
+  "changedSinceSource": ["vendor/tools/docs/ninja-update.md"],
   "bundledTools": {
     "version": "0.1.4-alpha.9",
     "archiveSha256": "3b69a7d9685ecaf3c2fd06cc0e17b871b2a75f408a18b383624f44b78a83122f",
@@ -556,8 +557,8 @@
     },
     {
       "file": "vendor/tools/SOURCE.json",
-      "bytes": 15385,
-      "sha256": "13b0a2850ed0b46d507ad5e81ee56dc30e4a5130446b1d0913e2c041cdac92dd"
+      "bytes": 15435,
+      "sha256": "4e4a6954dbee3f1a398c4a2555b442957b747790db74a361201fbb2c9ad504cd"
     },
     {
       "file": "vendor/tools/THIRD_PARTY_NOTICES.md",
