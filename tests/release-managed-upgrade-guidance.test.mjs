@@ -53,6 +53,33 @@ for (const path of [
   });
 }
 
+for (const [path, guide] of [
+  ["README.md", "docs/public-downloads/START_HERE.md"],
+  ["docs/alpha-release.md", "public-downloads/START_HERE.md"],
+  // Ships in the tools package, which does not carry the kit's guides. The
+  // alpha.14 kit has no order yet, so the link leads to the current guide.
+  [
+    "docs/releases.md",
+    "https://github.com/givtaj/daedlo/blob/main/docs/public-downloads/START_HERE.md",
+  ],
+]) {
+  test(`${path} sends a managed installation to the order in START_HERE.md`, async () => {
+    const root = new URL("../", import.meta.url);
+    const text = (await fs.readFile(new URL(path, root), "utf8")).replace(
+      /\s+/g,
+      " ",
+    );
+    assert.ok(
+      text.includes(
+        `A managed installation must follow the order in [\`START_HERE.md\`](${guide}).`,
+      ),
+      `${path} must not give \`writes: None\` without saying where the order is`,
+    );
+    const file = guide.replace(/^https:.*\/blob\/main\//, "../");
+    await fs.access(new URL(file, new URL(path, root)));
+  });
+}
+
 test("the shipped install guide names this release for standalone Swagger", async () => {
   const read = (path) =>
     fs.readFile(new URL("../" + path, import.meta.url), "utf8");

@@ -21,7 +21,7 @@ or anything older.
 
 ```sh
 npm ci
-npx playwright install chromium
+npx playwright install --no-remove chromium
 npm run sample:save
 ```
 
@@ -47,12 +47,12 @@ under it: one existing flow, the outcome you want to check, a relevant negative
 case and where test writes are safe. Your agent verifies the release kit and
 connects the flow in a separate QA directory.
 This route is an assisted alpha for Apple silicon Macs with a coding agent.
-Linux, Intel Macs and Windows are unverified. Claude Code rehearsed the prompt
-with no one watching, before one sentence for other agents was added. Codex ran
-it once the same way: it built a working integration, but its sandbox kept
-Chromium from starting, so approve Codex's request to run the launch outside its
-sandbox. Gemini CLI has not yet run it; the
-[verification record](docs/verification.md) says what has been run.
+Linux, Intel Macs and Windows are unverified. Claude Code rehearsed an earlier
+wording of the prompt with no one watching. Codex ran an earlier wording once
+the same way: it built a working integration, but its sandbox kept Chromium from
+starting, so approve Codex's request to run the launch outside its sandbox.
+Gemini CLI has not yet run it; the [verification record](docs/verification.md)
+says what has been run.
 
 The first run uses the plain `daedlo` CLI. Managed registration, signed updates
 and rollback are a separate, later step with
@@ -135,7 +135,7 @@ From a source checkout:
 ```sh
 npm ci
 cargo build --workspace --locked
-npx playwright install chromium
+npx playwright install --no-remove chromium
 npm run check
 npm test
 npm run test:rust
@@ -145,7 +145,8 @@ npm run demo:notebook
 The independent notebook lets contributors inspect and test the shared product
 without a coding agent, API keys, Docker or private Roots source. Open its
 printed local viewer URL and close it with Ctrl+C when finished. On Linux,
-missing browser libraries may require `npx playwright install --with-deps chromium`.
+missing browser libraries may require
+`npx playwright install --no-remove --with-deps chromium`.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) contains the fresh-clone setup, repository map,
 focused checks, full browser/release gates and review workflow. Installed-package
@@ -189,7 +190,8 @@ managed launcher keep neither unless they pass `pageEvidence: true` to
 project records one. `--report` now keeps up to 1,000 completed runs, not only
 the last. Read `passed`, not `ok`, in project checks.
 A Rust model that builds `CommandDescriptor` with a struct literal adds
-`writes: None` when rebuilt.
+`writes: None` when rebuilt. A managed installation must follow the order in
+[`START_HERE.md`](docs/public-downloads/START_HERE.md).
 [Alpha.14 delivery](docs/alpha-release.md)
 
 Alpha.13 added opt-in fresh-fixture preflight to the native release tools.
