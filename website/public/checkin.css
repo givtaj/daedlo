@@ -101,14 +101,24 @@
   position: relative;
 }
 .day {
-  background: #faf8f0;
-  color: #203d31;
-  border-radius: 24px;
-  padding: 26px 32px 32px;
+  --brass: #d9b477;
+  --walnut: #151310;
+  background: radial-gradient(
+    ellipse at 92% 18%,
+    #33291e,
+    #201d19 43%,
+    var(--walnut)
+  );
+  color: #f3ead9;
+  border: 1px solid #786044;
+  border-radius: 12px;
+  padding: 24px 30px 30px;
   width: 100%;
   position: relative;
   z-index: 1;
-  box-shadow: 0 12px 30px #0003;
+  box-shadow:
+    inset 0 1px #ffedc612,
+    0 14px 30px #0005;
 }
 .row,
 .roots,
@@ -123,67 +133,85 @@
 .roots,
 .note strong {
   font:
-    500 30px/1.1 "Iowan Old Style",
-    Georgia,
+    400 38px/1.1 Georgia,
+    "Times New Roman",
     serif;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.035em;
 }
 .roots {
-  font-weight: bold;
-  gap: 8px;
-  letter-spacing: -1.6px;
+  font-size: 28px;
+  gap: 9px;
 }
 .roots svg {
-  width: 29px;
-  height: 29px;
+  color: var(--brass);
+  width: 26px;
+  height: 26px;
 }
 .day time {
-  font-size: 14px;
-  color: #54665a;
+  color: #d2bfa5;
+  font: 500 12px/1.5 var(--sans);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 .note {
-  justify-content: flex-start;
-  border-top: 1px solid #d5d9c9;
-  margin: 23px 0;
+  border-top: 1px solid #594835;
+  margin: 20px 0 24px;
   padding-top: 24px;
-  gap: 18px;
+  gap: 12px;
 }
 .note svg {
-  width: 58px;
+  order: 1;
   flex-shrink: 0;
+  color: var(--brass);
+  width: 62px;
 }
 .note p {
-  font-size: 16px;
-  margin-top: 5px;
+  margin-top: 6px;
+  font:
+    italic 19px/1.4 Georgia,
+    "Times New Roman",
+    serif;
+  color: #d7c7af;
 }
 .day .advance {
   width: 100%;
   min-height: 49px;
-  justify-content: space-between;
-  font: 500 16px/1.5 var(--sans);
-  padding: 0 26px;
-  background: #224c38;
-  color: #fffefa;
-  border-radius: 28px;
+  font: 600 16px/1.5 var(--sans);
+  padding: 0 20px;
+  background: var(--brass);
+  color: var(--walnut);
+  -webkit-tap-highlight-color: #58330030;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 1px #fff3,
+    inset 0 -1px #0002;
 }
 .day .advance:after {
   content: "→" / "";
   font-size: 20px;
 }
 .day .advance:hover {
-  background: #163725;
+  background: #e8c892;
+}
+.day .advance:active {
+  background: #c7a068;
+}
+.day .advance:focus-visible {
+  outline-color: #f3ead9;
 }
 .day .outcome {
   font-size: 14px;
-  color: #245a41;
-  padding: 12px 13px;
-  background: #e6eddc;
-  border-radius: 10px;
+  text-wrap: balance;
+  color: #c9d6c1;
+  padding: 11px 13px;
+  border-left: 2px solid #9cad8c;
+  background: #a1ba830e;
   margin-bottom: 18px;
 }
 .day [data-pending] {
-  background: #f8e6c6;
-  color: #885018;
+  border-color: #d9985e;
+  color: #efbe8c;
+  background: #da8c420f;
 }
 .ticket {
   width: 87%;
@@ -333,11 +361,11 @@
   .day {
     padding: 22px;
   }
-  .note {
-    gap: 12px;
-  }
   .note svg {
-    width: 42px;
+    width: 52px;
+  }
+  .note p {
+    font-size: 17px;
   }
   .ticket {
     font-size: 12px;
@@ -378,20 +406,13 @@
   }
   .day {
     padding: 21px 24px;
-    border-radius: 18px;
   }
   .note {
     margin: 18px 0;
     padding-top: 18px;
   }
-  .note svg {
-    width: 46px;
-  }
-  .note p {
-    font-size: 15px;
-  }
   .note strong {
-    font-size: 25px;
+    font-size: 32px;
   }
   .day .advance {
     font-size: 15px;
@@ -423,7 +444,7 @@
     padding: 16px;
   }
   .day .outcome {
-    font-size: 12px;
+    padding-inline: 9px;
   }
   .ticket {
     font-size: 11px;
