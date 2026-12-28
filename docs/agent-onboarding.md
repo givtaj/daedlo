@@ -299,8 +299,8 @@ Complete the assisted handoff against the exact installed package pair:
    report directory that you create before launch. When finished, send Ctrl+C
    once and wait for finalization, or use `--exit-after-startup` for checks
    that run inside `createSession`. Inspect the final session report and
-   owned-resource cleanup before claiming success. The report file keeps every
-   completed run in `runs`, so the flow and the negative case can share one
+   owned-resource cleanup before claiming success. The report file keeps up to
+   1,000 completed runs in `runs`, so the flow and the negative case can share one
    report file. For each run, read `lastResult.passed`, `outcome` and `effect`,
    not `ok`. The file is written at shutdown and is not crash-proof.
 5. If cleanup fails, retain the reported handles, investigate the owned resource,
