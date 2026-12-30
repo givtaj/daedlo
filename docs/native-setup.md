@@ -1,6 +1,6 @@
 # Native setup with Codex
 
-The alpha.5 tools retain the native launcher introduced in alpha.4. Use the selected kit
+The release tools include the native launcher introduced in alpha.4. Use the selected kit
 receipt for exact identity and verification, and the current
 [verification record](https://github.com/givtaj/daedlo/blob/main/docs/verification.md)
 for publication status. Alpha.3 has Ninja-Update; it does not have `daedlo-native`.

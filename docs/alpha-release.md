@@ -12,8 +12,9 @@
 - **Read `passed`, not `ok`.** Every result says whether the step completed with
   a success outcome. [Read `passed`](evidence-reporting.md#read-passed-not-ok)
 - **See the page when a step did not pass.** The report keeps up to 500 characters
-  of the page's visible text and a screenshot with form fields masked, and the
-  viewer shows both. The CLI turns this on for adapter projects;
+  of the page's visible text and a screenshot, and the viewer shows both. Daedlo
+  masks the form fields that it finds, but it can miss one, so look at the picture
+  before you share it. The CLI turns this on for adapter projects;
   `pageEvidence: false` in the project turns it off.
   [Page evidence](evidence-reporting.md#see-the-page-when-a-step-did-not-pass)
 - **See the first failed check.** An integration can call `recordFailure(check)`.
@@ -21,7 +22,9 @@
   write was dispatched. [Public Node API](contracts.md#public-node-api)
 - **Declare which commands write.** A command descriptor can say `writes: true`
   or `writes: false`. A Rust model that builds `CommandDescriptor` with a struct
-  literal adds `writes: None` when it is rebuilt against this core.
+  literal adds `writes: None` when it is rebuilt against this core. A managed
+  installation must follow the order in
+  [`START_HERE.md`](public-downloads/START_HERE.md).
   [Declared writes](evidence-reporting.md#connect-independent-verification-before-the-result-is-frozen)
 - **Fill long text at once.** `fill(locator, value, { instant: true })` enters
   the whole value in one guarded step. [Public Node API](contracts.md#public-node-api)

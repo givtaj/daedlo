@@ -132,9 +132,11 @@ remains available.
 
 Alpha.14 uses the same Playwright dependency closure and manager contract as
 alpha.13. A model rebuilt against the alpha.14 core that builds
-`CommandDescriptor` with a struct literal adds `writes: None`. See the
-[contracts](contracts.md) and [evidence guide](evidence-reporting.md) for the
-new runtime options. Existing status,
+`CommandDescriptor` with a struct literal adds `writes: None`. A managed
+installation must follow the order in
+[`START_HERE.md`](https://github.com/givtaj/daedlo/blob/main/docs/public-downloads/START_HERE.md).
+See the [contracts](contracts.md) and [evidence guide](evidence-reporting.md)
+for the new runtime options. Existing status,
 cache diagnostics and independent recovery checks remain available.
 Older alpha.7 integrations still need the
 reviewed manifest/lock migration described in the installed

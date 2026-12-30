@@ -1,21 +1,21 @@
 {
   "synthetic": true,
-  "recordedOn": "2026-12-14",
+  "recordedOn": "2026-12-28",
   "timezone": "Europe/Madrid",
   "seed": 42,
   "runtime": {
-    "source": "97a626ee0470a73212c97f6cad9c2e7dd3db136c",
+    "source": "2df4c3a8f494e361657ff3cb9a0c8bd8a3290330",
     "node": "v24.22.2",
-    "version": "0.1.4-alpha.13",
-    "modelSha256": "5ac0529269fd24a233e7c947339d8968b2adffc3203c501eb222805ffcfd3870",
-    "recorderSha256": "0a1cab1b5f3c2c458e8259dc2200c51cb76b5d7253935cd5bcbadcabfb080b07",
+    "version": "0.1.4-alpha.14",
+    "modelSha256": "70df389dc04761c1216b07eef7e02b8e49b438025bc2767b77710938d36e8b14",
+    "recorderSha256": "fc75f048f29e29537feb5faae3164fc5ec7a10c398e44b6adbcb41830e48871a",
     "chromium": "151.0.7922.34"
   },
   "application": {
-    "sourceBase": "85dfe9e0bbcb9a7495cce06ea6a8aef79886e9ca",
+    "sourceBase": "2666df35e2dfffff56359fbe723fc4c1073a6ce9",
     "build": "local full-mode candidate",
-    "workerSha256": "adcd7ae9bb8d6538d5f6ee930ee0dd5fbc764e59835cac9dff594b7e41f348df",
-    "assetsSha256": "8d7d047dd1535c6c4d5000e4b00e8037ba41967ac19ae30da132baa73feccda0"
+    "workerSha256": "b9bf12d212e407032aea4d1085d4a7526aad42ee97839ffc516f1be80db6252e",
+    "assetsSha256": "5a8baba42e6f5a26a5e8b7727f48debafd82c0aec08827eb96d4ee86238af6ae"
   },
   "runs": {
     "normal": {
@@ -54,9 +54,9 @@
     }
   },
   "captures": {
-    "draft": "3831ea07f5737028073ec714ce615bcd2563df307b471766eb50864717bed29d",
-    "today": "8d9bfb845dcbd46981dd9fae619f3372a8ab81ee1dff60d8dc147c6014db16f2",
-    "uncertain": "6984ad766577eba6ca9e343804dca79b82c92b6c8686cef6faaea9a72326d9f2",
-    "saved": "59dd052c3410bef250a7d7e41628e02a0c9e66a1c8d39b75674b866ecc2d266b"
+    "draft": "23173316e9863652285adaa4340c46e2fbb4e555a9ebc9041e6178a394d812fd",
+    "today": "1bc36b6cdfdc90135aad290a62a9919b009d6a569430e3a0516d4ee8f57b7394",
+    "uncertain": "c176b561e9c7b2cb6a5603480c09d660e620488c807b2ffad2a916b5f3a289fc",
+    "saved": "2abec3f6918fca82421a57eb5d9ec9e7317c503b3bf9442608f671535f1cfcd2"
   }
 }

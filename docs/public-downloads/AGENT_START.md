@@ -21,8 +21,11 @@ neither this guide nor a previous candidate's results establish this kit's relea
 or acceptance status.
 
 For an existing managed integration, apply the alpha.14 **tools bootstrap** in
-`START_HERE.md` for status polling, timeout timing and setup diagnostics. A
-runtime-only update keeps the previous controller and setup tools.
+`START_HERE.md`. It brings the matching contracts, onboarding guide and skill;
+the controller and setup tools are the same as alpha.13's. A runtime-only update
+keeps the previous controller and setup tools; coming from tools older than
+alpha.12, the bootstrap also brings status polling, timeout timing and setup
+diagnostics.
 The optional `installation.playwrightBrowsersPath` selects the first hook's
 browser cache. See the managed starter's independent `draftState()` when
 authoring recovery checks for the application. Safely stop
@@ -32,8 +35,11 @@ publisher trust and checkpoint; retain the old tools, browser cache, accepted
 installations and original reports. New tools cannot repair an already running
 older controller, and unknown draft or pending-effect safety remains a blocker.
 Verify the accepted alpha.13 slot with the new tools before a runtime update.
-A model rebuilt against the alpha.14 core that builds `CommandDescriptor` with a
-struct literal adds `writes: None`.
+A model written for alpha.13 or earlier that builds `CommandDescriptor` with a
+struct literal adds `writes: None`. In a managed installation, add it to the
+registered model source after the accepted slot runs with the new tools and just
+before **Install update**. `START_HERE.md` says why, and which order fixture
+preflight needs.
 For opt-in fixture selection, follow the native setup guide to register the selector.
 Run the installed native CLI's `preflight --config FILE` with the private
 configuration. Keep acceptance, health and live inputs separate, and issue
@@ -113,7 +119,7 @@ private ESM `package.json` before installing:
 ```sh
 npm --prefix "$driver_integration" install --save-exact --ignore-scripts \
   --no-audit --no-fund "$runtime_tarball"
-node "$driver_integration/node_modules/playwright/cli.js" install chromium
+node "$driver_integration/node_modules/playwright/cli.js" install --no-remove chromium
 ```
 
 Verify ordinary `{{RUNTIME_NAME}}` imports resolve inside this integration.
@@ -179,8 +185,12 @@ traces out of shared records.
 
 Send Ctrl+C once in the CLI terminal and wait for finalization. Inspect the
 `--report` file, final application outcome and resource cleanup. The file holds the
-final session view and every completed run, not private persistence evidence. Preserve
-attached services and sessions. If owned cleanup fails, retain its handles,
+final session view and up to 1,000 completed runs, not private persistence evidence;
+`runsOmitted` counts any runs that are missing. When a step did not pass in a
+`createAdapter` project, the file also holds the first 500 characters of the page's
+visible text and a screenshot of the page, unless the project sets
+`pageEvidence: false`. Treat that file as private. Preserve attached services and
+sessions. If owned cleanup fails, retain its handles,
 investigate, and retry through the CLI's documented Ctrl+C or SIGTERM path without
 replaying application actions. A deliberately retained viewer needs an owner and
 close procedure; record shutdown acceptance as pending.

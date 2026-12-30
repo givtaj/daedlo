@@ -91,7 +91,12 @@
           Alpha.14 uses the same Playwright dependencies and manager contract as
           alpha.13. If your Rust model builds <code>CommandDescriptor</code> with
           a struct literal, add <code>writes: None</code> when you rebuild it
-          against alpha.14.
+          against alpha.14. In a managed installation, add it after the accepted
+          installation runs with the new tools and just before
+          <strong>Install update</strong>: an installation does not start once
+          its registered source has changed. With fixture preflight, stop the
+          launcher before you add it, prepare a fresh generation and start again.
+          That start reports a failure, but the update page stays open.
           <a href="https://github.com/givtaj/daedlo/blob/v{{VERSION}}/docs/evidence-reporting.md#connect-independent-verification-before-the-result-is-frozen">Declare which commands write</a>.
         </p>
         <p>

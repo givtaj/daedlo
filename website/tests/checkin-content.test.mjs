@@ -28,6 +28,19 @@ test("The Roots check-in replay has its own synthetic evidence and an injected c
   assert.equal(data.synthetic, true);
   assert.match(data.recordedOn, /^\d{4}-\d\d-\d\d$/);
   assert.ok(html.includes('datetime="' + data.recordedOn + '"'));
+  const day = new Date(data.recordedOn);
+  const label = day.toLocaleDateString("en-GB", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+  });
+  const recorded = label + " " + day.getUTCFullYear();
+  const text = (markup) => markup.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+  assert.ok(text(html).includes("Recorded " + recorded));
+  assert.ok(text(archive).includes(recorded + " Roots check-in"));
+  assert.ok(
+    text(html).includes(data.runtime.version.split("-")[1] + " source runtime"),
+  );
   assert.match(data.application.sourceBase, /^[a-f0-9]{40}$/);
   assert.match(data.runtime.source, /^[a-f0-9]{40}$/);
   assert.match(data.application.assetsSha256, /^[a-f0-9]{64}$/);
@@ -69,7 +82,9 @@ test("The Roots check-in replay has its own synthetic evidence and an injected c
     "Show the full Roots Today capture on the homepage",
   );
   assert.ok(record.includes('datetime="' + data.recordedOn + '"'));
-  const summary = record.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+  const summary = text(record);
+  assert.ok(summary.includes("recorded " + recorded));
+  assert.ok(summary.includes("Evidence checked " + label));
   const run = data.runs.lostReply;
   assert.ok(summary.includes(run.saveRequests + " identical requests"));
   assert.ok(summary.includes(run.activeRecords + " check-in"));

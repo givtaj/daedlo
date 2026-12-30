@@ -1,19 +1,19 @@
-# Daedlo v0.1 contract (implementation target)
+# Daedlo v0.1 contract
+
+This is the contract between the Daedlo runtime, a customer's Rust model and the
+adapter that drives the application.
 
 Daedlo is the product and current-source technical name: `@daedlo/runtime`,
 `daedlo`, `daedlo-engine` and `skills/daedlo`. Published alpha.3 and earlier kits
 keep their original names. Protocol and report identifiers remain stable, including
 `browser-driver-report/1`; the naming change does not redefine those contracts.
 
-The user approved implementation of the proposed local driver and isolated Roots-first workflow. Roots' live checkout and normal entry point must not be modified. Its first consumer acceptance runs in an isolated snapshot, with explicit candidate dependencies and recorded identities. Migration of the everyday Roots entry point is a separate promotion.
-
 ## Ownership
 
-- One Node package: `@daedlo/runtime`, version `0.1.4-alpha.5`, Node >=22, ESM; protocol 1.
-- One Rust library: `daedlo-engine`, version `0.1.4-alpha.5`; compiled customer engine binaries implement `ApplicationModel`.
+- One Node package: `@daedlo/runtime`, Node >=22, ESM; protocol 1.
+- One Rust library: `daedlo-engine`, released at the same version; compiled customer engine binaries implement `ApplicationModel`.
 - Runtime owns one execution, revisions, interruption, transport and the viewer. Customer owns facts, nested state enums, commands, guards, outcome interpretation, browser handlers and fixture semantics.
 - App integrations are trusted code. Guarded action helpers are the supported effect path, not an isolation boundary against malicious adapters.
-- The first Roots consumer remains tied to commit `d4008e39aeaa137bb54ff48ca2d11748083a971a`. The explicitly requested Journal edit port may stage a reviewed working-tree feature overlay on pinned base `96275b53145e00e282d7c6a6f80faf3a5ad6df10` through the source checkout's `integrations/roots/prepare-feature.mjs` (not included in portable tools). Only selected source files whose bytes match the supplied review receipts are copied into the isolated snapshot. Record its source digest and distinguish this overlay from committed Roots source; unrelated dirty files remain untouched. Later ports still require a requested review of explicit source identities. No automatic sync or services.
 
 ## JSON Lines protocol 1
 
@@ -140,7 +140,7 @@ These visuals do not authorize actions or establish application outcomes.
 
 Session API: `observe()` / `snapshot()`; `execute(id,params,revision)`; `runRecipe(id,revision)`; compatibility `command({id,params,revision,recipe})`; `pause()`, `resume()`, `stop()`, `setSpeed("slow"|"normal"|"fast")`, `report()`, `report({runId})`, `close()`. Snapshot includes `connected,descriptor,state,revision,commands,recipes,display,execution,busy,paused,speed,runId,activeRun,progress,lastResult,identity`. Result separates `execution` (`completed|rejected|failed|stopped`) from `outcome` and `effect`. It also contains the descriptor command or recipe ID in `command`, a boolean `recipe`, and ISO `startedAt`/`finishedAt` timestamps. Unknown requested IDs are recorded as `command:null`; arbitrary identifiers, parameters and facts are not copied into these result fields. Only an active run receives a `runId`. `ok:true` or `execution:"completed"` alone does not establish a successful application outcome or persistence: `ok` means the step ran. Every result also carries `passed`, which is `true` only for `execution:"completed"` with outcome `success` and complete cleanup. A script that asks "did this step work" checks `passed` (or `outcome.kind`), never `ok`. `passed` says nothing about persistence, which stays in `effect`.
 
-Optional session `pageEvidence:true` (default `false`) keeps evidence of how a run ended when it did not pass: a completed run whose outcome is not `success`, and a run that started and then failed or was refused. Stopped runs and immediate refusals without a `runId` read nothing. The runtime reads the page right after the outcome is known, before `effectStatus()`, and adds `lastResult.page:{text,truncated,screenshot}`. `text` is the page's visible text, whitespace collapsed, at most 500 characters. Text inside `input`, `textarea`, `select` and editable regions never contributes, so typed values and password fields stay out. The completed report then holds `screenshot:{type:"image/jpeg",data}`, a base64 viewport JPEG of at most 512 KiB with those form fields masked; results and snapshots carry only the `screenshot:true` flag. Each read is bounded to a few seconds and a failed read omits the evidence. Visible page text and screenshots are private application content, not public metadata: protect reports that contain them like other local evidence. The CLI turns this on for `createAdapter` projects; a `createSession` project passes it to `createDriverSession`.
+Optional session `pageEvidence:true` (default `false`) keeps evidence of how a run ended when it did not pass: a completed run whose outcome is not `success`, and a run that started and then failed or was refused. Immediate refusals without a `runId` read nothing. The runtime reads the page right after the outcome is known, before `effectStatus()`, and adds `lastResult.page:{text,truncated,screenshot}`. A run stopped before that read keeps nothing from the page; a run stopped later keeps what was read. `text` is the start of the page's visible text, whitespace collapsed, at most 500 characters. Text inside `input`, `textarea`, `select` and editable regions never contributes; a typed value that the page repeats anywhere else can. The completed report then holds `screenshot:{type:"image/jpeg",data}`, a base64 viewport JPEG of at most 512 KiB; results and snapshots carry only the `screenshot:true` flag. The runtime masks the form fields that it finds, but it can miss one. Each read is bounded to a few seconds and a failed read omits the evidence. Visible page text and screenshots are private application content, not public metadata: protect reports that contain them like other local evidence. The CLI turns this on for `createAdapter` projects; a `createSession` project passes it to `createDriverSession`.
 
 `activeRun` is a detached `{command,recipe}` identity while a run is busy,
 including startup and final cleanup, or `null` otherwise. `command` is a declared
@@ -261,7 +261,7 @@ rejected. These checks are not authentication. Container ports must be published
 only on the developer host's loopback interface. The CLI exposes `--host` and
 `--public-origin`; see the [source Compose setup](https://github.com/givtaj/daedlo/blob/main/docs/compose.md).
 
-The alpha.6 viewer also previews each recipe's ordered command labels and
+The viewer also previews each recipe's ordered command labels and
 groups recipes with identical starting steps into expandable shared paths. The
 comparison uses existing command IDs and complete JSON parameter values (object
 key order is irrelevant); labels alone never establish a shared path. Each group
@@ -412,7 +412,9 @@ completed run report the CLI kept, oldest first. The CLI subscribes with
 `onRunCompleted` when it owns the session (for `createSession`, at
 `ownSession`), so runs beyond the session's 16 retained reports stay in the
 file. `runsOmitted` counts finished runs that are not in `runs`: beyond 1,000
-kept runs, or evicted by a session without `onRunCompleted`.
+kept runs, evicted before the CLI owned the session, or evicted by a session
+without `onRunCompleted`. Alpha.14 does not count the ones evicted before the CLI
+owned the session.
 
 `--exit-after-startup` shuts down as Ctrl+C would once startup finishes, without
 starting a viewer, and still writes `--report`. Scripted checks that run inside
@@ -471,13 +473,13 @@ calls are harmless. If startup cleanup succeeds immediately, the original startu
 error is preserved. These semantics cover rejected cleanup operations; they do
 not introduce a deadline or abandon a CDP operation that has not settled.
 
-## Sensitive command parameters — alpha.9 candidate
+## Sensitive command parameters
 
 `type:"password"` is a bounded string parameter with the same required and
 `maxLength` checks as text. The viewer renders a masked password input with
 browser autofill and spellchecking disabled, captures its value unchanged for
 the authorized handler, then immediately clears it. Ordinary text fields keep
-their existing behavior. Older runtimes reject this unknown parameter type before
+their existing behavior. Runtimes before alpha.9 reject this unknown parameter type before
 rendering, so a new sensitive model cannot silently degrade into a text field.
 
 This is a presentation contract. Descriptor defaults and recipe parameters are
@@ -486,12 +488,12 @@ redact arbitrary customer facts, errors, browser pages or reports; adapters must
 keep private inputs out of those channels. The generic Swagger preparation field
 uses this type because its request JSON may contain credentials.
 
-## Swagger adapter — alpha.9 candidate
+## Swagger adapter
 
 `@daedlo/runtime/swagger` exports bounded OpenAPI catalog/request/response helpers
 and `createSwaggerAdapter`. The portable integration supplies a separate native
 `swagger-engine` implementing `daedlo.swagger@1` and an explicit local project
-profile. It uses the shared execution facade and the password parameter contract. The published alpha.7 kit does not include this candidate.
+profile. It uses the shared execution facade and the password parameter contract. It first shipped in alpha.9.
 
 Rust owns observed Catalog/Selected/Prepared/Response states, execution/write
 policy, canonical read recipes and outcome classification. The adapter observes

@@ -70,7 +70,7 @@ test("a visitor can run the disposable save before connecting an application", a
   const html = await docs();
   const sample = html.match(/<section id="sample-save"[^>]*>([\s\S]*?)<\/section>/)?.[1];
   assert.ok(sample, "The on-site guide must offer a runnable disposable sample.");
-  assert.match(sample, /npm ci[\s\S]*playwright install chromium[\s\S]*npm run sample:save/);
+  assert.match(sample, /npm ci[\s\S]*playwright install --no-remove chromium[\s\S]*npm run sample:save/);
   assert.match(
     sample,
     /href="https:\/\/github\.com\/givtaj\/daedlo\/archive\/[0-9a-f]{40}\.zip"/,
@@ -148,7 +148,6 @@ test("the sample save is the first thing a docs reader meets, with requirements 
   const copy = sample.replace(/<[^>]*>/g, "").replace(/\s+/g, " ");
   for (const sentence of [
     "The sample has been run on Apple silicon Macs and, in CI, on Ubuntu 24.04. Intel Macs and Windows are untested. Node 26 has not been tried. The pinned Playwright has no Chromium build for macOS 13, Ubuntu 20.04, Debian 11 or anything older.",
-    "The README inside the ZIP starts with the same three commands",
     "The third command prints Building the disposable note model… and then a Still building line every 10 seconds while Rust builds the model.",
     "With everything cached, a run took about seven seconds on an Apple silicon Mac.",
     "The sample runs from source, so its reports name the source’s runtime version, which can differ from the released kit.",
@@ -157,8 +156,8 @@ test("the sample save is the first thing a docs reader meets, with requirements 
     "Allow network access for the first dependency, toolchain and Chromium downloads. On an Apple silicon Mac they took about 1.2 GB of disk space, most of it outside the folder.",
     "Intel Macs and Windows are untested. Node 26 has not been tried. The pinned Playwright has no Chromium build for macOS 13, Ubuntu 20.04, Debian 11 or anything older.",
     "Press Ctrl+C in the terminal to close the viewer and dispose of the notes. Do this before you close the terminal window: closing the window alone leaves the sample running in the background. If that happened, end it with pkill -f sample-save/project.mjs. Both JSON files stay",
-    "To remove the sample afterwards, run npx playwright uninstall in the folder, then delete the folder. Chromium and the Rust toolchain live outside the folder, so deleting it alone leaves them. If nothing else on your computer needs Rust 1.96.0, also run rustup toolchain uninstall 1.96.0.",
-    "On Debian or Ubuntu, if the browser reports missing libraries, use npx playwright install --with-deps chromium (system packages may require administrator access).",
+    "To remove the sample afterwards, delete the folder. Chromium (~/Library/Caches/ms-playwright on macOS, ~/.cache/ms-playwright on Linux) and the Rust toolchain stay, because other projects may use them. If nothing else on your computer needs Rust 1.96.0, also run rustup toolchain uninstall 1.96.0.",
+    "On Debian or Ubuntu, if the browser reports missing libraries, use npx playwright install --no-remove --with-deps chromium (system packages may require administrator access).",
     "Playwright does not support chromium on mac13, or the same message with another system name, means the operating system is too old for the pinned browser. For a missing Chromium executable,",
     "On macOS or Linux, have Node.js 22 or 24 with npm, rustup and a C linker installed (Xcode Command Line Tools on macOS, build-essential on Debian or Ubuntu). Open a new terminal after installing rustup. The sample does not run on macOS 13, Ubuntu 20.04, Debian 11 or anything older. It runs locally without a coding agent, an account or Docker.",
     "When it is ready it prints a Daedlo monitor: URL. That address is the viewer.",
@@ -167,7 +166,7 @@ test("the sample save is the first thing a docs reader meets, with requirements 
     "Both checks have already finished, so the final result should say Rejected, with a Refused label. That refusal is the expected result.",
     "If the command exits, read the first error in the terminal, find it in this list, correct it and run npm run sample:save again.",
     "For a Rust or linker error, check rustup show active-toolchain in the extracted folder and your native build tools.",
-    "Follow this page for the sample. The README inside the ZIP starts with the same three commands; its Contribute from source section names exact Node and npm versions and extra build steps that the sample does not need.",
+    "Follow this page for the sample, not the README inside the ZIP: its install command lacks --no-remove and can delete browsers that other projects use. Its Contribute from source section also names exact Node and npm versions and extra build steps that the sample does not need.",
   ])
     assert.ok(copy.includes(sentence), `The sample section is missing: ${sentence}`);
   assert.doesNotMatch(
@@ -176,7 +175,7 @@ test("the sample save is the first thing a docs reader meets, with requirements 
     "The dependency installer uses apt-get, so name Debian or Ubuntu.",
   );
   const removal =
-    "<p>To remove the sample afterwards, run <code>npx playwright uninstall</code> in the folder, then delete the folder. Chromium and the Rust toolchain live outside the folder, so deleting it alone leaves them. If nothing else on your computer needs Rust 1.96.0, also run <code>rustup toolchain uninstall 1.96.0</code>.</p>";
+    "<p>To remove the sample afterwards, delete the folder. Chromium (<code>~/Library/Caches/ms-playwright</code> on macOS, <code>~/.cache/ms-playwright</code> on Linux) and the Rust toolchain stay, because other projects may use them. If nothing else on your computer needs Rust 1.96.0, also run <code>rustup toolchain uninstall 1.96.0</code>.</p>";
   const closing = sample.indexOf("<p>Press Ctrl+C in the terminal");
   const closingEnd = sample.indexOf("</p>", closing) + "</p>".length;
   assert.ok(closing >= 0, "The sample section must say how to close the viewer.");
@@ -285,7 +284,7 @@ test("the setup routes state what is assisted and what is unverified", async () 
     "Have Node.js 22 or 24 with npm, and Rust and Cargo 1.96+ through rustup.",
     "add one line naming your flow, the result you expect, one case the app should refuse and where test writes are safe.",
     "During the first run, your agent starts Daedlo three times: for the flow, for the negative case and for a repeat. Each time it gives you the viewer’s local address and waits until you say you are watching. Open the address again each time, because an earlier viewer tab does not reconnect. After the flow, your agent tells you where to check the result yourself.",
-    "In the viewer a refused case shows as Rejected, or stops early with its last step marked Needs attention. Either is the expected result when nothing was written.",
+    "In the viewer a refused case shows as Rejected, or stops early with its last step marked Needs attention. Either is the expected result when nothing was written. Your agent keeps that viewer open until you say you have seen it.",
     "A write also requires explicit permission. The standalone project leaves a write’s effect uncertain; to have it read back, use a custom project with verifyEffect, as the installed README describes.",
   ])
     assert.ok(setup.includes(sentence), `The setup section is missing: ${sentence}`);
