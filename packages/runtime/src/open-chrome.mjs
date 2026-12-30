@@ -157,8 +157,8 @@ export async function attachOpenChrome({
       throw Error("Open Chrome did not provide its default browser context.");
     resources.attach(context, { label: "user's Chrome context" });
     let page;
-    // The user answers dialogs. In the selected tab only the question about unsaved
-    // changes waits; any other dialog is dismissed, unless the adapter listens.
+    // The user answers dialogs. In the selected tab only "Leave site?" waits; any
+    // other dialog there is dismissed, unless the adapter listens.
     context.on("dialog", (dialog) => {
       if (
         dialog.page() !== page ||
@@ -168,7 +168,7 @@ export async function attachOpenChrome({
         return;
       if (dialog.type() === "beforeunload")
         output.write(
-          "Chrome asks about unsaved changes in the selected tab. Answer there to go on.\n",
+          'Chrome asks "Leave site?" in the selected tab. Answer it there to go on.\n',
         );
       else dialog.dismiss().catch(() => {});
     });

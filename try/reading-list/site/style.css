@@ -1,4 +1,0 @@
-body { font: 17px/1.5 Georgia, serif; max-width: 38rem; margin: 2rem auto; padding: 0 1rem; }
-dialog { border: 1px solid #999; border-radius: .5rem; padding: 1.2rem; } dialog form { display: grid; gap: .6rem; }
-input:not([type=radio]) { font: inherit; width: 100%; } button { font: inherit; }
-.problem { color: #a4262c; min-height: 1.5em; margin: 0; } li { margin: .4rem 0; }

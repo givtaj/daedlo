@@ -1,8 +1,0 @@
-{
-  "name": "reading-list-daedlo",
-  "private": true,
-  "type": "module",
-  "dependencies": {
-    "@daedlo/runtime": "file:../../../outside/daedlo-0.1.4-alpha.14/daedlo-0.1.4-alpha.14/bundle/daedlo-runtime-0.1.4-alpha.14.tgz"
-  }
-}

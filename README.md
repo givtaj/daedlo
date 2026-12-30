@@ -2,7 +2,7 @@
 
 [Website](https://daedlo.com/) · [Case study](https://givtaj.github.io/projects/daedlo/)
 
-**Make “it works” something you can show.**
+**Make “it works” something you can show.** Free and open source.
 
 Daedlo is a local browser QA workbench for teams building with coding agents.
 You can watch a browser flow run, see what the application reported, and check
