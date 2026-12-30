@@ -472,6 +472,18 @@ test("the tester guide times each step and records every request for help", asyn
   );
 });
 
+test("the README says who Daedlo is for, that it is free, and what to expect", async () => {
+  const readme = (await read("README.md")).replace(/\s+/g, " ").trim();
+  assert.match(
+    readme,
+    /you can show\.\*\* Free and open source\. Daedlo is a local browser QA workbench for developers who build a web app with a coding agent\. /,
+  );
+  assert.match(
+    readme,
+    / ## Questions and problems \[Open an issue on GitHub\]\(https:\/\/github\.com\/givtaj\/daedlo\/issues\/new\)\. Everyone can read it, so leave out passwords and private data\. We read every message, but we can't promise an answer or a date\.$/,
+  );
+});
+
 test("the README, the pages and the tester guide tell the same story", async () => {
   const install = await read("website/templates/install.html");
   const guide = await read("docs/tester-guide.md");
