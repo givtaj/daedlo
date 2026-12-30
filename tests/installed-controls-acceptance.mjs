@@ -90,7 +90,7 @@ const suites = [
   [
     "installed-viewer-grid",
     "viewer-grid-browser.mjs",
-    29,
+    32,
     ["../src/viewer/server.mjs"],
   ],
   [

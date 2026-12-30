@@ -22,6 +22,9 @@ and Roots candidate results retain their own identities. Linux, Windows, agents
 other than Codex, fresh OS/toolchain installation and independent self-service
 onboarding are not part of this alpha's acceptance claim.
 
+On GitHub this page can be ahead of the newest release. If `daedlo --help` does
+not list `--run`, your release has neither `--run` nor `expected_outcome` yet.
+
 Keep the current native Rust engine and Node/Playwright runtime. A customer's
 backend can use JavaScript/TypeScript, Go, Rust, PHP or another language: the
 integration operates through the web UI and customer-specific evidence hooks.
@@ -203,6 +206,10 @@ The public session API also accepts a caller-supplied page and context.
 - **Check `passed`, not `ok`.** `ok:true` only says the step ran. A step whose
   result could not be confirmed is `ok:true` with outcome `unknown`. Test
   `result.passed` or `result.outcome.kind` in project checks.
+- **Name the result a flow expects.** For a flow that checks a refusal, let the
+  model's `expected_outcome` return `Validation`. The flow then passes when the
+  app refuses and does not pass when the app accepts. See
+  [the example](evidence-reporting.md#name-the-result-that-a-flow-expects).
 - **Declare which commands write.** Mark each command descriptor
   `writes: true` (it saves, creates or deletes something) or `writes: false`
   (it only moves around or edits a draft). Daedlo then reports navigation as
@@ -218,7 +225,9 @@ The public session API also accepts a caller-supplied page and context.
   "…" come out garbled, labels like "Unsaved draft · Will save to …" never match
   and the adapter fails in a confusing way. See
   `integrations/roots-demo/synthetic-test.mjs` in the source repository.
-- **Let scripted checks end.** Checks that run inside a project's
+- **Let scripted checks end.** To repeat flows of the model, `--run FLOW` is
+  enough: it runs them without a viewer, prints PASS or FAIL and exits with 0
+  only when all of them passed. Checks that run inside a project's
   `createSession` finish before the viewer starts. Add `--exit-after-startup`
   so the command exits when they are done, and set `process.exitCode` in the
   project when a check fails.
@@ -297,8 +306,9 @@ Complete the assisted handoff against the exact installed package pair:
    observations and persistence evidence require separate records.
 4. Launch the CLI with `--report` pointing to a fresh file in a git-ignored
    report directory that you create before launch. When finished, send Ctrl+C
-   once and wait for finalization, or use `--exit-after-startup` for checks
-   that run inside `createSession`. Inspect the final session report and
+   once and wait for finalization, or use `--run` to repeat flows and
+   `--exit-after-startup` for checks that run inside `createSession`; both end
+   by themselves. Inspect the final session report and
    owned-resource cleanup before claiming success. The report file keeps up to
    1,000 completed runs in `runs`, so the flow and the negative case can share one
    report file. For each run, read `lastResult.passed`, `outcome` and `effect`,

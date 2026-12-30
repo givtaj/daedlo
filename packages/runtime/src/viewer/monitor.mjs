@@ -71,17 +71,29 @@ async function mutate(path, body) {
   return result;
 }
 
-function displayResult(result) {
+// The words for a flow that names another result than success and ended so.
+const asExpected = {
+  validation: "Refused, as expected",
+  recoverable_error: "Error, as expected",
+};
+
+function displayResult(result, progress) {
   if (!result) return;
   const outcome = result.outcome;
   const effect = result.effect;
+  // Compare with the named result only when the flow had an outcome and its
+  // cleanup is complete. One that was stopped or refused keeps the usual words.
+  const compared = result.expected && outcome && !result.cleanupFailed;
   // A guard refusal with no write attempted is a settled result, not an
   // unknown one. It is still never shown as an application success.
-  const kind =
-    outcome?.kind ||
-    (result.execution === "rejected" && effect?.status === "not_attempted"
-      ? "refused"
-      : "unknown");
+  const kind = compared
+    ? result.passed
+      ? "expected"
+      : "unexpected"
+    : outcome?.kind ||
+      (result.execution === "rejected" && effect?.status === "not_attempted"
+        ? "refused"
+        : "unknown");
   $("outcome-label").textContent =
     outcome?.label ||
     result.error ||
@@ -89,7 +101,12 @@ function displayResult(result) {
     (result.execution === "rejected"
       ? "Command rejected before execution"
       : "No confirmed application outcome");
-  $("outcome-kind").textContent = title(kind);
+  $("outcome-kind").textContent =
+    kind === "expected"
+      ? asExpected[result.expected]
+      : kind === "unexpected"
+        ? "Not as expected"
+        : title(kind);
   $("outcome-kind").hidden = false;
   $("outcome-kind").className = `pill outcome-${kind}`;
   const effectText =
@@ -98,6 +115,13 @@ function displayResult(result) {
       : effect;
   $("effect-label").textContent =
     `Execution: ${title(result.execution || "unknown")}${effectText ? ` · Application effect: ${title(effectText)}` : " · Persistence not confirmed by this result"}`;
+  if (compared) {
+    // The named result counts for the last step only, so name an earlier one.
+    const { step, total } = progress ?? {};
+    const early = step < total - 1 ? ` at step ${step + 1} of ${total}` : "";
+    $("effect-label").textContent +=
+      ` · Outcome: ${title(outcome.kind)}${early}, expected: ${title(result.expected)}`;
+  }
   if (result.cleanupFailed)
     $("effect-label").textContent += " · Owned transient cleanup incomplete";
   const operations = $("effect-operations");
@@ -267,7 +291,7 @@ function renderResults(driver) {
         ? `Finished ${text(result.finishedAt)}`
         : "Completion time unavailable",
     ].join(" · ");
-    displayResult(result);
+    displayResult(result, sameRun ? driver.progress : undefined);
   } else {
     delete $("last-result").dataset.attribution;
     delete $("last-result").dataset.outcome;
@@ -854,7 +878,10 @@ function renderFlow(driver, connected) {
             : index === completed && progress?.lastAction === step.command
               ? "interrupted"
               : "not-run";
-    return { label: label(step.command), status };
+    const last = index === steps.length - 1;
+    const done =
+      (last && run?.passed && asExpected[run.expected]) || "Finished";
+    return { label: label(step.command), status, done };
   });
   const key = JSON.stringify([driver.runId, connected, items, holding]);
   if (list.dataset.renderKey !== key) {
@@ -871,7 +898,7 @@ function renderFlow(driver, connected) {
           "span",
           "flow-step-state",
           {
-            done: "Finished",
+            done: item.done,
             current: !connected
               ? "Last observed"
               : holding

@@ -238,4 +238,10 @@ pub trait ApplicationModel {
     fn authorize_recipe(&self, _observation: &Observation<Self::Facts>, _id: &str) -> Result<()> {
         Ok(())
     }
+    /// How the last step of this recipe must end for the run to pass. Return
+    /// `Validation` for a recipe that shows a correct refusal. Every earlier
+    /// step must succeed, and the runtime refuses `Unknown` here.
+    fn expected_outcome(&self, _recipe: &str) -> OutcomeKind {
+        OutcomeKind::Success
+    }
 }

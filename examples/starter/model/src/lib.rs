@@ -69,6 +69,9 @@ impl ApplicationModel for StarterModel {
             "recipes":[{"id":"save_example","label":"Save an example note","steps":[
                 {"command":"edit","params":{"text":"Starter note","category":"plain"}},
                 {"command":"save","params":{}}
+            ]},{"id":"refuse_empty_note","label":"Refuse an empty note","steps":[
+                {"command":"edit","params":{"text":"","category":"plain"}},
+                {"command":"save","params":{}}
             ]}]
         })).expect("static starter descriptor");
         if self.invalid_select_constraint {
@@ -188,7 +191,8 @@ impl ApplicationModel for StarterModel {
                     && before.facts.category == after.facts.category =>
             {
                 match after.facts.phase {
-                    EditorState::Validation => {
+                    // The screen alone does not show that nothing was sent.
+                    EditorState::Validation if evidence["submitted"] == false => {
                         report(OutcomeKind::Validation, "Application requires a note")
                     }
                     EditorState::Recovery => report(
@@ -248,7 +252,7 @@ impl ApplicationModel for StarterModel {
         self.authorize(observation, &command)
     }
     fn authorize_recipe(&self, observation: &Observation<Facts>, id: &str) -> Result<()> {
-        if id != "save_example" {
+        if !matches!(id, "save_example" | "refuse_empty_note") {
             return Err(DriverError::new("unknown_recipe", "Unknown starter recipe"));
         }
         if !observation.facts.text.is_empty() && observation.facts.phase != EditorState::Saved {
@@ -264,6 +268,12 @@ impl ApplicationModel for StarterModel {
                 category: Category::Plain,
             },
         )
+    }
+    fn expected_outcome(&self, recipe: &str) -> OutcomeKind {
+        match recipe {
+            "refuse_empty_note" => OutcomeKind::Validation,
+            _ => OutcomeKind::Success,
+        }
     }
 }
 
@@ -301,6 +311,20 @@ mod tests {
                 .kind,
             OutcomeKind::Unknown
         ));
+    }
+    #[test]
+    fn refused_note_needs_proof_that_nothing_was_sent() {
+        let model = StarterModel::default();
+        let before = observation(EditorState::Draft, "");
+        let after = observation(EditorState::Validation, "");
+        for (evidence, expected) in [
+            (json!({"submitted":false}), OutcomeKind::Validation),
+            (json!({"submitted":true}), OutcomeKind::Unknown),
+            (json!({}), OutcomeKind::Unknown),
+        ] {
+            let outcome = model.verify(&before, &after, &Command::Save, &evidence);
+            assert_eq!(outcome.unwrap().kind, expected, "{evidence}");
+        }
     }
     #[test]
     fn unknown_facts_and_parameter_fields_are_rejected() {

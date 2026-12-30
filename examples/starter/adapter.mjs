@@ -63,6 +63,8 @@ export function createStarterAdapter(page, { timeoutMs = 5000 } = {}) {
       await requests.waitForIdle({ timeoutMs });
     },
     async evidence(command, before, after) {
+      if (command === "save" && after.facts.phase === "validation")
+        return { submitted: attempted };
       if (
         command !== "save" ||
         after.facts.phase !== "saved" ||

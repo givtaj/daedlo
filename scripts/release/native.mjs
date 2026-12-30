@@ -4,7 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { hostname } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { openNinja, readNinjaConfig } from "./ninja.mjs";
+import { openNinja, outliveTerminal, readNinjaConfig } from "./ninja.mjs";
 import { ninjaDirectory, ninjaRead, ninjaWrite } from "./ninja-manager.mjs";
 import { createNinjaServer } from "./ninja-server.mjs";
 import { prepareNativeFixture, readNativeFixture } from "./native-fixture.mjs";
@@ -804,6 +804,7 @@ export async function runNativeCli(
     ...(args[0] === "abandon" ? { reviewId: args[4] } : {}),
   };
   commandArguments(args[0], options);
+  outliveTerminal();
   let handle;
   const abort = new AbortController();
   const close = async () => {
@@ -812,15 +813,17 @@ export async function runNativeCli(
       try {
         await handle.close();
       } catch (e) {
-        process.stderr.write(`Shutdown deferred: ${e.message}\n`);
+        process.stderr.write(
+          `Shutdown deferred: ${e.message} Let a run finish, save or discard the draft, then press Ctrl+C again. If the page can no longer be observed, see docs/managed-abandonment.md.\n`,
+        );
       }
     }
   };
   const onSignal = () => {
     void close();
   };
-  process.on("SIGINT", onSignal);
-  process.on("SIGTERM", onSignal);
+  const signals = ["SIGINT", "SIGTERM", "SIGHUP"];
+  for (const name of signals) process.on(name, onSignal);
   try {
     handle = await command(args[0], args[2], {
       ...options,
@@ -837,8 +840,7 @@ export async function runNativeCli(
       await handle.closed;
     }
   } finally {
-    process.off("SIGINT", onSignal);
-    process.off("SIGTERM", onSignal);
+    for (const name of signals) process.off(name, onSignal);
   }
 }
 if (

@@ -190,9 +190,14 @@ In a `createAdapter` project, a step that did not pass also keeps the first 500
 characters of the page's visible text and a screenshot; `pageEvidence: false`
 in the project turns that off. A `createSession` project and a managed launcher keep
 neither unless they pass `pageEvidence: true` to `createDriverSession`. Treat a
-report with page evidence as private. For checks scripted inside `createSession`,
-add `--exit-after-startup` so the command ends, and set `process.exitCode` when a
-check fails.
+report with page evidence as private.
+
+To repeat flows without a viewer, add `--run FLOW` for each one instead of writing
+a script: the command prints PASS or FAIL per flow and exits with 0 only when all
+of them passed. For checks scripted inside `createSession`, add
+`--exit-after-startup` so the command ends, and set `process.exitCode` when a check
+fails. On GitHub this page can be ahead of the newest release: if `daedlo --help`
+does not list `--run`, your release does not have it yet.
 
 Persist the relevant completed `session.report({runId})` and customer assertions
 before later exploration. Completed reports are bounded in-memory records (latest

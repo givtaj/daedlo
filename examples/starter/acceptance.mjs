@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { runtime, runtimeUrl, chromium } from "./runtime.mjs";
 import { createStarterFixture } from "./fixture.mjs";
 import { createStarterAdapter } from "./adapter.mjs";
@@ -220,6 +223,26 @@ try {
       } finally {
         await monitor.close();
       }
+    },
+  );
+  await run(
+    "one command runs both flows and passes the expected refusal",
+    async () => {
+      // A flow that does not pass ends the command with exit code 1, which
+      // rejects here.
+      const { stdout } = await promisify(execFile)(process.execPath, [
+        fileURLToPath(new URL("./cli.mjs", runtimeUrl)),
+        "--project",
+        fileURLToPath(new URL("./project.mjs", import.meta.url)),
+        "--run",
+        "save_example",
+        "--run",
+        "refuse_empty_note",
+      ]);
+      assert.deepEqual(stdout.trimEnd().split("\n"), [
+        "PASS save_example: Exactly one matching note confirmed (outcome success, expected success, effect saved)",
+        "PASS refuse_empty_note: Application requires a note (outcome validation, expected validation, effect not_attempted)",
+      ]);
     },
   );
   await run(

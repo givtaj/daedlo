@@ -229,6 +229,9 @@ export async function createNinjaSupervisor({
           env,
           stdio: ["ignore", "ignore", "ignore", "ipc"],
           serialization: "json",
+          // Ctrl+C and a closed terminal signal the whole process group. Only
+          // the runner may answer: it checks the draft and keeps the report.
+          detached: process.platform !== "win32",
         },
       );
       exited = new Promise((resolve) =>

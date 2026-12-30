@@ -31,6 +31,15 @@ export const NINJA_CONTRACTS = Object.freeze({
   protocol: 1,
   capabilities: ["recipeContext:1"],
 });
+// Shutdown must also work after the terminal has closed. Open both streams now,
+// because opening one later blocks on macOS, and let writes to a closed terminal
+// or pipe fail. Any other failure, such as a full disk, stops the command.
+export function outliveTerminal() {
+  for (const stream of [process.stdout, process.stderr])
+    stream.on("error", (error) => {
+      if (error.code !== "EIO" && error.code !== "EPIPE") throw error;
+    });
+}
 export function createNinjaProvider(
   config,
   { fetchImpl = fetch, now = () => Date.now() } = {},
@@ -229,8 +238,9 @@ export async function runNinjaCli(args = process.argv.slice(2)) {
     port: 0,
   });
   process.stdout.write(`Ninja-Update: ${server.url}\n`);
+  outliveTerminal();
   let closing = false;
-  for (const signal of ["SIGINT", "SIGTERM"])
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"])
     process.on(signal, async () => {
       if (closing) return;
       closing = true;
