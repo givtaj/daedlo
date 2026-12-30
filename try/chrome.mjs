@@ -11,7 +11,7 @@ let answered = 0;
 const shop = createServer((request, response) => {
   if (request.url === "/answered") answered++;
   response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-  response.end(`<!doctype html><title>${titles[request.url] ?? "Other"}</title><h1>${request.url}</h1><input>${request.url === "/stuck" ? "<script>setTimeout(() => { alert('Wait for me'); fetch('/answered'); }, 500)</script>" : ""}`);
+  response.end(`<!doctype html><title>${titles[request.url] ?? "Other"}</title><h1>${request.url}</h1><input>${request.url === "/stuck" ? "<script>setTimeout(() => { confirm('Wait for me'); fetch('/answered'); }, 5000)</script>" : ""}`);
 });
 await new Promise((done) => shop.listen(0, "127.0.0.1", done));
 const origin = `http://127.0.0.1:${shop.address().port}`;
@@ -61,9 +61,10 @@ await start("one tab with the name", { args: ["--chrome-tab", "orders"], button:
 run("xdotool", "key", "ctrl+1"); await wait(700);
 await start("one tab, address given", { args: ["--chrome-tab", "ORDERS", "--chrome-address", `127.0.0.1:${port}`], button: allow, code: 0, says: "Using the tab \"Orders · Shop\" at ORIGIN.", inFront: "Orders" });
 run("google-chrome", ...flags, `${origin}/stuck`); await wait(2500);
-run("xdotool", "key", "ctrl+1"); await wait(1000);
-console.log(`a third tab waits in an alert, in front: ${front()}, answered: ${answered}`);
+run("xdotool", "key", "ctrl+1"); await wait(5000);
+console.log(`a third tab asks a question in the background, in front: ${front()}, answered: ${answered}`);
 await start("a tab that does not answer", { args: ["--chrome-tab", "orders"], button: allow, code: 1, says: "Could not read the title of every tab at ORIGIN", inFront: "Start" });
-console.log(`${answered ? "FAIL" : "pass"} the alert waits for the user: answered ${answered} times`);
+console.log(`${answered ? "FAIL" : "pass"} the question waits for the user: answered ${answered} times`);
+run("xdotool", "key", "ctrl+3"); await wait(1500); shot("the-question");
 try { process.kill(-chrome.pid, "SIGTERM"); } catch {}
 shop.close();
