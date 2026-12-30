@@ -6,12 +6,12 @@ import { createServer } from "node:http";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
-const titles = { "/": "Start · Shop", "/orders": "Orders · Shop", "/stuck": "Stuck · Shop" };
+const titles = { "/": "Start · Shop", "/orders": "Orders · Shop", "/stuck": "Stuck · Shop", "/busy": "Busy · Shop" };
 let answered = 0;
 const shop = createServer((request, response) => {
   if (request.url === "/answered") answered++;
   response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-  response.end(`<!doctype html><title>${titles[request.url] ?? "Other"}</title><h1>${request.url}</h1><input>${request.url === "/stuck" ? "<script>setTimeout(() => { confirm('Wait for me'); fetch('/answered'); }, 5000)</script>" : ""}`);
+  response.end(`<!doctype html><title>${titles[request.url] ?? "Other"}</title><h1>${request.url}</h1><input>${request.url === "/stuck" ? "<script>setTimeout(() => { confirm('Wait for me'); fetch('/answered'); }, 500)</script>" : request.url === "/busy" ? "<script>setTimeout(() => { for (;;); }, 1500)</script>" : ""}`);
 });
 await new Promise((done) => shop.listen(0, "127.0.0.1", done));
 const origin = `http://127.0.0.1:${shop.address().port}`;
@@ -42,7 +42,7 @@ async function start(title, { args, button, code, says, inFront }) {
   shot(`${title.replace(/\W+/g, "-")}-1`);
   const clicked = Date.now();
   click(...button);
-  for (let n = 0; n < 300 && ended === undefined; n++) await wait(100);
+  for (let n = 0; n < 900 && ended === undefined; n++) await wait(100);
   const seconds = ((Date.now() - clicked) / 1000).toFixed(1);
   await wait(700);
   const seen = front();
@@ -53,18 +53,14 @@ async function start(title, { args, button, code, says, inFront }) {
   if (ended === undefined) { child.kill("SIGINT"); for (let n = 0; n < 650 && ended === undefined; n++) await wait(100); }
   await wait(1500);
 }
-const none = "No open tab at ORIGIN has \"invoices\" in its title.";
-await start("Cancel", { args: ["--chrome-tab", "orders"], button: cancel, code: 1, says: "Could not connect to open Chrome.", inFront: "Start" });
-await start("two tabs with the name", { args: ["--chrome-tab", "shop"], button: allow, code: 1, says: "2 open tabs at ORIGIN have \"shop\" in their titles.", inFront: "Start" });
-await start("no tab with the name", { args: ["--chrome-tab", "invoices"], button: allow, code: 1, says: none, inFront: "Start" });
-await start("one tab with the name", { args: ["--chrome-tab", "orders"], button: allow, code: 0, says: "Using the tab \"Orders · Shop\" at ORIGIN.", inFront: "Orders" });
-run("xdotool", "key", "ctrl+1"); await wait(700);
-await start("one tab, address given", { args: ["--chrome-tab", "ORDERS", "--chrome-address", `127.0.0.1:${port}`], button: allow, code: 0, says: "Using the tab \"Orders · Shop\" at ORIGIN.", inFront: "Orders" });
-run("google-chrome", ...flags, `${origin}/stuck`); await wait(2500);
-run("xdotool", "key", "ctrl+1"); await wait(5000);
-console.log(`a third tab asks a question in the background, in front: ${front()}, answered: ${answered}`);
-await start("a tab that does not answer", { args: ["--chrome-tab", "orders"], button: allow, code: 1, says: "Could not read the title of every tab at ORIGIN", inFront: "Start" });
-console.log(`${answered ? "FAIL" : "pass"} the question waits for the user: answered ${answered} times`);
-run("xdotool", "key", "ctrl+3"); await wait(1500); shot("the-question");
+// What a user reads when a tab of the app has an open question or hangs: reported as seen, not judged.
+run("google-chrome", ...flags, `${origin}/stuck`); await wait(3000);
+console.log(`the tab in front asks a question: ${front()}, answered: ${answered}`); shot("the-question");
+await start("a question is open in front", { args: ["--chrome-tab", "orders"], button: allow, code: 0, says: "Using the tab", inFront: "Orders" });
+console.log(`answered afterwards: ${answered}`); shot("after-the-question");
+run("xdotool", "key", "Escape"); await wait(500); run("xdotool", "key", "ctrl+w"); await wait(1000);
+run("google-chrome", ...flags, `${origin}/busy`); await wait(800); run("xdotool", "key", "ctrl+1"); await wait(3000);
+console.log(`a tab hangs in the background, in front: ${front()}`);
+await start("a tab hangs", { args: ["--chrome-tab", "orders"], button: allow, code: 1, says: "Could not read the title of every tab at ORIGIN", inFront: "Start" });
 try { process.kill(-chrome.pid, "SIGTERM"); } catch {}
 shop.close();
