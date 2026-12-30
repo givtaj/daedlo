@@ -6,7 +6,7 @@ import test from "node:test";
 
 const sourceSite = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const site = resolve(process.env.DAEDLO_WEBSITE_ROOT ?? sourceSite, "public");
-const sampleCommit = "585d09a4beef70dd1eea571d6b82d7680a1b46f6";
+const sampleCommit = "997eb65bef6e495b3edeccec0199a91551101fa5";
 const plain = (html) =>
   html
     .replace(/<[^>]*>/g, "")
@@ -166,7 +166,7 @@ test("the sample save is the first thing a docs reader meets, with requirements 
     "Both checks have already finished, so the final result should say Rejected, with a Refused label. That refusal is the expected result.",
     "If the command exits, read the first error in the terminal, find it in this list, correct it and run npm run sample:save again.",
     "For a Rust or linker error, check rustup show active-toolchain in the extracted folder and your native build tools.",
-    "Follow this page for the sample, not the README inside the ZIP: its install command lacks --no-remove and can delete browsers that other projects use. Its Contribute from source section also names exact Node and npm versions and extra build steps that the sample does not need.",
+    "The README inside the ZIP starts with the same three commands. Its Contribute from source section names exact Node and npm versions and extra build steps that the sample does not need.",
   ])
     assert.ok(copy.includes(sentence), `The sample section is missing: ${sentence}`);
   assert.doesNotMatch(
