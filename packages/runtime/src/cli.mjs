@@ -34,7 +34,7 @@ Either may add ready({page,context,signal}) and readyTimeoutMs (default 15000):
 the CLI waits for ready after opening the page, before the first observation.
 Use it for single-page apps that draw after the browser's load event.
 The two creation routes are mutually exclusive. By default the CLI starts its own browser.
---report               When the CLI stops, write the session report and every completed run's report.
+--report               When the CLI stops, write the session report and the reports of up to 1,000 completed runs.
 --run                  Run this flow of the model without a viewer, print PASS or FAIL, and exit.
                        The exit code is 0 only when the flow passed. Repeat --run to run more
                        flows in that order; the first one that does not pass is the last to run.

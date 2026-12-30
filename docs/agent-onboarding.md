@@ -13,7 +13,9 @@ follow the instructions bundled with the selected version.
 This guide covers **0.1.4-alpha.14**, an assisted alpha for **macOS arm64 with a
 coding agent**, covering one agreed existing application flow and a relevant
 negative case. Exact package and representative-flow results belong to the
-selected kit's `release.json`; current publication status belongs in the
+selected kit's published
+`https://daedlo.com/downloads/VERSION/release.json`; current publication status
+belongs in the
 [verification record](https://github.com/givtaj/daedlo/blob/main/docs/verification.md).
 This guide does not establish acceptance for a new customer. Earlier public-preview
 and Roots candidate results retain their own identities. Linux, Windows, agents
@@ -295,6 +297,8 @@ Complete the assisted handoff against the exact installed package pair:
 2. Run the agreed flow and negative case through the visible viewer. Check the
    actual fields and application outcomes; record independent persistence
    assertions for any save and a no-write assertion where rejection requires it.
+   Read the stored data again a few seconds later, before any reload: a late
+   second write shows only then.
 3. Preserve the customer assertions and useful completed reports. The runtime
    retains only the latest 16 completed reports in memory. An integration using
    the session API can capture `session.report({runId})` after each run or
@@ -305,8 +309,8 @@ Complete the assisted handoff against the exact installed package pair:
    once and wait for finalization, or use `--run` to repeat flows and
    `--exit-after-startup` for checks that run inside `createSession`; both end
    by themselves. Inspect the final session report and
-   owned-resource cleanup before claiming success. The report file keeps every
-   completed run in `runs`, so the flow and the negative case can share one
+   owned-resource cleanup before claiming success. The report file keeps up to
+   1,000 completed runs in `runs`, so the flow and the negative case can share one
    report file. For each run, read `lastResult.passed`, `outcome` and `effect`,
    not `ok`. The file is written at shutdown and is not crash-proof.
 5. If cleanup fails, retain the reported handles, investigate the owned resource,

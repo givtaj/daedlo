@@ -258,7 +258,7 @@ export async function checkPublicLaunchBrowser({
       const runText = await run.innerText();
       for (const step of [
         /Download the sample/,
-        /npm ci\s+npx playwright install chromium\s+npm run sample:save/,
+        /npm ci\s+npx playwright install --no-remove chromium\s+npm run sample:save/,
         /Open the viewer it prints/,
         /Exactly one matching note/,
         /Draft kept, still 1 note/,
@@ -433,12 +433,12 @@ export async function checkPublicLaunchBrowser({
       const viewer = record.locator(
         'a[href="/checkin-today.png"] img[src="/checkin-today.png"]',
       );
-      assert.ok(await viewer.isVisible(), "Show the illustrated Roots check-in");
+      assert.ok(await viewer.isVisible(), "Show the recorded Roots check-in");
       await viewer.scrollIntoViewIfNeeded();
       await viewer.evaluate((img) => img.decode());
       assert.deepEqual(
         await viewer.evaluate((img) => [img.naturalWidth, img.naturalHeight]),
-        [1366, 905],
+        [1366, 900],
       );
       const summary = await record.innerText();
       for (const fact of [
@@ -448,7 +448,7 @@ export async function checkPublicLaunchBrowser({
         /0 writes on reload/i,
         /independent.*API/i,
         /Roots, our own app/i,
-        /alpha\.13 source/i,
+        /alpha\.14 source/i,
         /synthetic/i,
       ])
         assert.match(summary, fact);
@@ -766,7 +766,7 @@ export async function checkPublicLaunchBrowser({
     await checkDocsCopy(browser, origin, {
       path: "/docs",
       body: ".docs-body",
-      expected: "npm ci\nnpx playwright install chromium\nnpm run sample:save",
+      expected: "npm ci\nnpx playwright install --no-remove chromium\nnpm run sample:save",
     });
     receipt.checks.push({
       name: "docs page commands, the sample's three included, copy exactly and remain available with clipboard access or JavaScript disabled",
