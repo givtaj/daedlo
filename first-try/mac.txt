@@ -1,0 +1,12 @@
+xcode-select --install
+touch ~/.zshrc
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+. "$HOME/.nvm/nvm.sh"
+nvm install 24
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+. "$HOME/.cargo/env"
+git clone https://github.com/givtaj/daedlo.git
+cd daedlo
+npm ci
+npx playwright install --no-remove chromium
+npm run sample:save
