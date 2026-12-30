@@ -2,7 +2,7 @@
 
 Install this recorder to drive a project from its local CLI. Save can use a healthy slow status reply. Stop requires fresh control status for the current run. A delayed request carrying an earlier run ID receives HTTP 409.
 
-The GitHub prerelease identifier is `universal-recorder-v0.1.0-alpha.7` and the package is `@daedlo/universal-runtime@0.1.0-alpha.7`. The workspace kit `universal-v0.1.0-alpha.7` has its own distribution, containing workspace alpha.7, recorder alpha.6 and Rust SDK alpha.9. Its original assets and checksums remain available. This recorder is distributed as a GitHub tarball.
+The GitHub prerelease identifier is `universal-recorder-v0.1.0-alpha.7` and the package is `@daedlo/universal-runtime@0.1.0-alpha.7`. The workspace kit `universal-v0.1.0-alpha.8` has its own distribution, containing workspace alpha.8, recorder alpha.6 and Rust SDK alpha.9. Its original assets and checksums remain available. This recorder is distributed as a GitHub tarball.
 
 ## Install the verified archive
 
@@ -47,11 +47,11 @@ Start with [AGENTS.md](../AGENTS.md), shared by Codex and Claude Code. The follo
 
 ## The recorder on main
 
-`main` holds recorder `0.1.0-alpha.8`, an unreleased candidate. It has no release tag, download or install guide, and the alpha.7 archive above stays the published recorder. The candidate's help names its own command, `daedlo-universal-runtime`. Each full CI run packs it, installs it in a fresh consumer, repeats the installed viewer, CLI and timing checks, then records one notebook run into the published alpha.7 workspace and reopens that run from history.
+`main` holds recorder `0.1.0-alpha.8`, an unreleased candidate. It has no release tag, download or install guide, and the alpha.7 archive above stays the published recorder. The candidate's help names its own command, `daedlo-universal-runtime`. Each full CI run packs it, installs it in a fresh consumer, repeats the installed viewer, CLI and timing checks, then records one notebook run into the alpha.8 workspace and reopens that run from history.
 
-Without `--recorder-only`, the release script rebuilds the published alpha.7 kit, which bundles recorder alpha.6. That works only from the `universal-v0.1.0-alpha.7` tag. On `main` the script stops and names the tag.
+Without `--recorder-only`, the release script builds the Universal alpha.8 kit. It packs the workspace from the checkout and recorder alpha.6 from the commit that released it, so it needs a full clone.
 
-Publishing alpha.8 is a separate maintainer decision.
+Publishing recorder alpha.8 is a separate maintainer decision.
 
 ## Continuing work
 

@@ -131,33 +131,33 @@ test("standalone recorder archives bind every member to the committed recorder a
   await assert.rejects(fs.stat(dirtyOutput), { code: "ENOENT" });
 });
 
-test("the frozen kit build names its tag when the checkout holds a newer recorder", async (t) => {
-  const dir = await fs.mkdtemp(join(tmpdir(), "universal-kit-refusal-"));
+test("the kit packs this checkout's workspace with the published recorder", async (t) => {
+  const dir = await fs.mkdtemp(join(tmpdir(), "universal-kit-"));
   t.after(() => fs.rm(dir, { recursive: true, force: true }));
   const root = fileURLToPath(new URL("../", import.meta.url));
   const { version } = JSON.parse(
-    await fs.readFile(
-      join(root, "packages/universal-runtime/package.json"),
-      "utf8",
-    ),
+    await fs.readFile(join(root, "packages/universal/package.json"), "utf8"),
   );
-  // The published alpha.7 kit bundles recorder alpha.6. This checkout packs a
-  // newer recorder from the shared runtime, so the kit is rebuilt from its tag.
-  assert.notEqual(version, "0.1.0-alpha.6");
   const output = join(dir, "kit");
   const result = spawnSync(
     process.execPath,
     ["scripts/release/universal.mjs", "--output", output],
     { cwd: root, encoding: "utf8" },
   );
-  assert.notEqual(result.status, 0);
-  assert.match(
-    result.stderr,
-    /universal-v0\.1\.0-alpha\.7/,
-    "Name the tag that reproduces the published kit",
+  assert.equal(result.status, 0, result.stderr);
+  // This checkout holds a newer recorder. The kit keeps the published bytes.
+  const recorder = "daedlo-universal-runtime-0.1.0-alpha.6.tgz";
+  assert.deepEqual((await fs.readdir(output)).sort(), [
+    "UNIVERSAL_RUNTIME_VERIFICATION.json",
+    "UNIVERSAL_SHA256SUMS",
+    "UNIVERSAL_VERIFICATION.json",
+    "daedlo-universal-" + version + ".tgz",
+    recorder,
+  ]);
+  assert.equal(
+    createHash("sha256")
+      .update(await fs.readFile(join(output, recorder)))
+      .digest("hex"),
+    "40c49a9152870bd31a0df87354f0ef55c00830f6a6d41da9c4e1155d09cc261a",
   );
-  assert.match(result.stderr, /--recorder-only/);
-  assert.match(result.stderr, new RegExp(version.replaceAll(".", "\\.")));
-  assert.doesNotMatch(result.stderr, /AssertionError/);
-  await assert.rejects(fs.stat(output), { code: "ENOENT" });
 });

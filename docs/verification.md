@@ -1696,7 +1696,7 @@ four-file backup and restored the complete history listing and run report.
 Both matched the originals byte for byte. A second installation in a macOS
 account matched all 111 files in the verified archive and read the expected
 synthetic run report from a fresh login shell.
-[Installation, live recording and restore](universal-alpha7-release.md)
+[Installation, live recording and restore](https://github.com/givtaj/daedlo/blob/universal-v0.1.0-alpha.7/docs/universal-alpha7-release.md)
 
 ## Universal alpha.6 with live recording — 2026-11-27
 

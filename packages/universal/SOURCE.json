@@ -2,13 +2,19 @@
   "schemaVersion": 1,
   "kind": "daedlo-universal",
   "name": "@daedlo/universal",
-  "version": "0.1.0-alpha.7",
+  "version": "0.1.0-alpha.8",
   "source": {
     "commit": "3587be1cb084720656e1682ef46d8bc02cb2f93a",
     "dirty": false,
     "treeSha256": "14fb0cc28f9e7a9373476c72a256439fa62250d51a3b1ec2b2f7f7d1403922a8"
   },
-  "changedSinceSource": ["vendor/tools/docs/ninja-update.md"],
+  "changedSinceSource": [
+    "README.md",
+    "THIRD_PARTY_NOTICES.md",
+    "package.json",
+    "vendor/tools/SOURCE.json",
+    "vendor/tools/docs/ninja-update.md"
+  ],
   "bundledTools": {
     "version": "0.1.4-alpha.9",
     "archiveSha256": "3b69a7d9685ecaf3c2fd06cc0e17b871b2a75f408a18b383624f44b78a83122f",
@@ -23,12 +29,12 @@
     {
       "file": "package.json",
       "bytes": 515,
-      "sha256": "ec4826f8d66259de76ab6bf4388112ffd69934979ed479eef6244815ec25f5a7"
+      "sha256": "95875797976fddf42af811cdde1e5295b2aa41d54c463e3f1745000f31f60bb9"
     },
     {
       "file": "README.md",
-      "bytes": 24840,
-      "sha256": "994519b21c47f407409096277aba06b1e1fc9903ccb4c617633f55a0d97c4d8b"
+      "bytes": 24687,
+      "sha256": "cf164747d0b0f6261c7cdf8f331ca9bdb1f8d976d1849c9b7b11fa8928929b54"
     },
     {
       "file": "src/archive-http.mjs",
@@ -142,8 +148,8 @@
     },
     {
       "file": "THIRD_PARTY_NOTICES.md",
-      "bytes": 484,
-      "sha256": "8dfe50c957072516ee4326f841f96451f0cfcb50efca5e1f4acc2cc84e27fdd8"
+      "bytes": 477,
+      "sha256": "71fbeb01a17430bf0dfc08ed121c370ec55fab189af755eba00718b49d60fdf0"
     },
     {
       "file": "vendor/tools/docs/agent-onboarding.md",

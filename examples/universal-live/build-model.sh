@@ -22,9 +22,9 @@ cp "$source_dir/Cargo.toml" "$source_dir/package.json" "$source_dir/package-lock
 cp -R "$source_dir/examples/notebook" "$source_dir/examples/notebook-engine" "$source_dir/examples/universal-live" "$model/examples/"
 tar -xzf "$sdk" -C "$model/crates/daedlo-engine" --strip-components=1
 # Keep the tagged model and all third-party dependency pins. Only the SDK changes.
-sed 's/=0\.1\.4-alpha\.12/=0.1.4-alpha.9/' "$source_dir/examples/notebook-engine/Cargo.toml" > "$model/examples/notebook-engine/Cargo.toml"
+sed '/^daedlo-engine = / s/version = "[^"]*"/version = "=0.1.4-alpha.9"/' "$source_dir/examples/notebook-engine/Cargo.toml" > "$model/examples/notebook-engine/Cargo.toml"
 sed '/^name = "daedlo-engine"$/ {
   n
-  s/"0\.1\.4-alpha\.12"/"0.1.4-alpha.9"/
+  s/"[^"]*"/"0.1.4-alpha.9"/
 }' "$source_dir/Cargo.lock" > "$model/Cargo.lock"
 cargo build --locked --manifest-path "$model/Cargo.toml" --target-dir "$model/target" -p notebook-engine
