@@ -84,7 +84,7 @@ one, check every `lastResult.page` and `screenshot` in it, or delete them.
 
 Nothing is kept from the page in three cases: the step's outcome was the expected
 one (`success`, or the one that the model names for the flow), even if its cleanup
-failed afterwards; the step was stopped before its outcome was known; or the page
+failed afterwards; the step was stopped before the page was read; or the page
 could not be read within a few seconds.
 
 The CLI turns `pageEvidence` on for `createAdapter` projects; `pageEvidence: false`
