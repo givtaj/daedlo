@@ -74,9 +74,8 @@ captions, but not presentation command parameters.
 model command/recipe availability. `snapshot.presentation` separates the current
 stage, countdown and phase (`executing`, `holding`, `finished`) from presentation
 status (`running`, `completed`, `halted`, `stopped`). The viewer labels an executing
-caption as an intended stage. A holding caption follows a step that the model
-verified with the expected outcome, but a caption alone is never application or
-persistence evidence.
+caption as an intended stage. A holding caption follows successful model
+verification, but a caption alone is never application or persistence evidence.
 
 The result and completed run report include presentation progress and halt reason,
 with stage/hold/advance events. Execution, application outcome and effect remain

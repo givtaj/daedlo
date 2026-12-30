@@ -1,5 +1,58 @@
 # Verification record
 
+## Sample download moved to today's source · December 30, 2026
+
+**PASS — the new ZIP on a new Linux machine, the same source on a new Mac, and
+the website tests on the full staged site.** The homepage, Get started and docs
+now link the ZIP of `997eb65`, the merge of pull request 123, and name its folder
+`daedlo-997eb65…`. The README in that ZIP starts with the same three commands as
+the docs page, so the page no longer sends readers past it.
+
+- **PASS on GitHub's Linux** ([run 52732369036](https://github.com/givtaj/daedlo/actions/runs/52732369036)).
+  A new user on a bare Ubuntu 24.04 followed the docs page with Node 24.24.0:
+  ZIP by curl, extracted by unzip, then the three commands. The third stopped
+  because browser libraries were missing. After the page's `--with-deps` command
+  it printed the viewer's address in 14.8 s. The viewer ended on Rejected with
+  the Refused label, both reports were written, and Ctrl+C closed it in 0.6 s.
+- **PASS on GitHub's Mac** ([run 52729035437](https://github.com/givtaj/daedlo/actions/runs/52729035437)).
+  The same commit, cloned with Git instead of downloaded, went from `npm ci` to
+  the viewer's address in 38 s, with Node 24.24.0 on macOS 15.8.3, arm64.
+- **PASS** for the 140 website tests and `acceptance.mjs` on the staged site
+  (rc.1 to alpha.14 and the live signed feed), `npm run check` and the public
+  metadata check, on the Mac mini with Node 24.22.2.
+- **PASS** for the same website tests and the four browser checks (`checkin`,
+  `onboarding`, `public-launch` and `site-style`) at GitHub, on the site built as
+  the publisher builds it, signed with a throwaway key
+  ([run 52732941544](https://github.com/givtaj/daedlo/actions/runs/52732941544),
+  job "Node 24"; the run ends as failed on purpose, before the other suites).
+- **NOT RUN:** the ZIP on a Mac. GitHub had no free one.
+
+## Roots lounge recording · December 28, 2026
+
+**PASS locally.** On `codex/roots-lounge`, the [homepage capture](../website/public/checkin-today.png)
+and [replay](../website/public/checkin.html) use a new [recording](../website/public/checkin-evidence.json).
+Daedlo source `2df4c3a` (alpha.14) drove Roots `2666df35` with Chromium 151,
+a local Worker and disposable D1 data. The seeded recording uses the simulation
+fixture. The public demo entry is tested separately by Roots.
+
+- **PASS** for a normal save, a dropped reply followed by the identical retry,
+  and a comparison with the note removed. Each left one active row and made
+  zero writes on reload. The altered comparison returned unknown. Both Rust
+  model tests passed. The fixture cleaned up. Only the four reviewed PNGs
+  and the sanitized receipt are in the website.
+- **PASS** for all 140 staged website tests, both release content checks,
+  site acceptance, onboarding, public launch, site styles and the interactive
+  replay, including 320, 390 and 1366 px, keyboard and JavaScript disabled.
+  The new version assertion first caught alpha.13 in the previous recording.
+  The homepage now uses the 1366 × 900 capture. The date on the receipt,
+  replay and run index matches the new recording. The November Journal
+  recording remains in the archive with its original provenance.
+- **PASS** for `npm run check`, public metadata and local manifest generation.
+  The release stager verified the 13 existing archives and signed preview
+  catalog. The site acceptance inventory has 102 entries.
+- **NOT RUN** for remote CI or publication. This candidate runs only on
+  loopback. Keep the existing hosted Roots link for eventual deployment.
+
 ## Alpha.14 release checks · December 23, 2026
 
 **The alpha.14 kit passed its installed checks on macOS arm64, and a signed

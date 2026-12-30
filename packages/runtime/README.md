@@ -72,18 +72,21 @@ from the latest 16 runs, or `null` when unavailable. Its captured result, identi
 resources and run-only events do not change with later commands or caller edits.
 At most 200 events are retained; `eventRange` gives the first/last sequence and
 `retainedFirst`/`truncated` so partial history is explicit. These in-memory reports
-contain public summaries, not raw facts, command parameters or persistence proof.
+contain summaries, not raw facts, command parameters or persistence proof. The
+runtime puts page content into them only as page evidence, described below.
 The session view's `completedRunsEvicted` counts reports dropped from memory, and
 `session.onRunCompleted(listener)` receives a copy of every completed report as it
 finishes.
 
 `ok:true` only says a step ran. `passed` is true only for a completed step with
-outcome `success`, or for a flow with the outcome that the model's
-`expected_outcome` names; check it (or `outcome.kind`) to know whether a step worked.
-With `pageEvidence:true`, a step that did not pass keeps `lastResult.page.text`
-(up to 500 characters of visible text, never form field text) and its completed
-report keeps a JPEG screenshot with form fields masked. Treat those reports as
-private. A command descriptor may declare `writes:true|false`: effects only from
+outcome `success`; check it (or `outcome.kind`) to know whether a step worked.
+With `pageEvidence` on, a step that did not pass keeps `lastResult.page.text`
+(the first 500 characters of visible text, never form field text) and its
+completed report keeps a JPEG screenshot. The runtime masks the form fields that it
+finds, but it can miss one, and nothing else is masked, so treat those reports as
+private. The CLI turns `pageEvidence` on for `createAdapter` projects;
+`pageEvidence:false` in the project turns it off.
+A command descriptor may declare `writes:true|false`: effects only from
 `writes:false` commands report `not_attempted` without calling `effectStatus()`,
 and an attempted `writes:true` command cannot report `not_attempted`.
 `x.fill(locator, value, {instant:true})` enters long text in one guarded step.
@@ -98,7 +101,7 @@ runtime preserves execution/outcome/effect evidence, sets `ok:false` and
 
 `daedlo --project ./project.mjs` launches a new owned browser. The trusted
 project module exports `createProject({resources})`, returning either
-`{url,enginePath,createAdapter({page,context}),identity?,presentations?}` or
+`{url,enginePath,createAdapter({page,context}),identity?,presentations?,pageEvidence?}` or
 `{url,createSession({page,context,resources,signal,ownSession})}`. These routes are
 mutually exclusive. The default adapter route is unchanged. The custom route
 returns a complete `DriverSession` facade; its `report().identity.model` must
@@ -109,9 +112,8 @@ The CLI itself does not run sign-in or authored commands during startup.
 Either route may add `ready({page,context,signal})`: the CLI awaits it after
 opening `url` and before the first observation, so single-page apps can draw
 first. It times out after `readyTimeoutMs` (default 15000) and the error says
-what the page showed. `--report PATH` keeps every completed run in `runs`.
-`--run FLOW` runs a flow without a viewer, prints PASS or FAIL and exits with 0
-only when it passed; repeat it to run more flows.
+what the page showed. `--report PATH` keeps up to 1,000 completed runs in `runs`;
+`runsOmitted` counts any that are missing.
 `--exit-after-startup` exits once startup finishes, without a viewer, for checks
 scripted inside `createSession`; the project sets `process.exitCode` on failure.
 
@@ -144,6 +146,19 @@ selected page, preserving its draft and sign-in. Choose **Disconnect** in the
 viewer or press Ctrl+C in the terminal when finished. The tab and Chrome stay
 open. Closing the tab or navigating it to another site ends the attachment.
 
+When your coding agent starts Daedlo, name the tab in the command. Sign in and
+open the app in Chrome first:
+
+```sh
+daedlo --project ./project.mjs --use-my-open-chrome --chrome-tab "Orders"
+```
+
+Daedlo then asks nothing in the terminal, and you only choose **Allow** in
+Chrome. The name is a part of the tab's title; upper and lower case don't matter.
+Exactly one open tab at the project's origin must have it. Daedlo brings that tab
+to the front and prints its title. Otherwise it stops and leaves your tabs as
+they are.
+
 ### Project resource ownership
 
 Register owned fixture resources with `resources.own(handle,{label,close})`; use
@@ -156,10 +171,9 @@ Closable invalid returns are also acquired before validation so they can be clea
 A factory that throws before returning has no active session: its registered partial
 resources are cleaned, but `--report` is not written for that unreturned session.
 
-Ctrl+C or a closed terminal window immediately aborts the factory's `signal`, then
-waits for startup and active runs to settle before closing owned resources. A
-factory that performs startup actions must stop its facade on abort and check the
-signal before each next action:
+Ctrl+C immediately aborts the factory's `signal`, then waits for startup and active
+runs to settle before closing owned resources. A factory that performs startup
+actions must stop its facade on abort and check the signal before each next action:
 
 ```js
 async function createSession({page, context, signal, ownSession}) {

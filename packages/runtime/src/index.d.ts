@@ -45,8 +45,6 @@ export interface Descriptor {
   recipes: Array<{
     id: string;
     label: string;
-    /** How the last step must end for the flow to pass; default `success`. */
-    expects?: "success" | "validation" | "recoverable_error";
     steps: Array<{ command: string; params: Record<string, unknown> }>;
   }>;
 }
@@ -215,7 +213,7 @@ export interface PageEvidence {
 export interface Result {
   /** The step ran to the end. It does not say the step succeeded: see `passed`. */
   ok: boolean;
-  /** True only for `execution:"completed"` with outcome `success`, or the outcome its flow expects, and complete cleanup. Persistence stays in `effect`. */
+  /** True only for `execution:"completed"` with outcome `success` and complete cleanup. Persistence stays in `effect`. */
   passed: boolean;
   execution: "completed" | "rejected" | "failed" | "stopped";
   runId?: string;
@@ -235,8 +233,6 @@ export interface Result {
     kind: "success" | "validation" | "recoverable_error" | "unknown";
     label: string;
   };
-  /** Set only when the flow expects another outcome than success. */
-  expected?: "validation" | "recoverable_error";
   effect: EffectReport;
   /** First integration-recorded failed check, retained independently of events. */
   firstFailure?: FirstFailure;

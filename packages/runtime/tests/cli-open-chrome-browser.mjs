@@ -145,11 +145,11 @@ test(
         fileURLToPath(new URL("../src/cli.mjs", import.meta.url));
       const env = { ...process.env, PLAYWRIGHT_MODULE: wrapper };
       delete env.CHROMIUM;
-      async function startCli() {
+      async function startCli(...named) {
         log = "";
         child = spawn(
           process.execPath,
-          [cli, "--project", project, "--use-my-open-chrome"],
+          [cli, "--project", project, "--use-my-open-chrome", ...named],
           {
             cwd: root,
             env,
@@ -161,7 +161,9 @@ test(
           stream.on("data", (data) => {
             log += data.toString();
           });
-        await waitForOutput(/Press Enter/i);
+        // With a tab's name nobody is at the terminal.
+        if (named.length) child.stdin.end();
+        else await waitForOutput(/Press Enter/i);
       }
       async function waitForOutput(pattern) {
         const deadline = Date.now() + 10000;
@@ -244,6 +246,45 @@ test(
         (await ui.request.get(reattachedViewer + "/status")).status(),
         200,
       );
+
+      // This connection stands for the user, who goes on using another tab.
+      const dialogs = [];
+      context.on("dialog", (dialog) => dialogs.push(dialog));
+      const stillOpen = async (count) => {
+        for (const end = Date.now() + 10000; dialogs.length < count; ) {
+          assert.ok(Date.now() < end, "No dialog appeared");
+          await delay(25);
+        }
+        await delay(1000);
+        assert.equal(dialogs.length, count);
+        return dialogs.at(-1);
+      };
+      await unrelated.locator("textarea").click();
+      const answer = unrelated.evaluate(() => confirm("Delete the draft?"));
+      await (await stillOpen(1)).accept();
+      assert.equal(await answer, true);
+      await unrelated.evaluate(() =>
+        addEventListener("beforeunload", (event) => event.preventDefault()),
+      );
+      await unrelated.close({ runBeforeUnload: true });
+      await (await stillOpen(2)).dismiss();
+      assert.equal(
+        await unrelated.locator("textarea").inputValue(),
+        "Other draft",
+      );
+      // "Leave site?" in the selected tab waits too, and the terminal says so.
+      await note.click();
+      await note.fill("Draft in the selected tab");
+      await target.evaluate(() => {
+        onbeforeunload = (event) => event.preventDefault();
+      });
+      await target.close({ runBeforeUnload: true });
+      await (await stillOpen(3)).dismiss();
+      await target.evaluate(() => {
+        onbeforeunload = null;
+      });
+      assert.equal(await note.inputValue(), "Draft in the selected tab");
+      await waitForOutput(/Chrome asks "Leave site\?" in the selected tab/);
       const [afterLeavingSite] = await Promise.all([
         once(child, "close", { signal: AbortSignal.timeout(10000) }),
         target.goto(otherOrigin),
@@ -259,6 +300,34 @@ test(
         "Other draft",
       );
       assert.equal(app.signIns(), 1);
+
+      const secondTab = await context.newPage();
+      await secondTab.goto(app.url);
+      await startCli("--chrome-tab", "notebook");
+      await waitForOutput(/Daedlo monitor: /);
+      assert.match(
+        log,
+        new RegExp(
+          `Using the tab "Notebook · driver example" at ${app.url}\\.`,
+        ),
+      );
+      assert.doesNotMatch(log, /Press Enter|Private unrelated tab/);
+      await Promise.all([
+        once(child, "close", { signal: AbortSignal.timeout(10000) }),
+        target.goto(otherOrigin),
+      ]);
+      assert.equal(secondTab.url(), app.url + "/");
+
+      await target.goto(protectedUrl);
+      await secondTab.goto(protectedUrl);
+      await startCli("--chrome-tab", "notebook");
+      assert.deepEqual(
+        await once(child, "close", { signal: AbortSignal.timeout(10000) }),
+        [1, null],
+      );
+      assert.match(log, /2 open tabs at .* have "notebook" in their titles/);
+      assert.doesNotMatch(log, /Daedlo monitor:/);
+      assert.equal(target.url(), protectedUrl);
     } finally {
       if (child && child.exitCode === null && child.signalCode === null) {
         child.kill("SIGKILL");
