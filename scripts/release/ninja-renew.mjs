@@ -477,19 +477,19 @@ class RenewalSizeError extends Error {
     super("Renewal response exceeds bounded size");
   }
 }
-// A served public asset differs from the prepared manifest. The bounded
-// post-activation window may wait only when the edge demonstrably still serves the
-// previous deployment: the exact feed that the pre-activation check saw live.
+// A served public asset differs from the prepared manifest.
 class LiveAssetMismatchError extends Error {
-  constructor(path, previousDeployment) {
+  constructor(path) {
     super(`Live public asset differs from prepared manifest: ${path}`);
     this.path = path;
-    this.previousDeployment = previousDeployment;
   }
 }
 class LiveAvailabilityError extends Error {
-  constructor(code) {
-    super(`Live asset availability failed: ${code}`);
+  constructor(code, waitedFor) {
+    super(
+      `Live asset availability failed: ${code}` +
+        (waitedFor ? ` after waiting for ${waitedFor}` : ""),
+    );
     this.code = code;
   }
 }
@@ -499,7 +499,11 @@ const LIVE_AVAILABILITY_ATTEMPTS = 25;
 function liveRemaining(s) {
   if (!s.liveWindow) return 30000;
   const remaining = Math.floor(s.liveWindow.deadline - s.liveWindow.now());
-  if (remaining <= 0) throw new LiveAvailabilityError("deadline_exceeded");
+  if (remaining <= 0)
+    throw new LiveAvailabilityError(
+      "deadline_exceeded",
+      s.liveWindow.waitedFor,
+    );
   return remaining;
 }
 function liveWallClock(s) {
@@ -1167,24 +1171,6 @@ export async function verifyNinjaRenewal({ output } = {}, deps = {}) {
     manifestFiles: p.manifest.files.length,
   };
 }
-/** Only during the bounded post-activation window, a mismatch is checked against
- * the previous deployment. The feed changes in every publication, so the exact
- * pre-activation feed (served directly, or read once as a witness) identifies a
- * response from the previous Worker version. Anything else stays a failure. */
-async function liveAssetMismatch(url, p, s, servedFeed = null) {
-  let previousDeployment = false;
-  if (s.liveWindow) {
-    if (servedFeed) previousDeployment = servedFeed.equals(p.prior);
-    else
-      try {
-        previousDeployment = (await fetchBytes(FEED, s)).bytes.equals(p.prior);
-      } catch (error) {
-        // A failed witness read is not evidence of the previous deployment.
-        if (error instanceof LiveAvailabilityError) throw error;
-      }
-  }
-  return new LiveAssetMismatchError(diagnosticPath(url), previousDeployment);
-}
 /** Verify the exact newly deployed static tree and signed feed over real HTTPS. */
 async function verifyLivePass(output, s, t) {
   const p = await prepared(output, s, t);
@@ -1197,21 +1183,19 @@ async function verifyLivePass(output, s, t) {
       continue;
     const name = file.path.slice(7);
     const url = ORIGIN + "/" + name;
-    const isFeed = url === FEED;
     let served;
     try {
       served = await fetchBytes(url, s, {
-        // The feed is read to its catalog bound so a previous feed is recognizable.
-        maximum: isFeed ? 256 * 1024 : file.bytes,
+        maximum: file.bytes,
         htmlRedirect: name.endsWith(".html"),
       });
     } catch (error) {
       if (!(error instanceof RenewalSizeError)) throw error;
-      throw await liveAssetMismatch(url, p, s);
+      throw new LiveAssetMismatchError(diagnosticPath(url));
     }
     const { bytes, headers } = served;
     if (bytes.length !== file.bytes || sha256(bytes) !== file.sha256)
-      throw await liveAssetMismatch(url, p, s, isFeed ? bytes : null);
+      throw new LiveAssetMismatchError(diagnosticPath(url));
     if (headers.get("x-content-type-options") !== "nosniff")
       fail("Live nosniff security header missing");
     const cache = headers.get("cache-control") ?? "";
@@ -1256,10 +1240,10 @@ async function verifyLivePass(output, s, t) {
     assets: checked,
   };
 }
-/** Optional post-activation readiness window. Only missing public assets and
- * responses proven to come from the previous deployment can wait; each attempt
+/** Optional post-activation readiness window. Only public assets that are missing
+ * or still have other bytes can wait: the edge switches page by page. Each attempt
  * repeats the complete strict pass and has the same global deadline. This never
- * redeploys, signs another catalog, or retries integrity/security failures.
+ * redeploys, signs another catalog, or retries transport/security failures.
  */
 export async function verifyLiveNinjaRenewal(
   { output, waitForAssets = false } = {},
@@ -1319,9 +1303,8 @@ export async function verifyLiveNinjaRenewal(
           error.status === 404 &&
           error.expected === 200 &&
           !error.challenged;
-        const previous =
-          error instanceof LiveAssetMismatchError && error.previousDeployment;
-        if (!missing && !previous) throw error;
+        if (!missing && !(error instanceof LiveAssetMismatchError)) throw error;
+        s.liveWindow.waitedFor = error.path;
         const observation = missing
           ? {
               attempt: attempts,
@@ -1336,7 +1319,7 @@ export async function verifyLiveNinjaRenewal(
           ...observation,
         });
         if (attempts >= LIVE_AVAILABILITY_ATTEMPTS)
-          throw new LiveAvailabilityError("attempt_limit_exceeded");
+          throw new LiveAvailabilityError("attempt_limit_exceeded", error.path);
         await sleep(Math.min(LIVE_AVAILABILITY_INTERVAL_MS, liveRemaining(s)));
         continue;
       }
@@ -1368,14 +1351,12 @@ export async function verifyLiveNinjaRenewal(
             expected: error.expected,
             challenged: error.challenged,
           }
-        : error instanceof LiveAssetMismatchError
-          ? { code: "asset_mismatch", path: error.path }
-          : {
-              code:
-                error instanceof LiveAvailabilityError
-                  ? error.code
-                  : "verification_failed",
-            };
+        : {
+            code:
+              error instanceof LiveAvailabilityError
+                ? error.code
+                : "verification_failed",
+          };
     await record({ event: "fail", attempts, elapsedMs: elapsed(), failure });
     throw error;
   } finally {

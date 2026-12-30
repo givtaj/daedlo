@@ -316,25 +316,22 @@ stops the rollout check. Polling only reads deployment status.
 
 After activation is confirmed, the workflow enables `live --wait-for-assets`.
 Cloudflare can keep answering from the previous Worker version for a few seconds
-after activation. Two observations can wait up to **120 seconds total**, with a
+after activation, page by page: the new feed can be live while another page still
+has its old bytes. Two observations can wait up to **120 seconds total**, with a
 five-second interval and at most 25 attempts: an expected public asset returning
-HTTP 404, and a response shown to come from the previous deployment. The evidence
-for the second is the exact signed feed that the pre-activation recheck found
-live. Every publication changes the feed, so a served feed with exactly those
-bytes, or, when another asset differs, one immediate feed read with exactly those
-bytes, shows that this edge has not switched yet. Each attempt starts the full
-strict verification again; success requires every expected asset and private-path
-boundary to pass in one complete attempt before the shared deadline. Approved
-HTML canonical redirects remain supported. A permanent 404, or a previous
-deployment still served at the deadline, fails the run. Changed bytes that the
-previous feed does not explain, other HTTP errors, challenges, network failures,
-invalid or expired signatures, incorrect cache/security headers and exposed
-private paths fail immediately. A changed asset is named by its reviewed path.
-The wait does not deploy again or issue another catalog generation.
+HTTP 404, and one with other bytes than the prepared ones. Each attempt starts the
+full strict verification again; success requires every expected asset and
+private-path boundary to pass in one complete attempt before the shared deadline.
+Approved HTML canonical redirects remain supported. An asset that is still missing
+or different at the deadline fails the run, and the failure names its reviewed
+path. Other HTTP errors, challenges, network failures, an invalid or expired
+prepared signature, incorrect cache/security headers and exposed private paths
+fail immediately. The wait does not deploy again or issue another catalog
+generation.
 
 The workflow retains `ninja-live-verification-<attempt>` for 90 days on success or
 failure. Its append-only JSONL observations include reviewed request paths, attempt
-counts, elapsed time, each `not_ready` (404) or `stale` (previous deployment)
+counts, elapsed time, each `not_ready` (404) or `stale` (other bytes)
 observation and the final outcome; they exclude response bodies, raw
 errors, request queries and credentials. These observations supplement the signed
 checkpoint and original workflow log. A later passing run never changes an earlier
