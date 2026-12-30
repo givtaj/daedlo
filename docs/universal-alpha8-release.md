@@ -1,15 +1,15 @@
-# Install Daedlo Universal alpha.7
+# Install Daedlo Universal alpha.8
 
-Universal keeps each target’s recorded runs, evidence and reviewed notes in a local workspace. The alpha.7 workspace fixes the installed `daedlo-universal` command. Live recording pairs it with the alpha.6 recording runtime and the public alpha.9 Rust model SDK. An existing alpha.6 workspace installation can still use its [direct-file CLI instructions](https://github.com/givtaj/daedlo/blob/affe85aedb84b265011e614e6e338bbcad0c83ee/docs/universal-alpha6-cli.md).
+Universal keeps each target’s recorded runs, evidence and reviewed notes in a local workspace. Alpha.8 is the same program as alpha.7, with edited guides and notices in the package. Live recording pairs it with the alpha.6 recording runtime and the public alpha.9 Rust model SDK. Workspaces from alpha.7 need no change.
 
 ## Download and verify
 
-Use Node 22.23.4 or 24.22.2, npm 11.21.2, Git and Rust 1.96.0. The live example needs Chromium and its operating-system dependencies. Run these commands in an empty directory using a Unix shell. Compare the printed SHA-256 of `SHA256SUMS` with the digest in the [alpha.7 release notes](https://github.com/givtaj/daedlo/releases/tag/universal-v0.1.0-alpha.7), then verify the files.
+Use Node 22.23.4 or 24.22.2, npm 11.21.2, Git and Rust 1.96.0. The live example needs Chromium and its operating-system dependencies. Run these commands in an empty directory using a Unix shell. Compare the printed SHA-256 of `SHA256SUMS` with the digest in the [alpha.8 release notes](https://github.com/givtaj/daedlo/releases/tag/universal-v0.1.0-alpha.8), then verify the files.
 
 ```sh
 set -eu
 release_dir="$PWD"
-version=0.1.0-alpha.7
+version=0.1.0-alpha.8
 runtime_version=0.1.0-alpha.6
 base="https://github.com/givtaj/daedlo/releases/download/universal-v$version"
 for asset in SHA256SUMS release.json INSTALL.md UNIVERSAL_VERIFICATION.json UNIVERSAL_RUNTIME_VERIFICATION.json UNIVERSAL_SHA256SUMS "daedlo-universal-$version.tgz" "daedlo-universal-runtime-$runtime_version.tgz" daedlo-engine-0.1.4-alpha.9.crate; do
@@ -21,7 +21,7 @@ shasum -a 256 SHA256SUMS
 ```sh
 shasum -a 256 -c SHA256SUMS
 shasum -a 256 -c <<'CHECKSUMS'
-7cda746ce1b5e31bb5a558d330dd29b453f81a47d7ee6d185ffb7c60bd2414b4  daedlo-universal-0.1.0-alpha.7.tgz
+fef87ff27596a79d64782956cf5ba5d7593786ffdd75c1ba9d637840625187ef  daedlo-universal-0.1.0-alpha.8.tgz
 40c49a9152870bd31a0df87354f0ef55c00830f6a6d41da9c4e1155d09cc261a  daedlo-universal-runtime-0.1.0-alpha.6.tgz
 aa870ad72c7e5224e014800c59aa7294c1cf47c712239a8c08813230cb939139  daedlo-engine-0.1.4-alpha.9.crate
 CHECKSUMS
@@ -70,7 +70,7 @@ workspace="$release_dir/notebook-work/data"
 daedlo-universal history --workspace "$workspace" --target example-notebook
 ```
 
-The receipt reports one attempted write, one server write and one stored row. The text read back is `Example note`. History includes the completed run after the browser closes. For another application, use its accepted model, authenticated context, guarded adapter and independent readback. Register each environment and account as a separate target. Keep login material, local browser profiles and application data private. [Recording example](https://github.com/givtaj/daedlo/tree/universal-v0.1.0-alpha.7/examples/universal-live)
+The receipt reports one attempted write, one server write and one stored row. The text read back is `Example note`. History includes the completed run after the browser closes. For another application, use its accepted model, authenticated context, guarded adapter and independent readback. Register each environment and account as a separate target. Keep login material, local browser profiles and application data private. [Recording example](https://github.com/givtaj/daedlo/tree/universal-v0.1.0-alpha.8/examples/universal-live)
 
 ## Back up, restore and roll back
 
@@ -87,7 +87,7 @@ daedlo-universal history --workspace "$restored" --target example-notebook > "$r
 cmp "$release_dir/history.json" "$release_dir/restored-history.json"
 ```
 
-Before explicitly upgrading a workspace to catalog schema 4, keep a verified schema 3 backup of that workspace. With all writers stopped, the following command preserves the newer data and restores the older catalog into another directory. Use a schema-compatible reader on the restored workspace. The preserved backup can later be restored into a fresh directory with these tools. [Workspace commands](https://github.com/givtaj/daedlo/blob/universal-v0.1.0-alpha.7/packages/universal/README.md)
+Before explicitly upgrading a workspace to catalog schema 4, keep a verified schema 3 backup of that workspace. With all writers stopped, the following command preserves the newer data and restores the older catalog into another directory. Use a schema-compatible reader on the restored workspace. The preserved backup can later be restored into a fresh directory with these tools. [Workspace commands](https://github.com/givtaj/daedlo/blob/universal-v0.1.0-alpha.8/packages/universal/README.md)
 
 ```sh
 daedlo-universal rollback --workspace CURRENT_WORKSPACE --backup PRE_UPGRADE_BACKUP \

@@ -9,7 +9,7 @@ import { sha256 } from "./manifest.mjs";
 import { readArchive, readRegular } from "./public-kit.mjs";
 
 const repo = fileURLToPath(new URL("../../", import.meta.url));
-const version = "0.1.0-alpha.7";
+const version = "0.1.0-alpha.8";
 const runtimeVersion = "0.1.0-alpha.6";
 const engineVersion = "0.1.4-alpha.9";
 const universalFile = `daedlo-universal-${version}.tgz`;
@@ -18,9 +18,9 @@ const engineFile = `daedlo-engine-${engineVersion}.crate`;
 const basicZip = `daedlo-${engineVersion}.zip`;
 const limits = 4 * 1024 * 1024;
 const expected = {
-  universal: "7cda746ce1b5e31bb5a558d330dd29b453f81a47d7ee6d185ffb7c60bd2414b4",
+  universal: "fef87ff27596a79d64782956cf5ba5d7593786ffdd75c1ba9d637840625187ef",
   workspaceReceipt:
-    "cefa21fb7a89a8122ba753d282ff41253b665c127e25a3598c3571be6d24c628",
+    "3d2fb5f8e9851356c66626b2d83369d755a8880f8d5f516fc9afaf370f2cb2dd",
   runtime: "40c49a9152870bd31a0df87354f0ef55c00830f6a6d41da9c4e1155d09cc261a",
   basicZip: "81b252cc4853278360e893713c778676b492df5d60afe4f19d7880484327f4b2",
   engine: "aa870ad72c7e5224e014800c59aa7294c1cf47c712239a8c08813230cb939139",
@@ -96,7 +96,7 @@ export async function stageUniversalRelease({ packages, engineKit, output }) {
     readRegular(join(packages, universalFile), limits),
     readRegular(join(packages, runtimeFile), limits),
     readRegular(engineKit, limits),
-    readRegular(join(repo, "docs/universal-alpha7-release.md"), limits),
+    readRegular(join(repo, "docs/universal-alpha8-release.md"), limits),
     readRegular(join(packages, "UNIVERSAL_VERIFICATION.json"), limits),
     readRegular(join(packages, "UNIVERSAL_RUNTIME_VERIFICATION.json"), limits),
     readRegular(join(packages, "UNIVERSAL_SHA256SUMS"), limits),

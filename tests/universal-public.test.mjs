@@ -49,18 +49,18 @@ test("the hosted recipient installs the frozen components, checks both npm short
   const job = workflow.slice(start, end);
   assert.match(
     job,
-    /npm install --prefix[^\n]+daedlo-universal-0\.1\.0-alpha\.7\.tgz[^\n]+daedlo-universal-runtime-0\.1\.0-alpha\.6\.tgz/,
+    /npm install --prefix[^\n]+daedlo-universal-0\.1\.0-alpha\.8\.tgz[^\n]+daedlo-universal-runtime-0\.1\.0-alpha\.6\.tgz/,
   );
   assert.match(
     job,
-    /npm install --global[^\n]+daedlo-universal-0\.1\.0-alpha\.7\.tgz/,
+    /npm install --global[^\n]+daedlo-universal-0\.1\.0-alpha\.8\.tgz/,
   );
   assert.match(job, /daedlo-universal --help/);
   assert.match(
     job,
     /node tests\/universal-installed-cli\.mjs "\$RUNNER_TEMP\/universal-smoke\.json"/,
   );
-  assert.match(job, /name: daedlo-universal-0\.1\.0-alpha\.7-node/);
+  assert.match(job, /name: daedlo-universal-0\.1\.0-alpha\.8-node/);
   const assets = Array.from(
     job.matchAll(/\$\{\{ runner\.temp \}\}\/universal-https\/(\S+)/g),
     (match) => match[1],
@@ -74,43 +74,27 @@ test("the hosted recipient installs the frozen components, checks both npm short
       "UNIVERSAL_SHA256SUMS",
       "UNIVERSAL_VERIFICATION.json",
       "daedlo-engine-0.1.4-alpha.9.crate",
-      "daedlo-universal-0.1.0-alpha.7.tgz",
+      "daedlo-universal-0.1.0-alpha.8.tgz",
       "daedlo-universal-runtime-0.1.0-alpha.6.tgz",
       "release.json",
     ].sort(),
   );
 });
 
-test("the matrix tests the PR recorder installation separately from the verified release tag", () => {
+test("the matrix packs the kit with the published recorder and tests this checkout's recorder separately", () => {
   const workflow = readFileSync(
     new URL("../.github/workflows/ci.yml", import.meta.url),
     "utf8",
   );
-  const frozen = workflow.indexOf(
-    "git fetch --depth=1 --no-tags origin refs/tags/universal-v0.1.0-alpha.7",
+  const published = workflow.indexOf(
+    "git fetch --depth=1 --no-tags origin dddcecc37a7b5823c3d46b260b2b2fb73bd55679",
   );
   assert.ok(
-    frozen > 0,
-    "Verify the immutable alpha.7 tag before reproducing its kit",
-  );
-  const section = workflow.slice(
-    frozen,
-    workflow.indexOf(
-      "- name: Exercise the packaged Universal live recording example",
-      frozen,
-    ),
-  );
-  assert.match(
-    section,
-    /git rev-parse 'FETCH_HEAD\^\{commit\}'\)" = "dddcecc37a7b5823c3d46b260b2b2fb73bd55679"/,
-  );
-  assert.match(
-    section,
-    /git worktree add --detach "\$RUNNER_TEMP\/universal-alpha7-source" FETCH_HEAD/,
-  );
-  assert.match(
-    section,
-    /cd "\$RUNNER_TEMP\/universal-alpha7-source"[\s\S]+node scripts\/release\/universal\.mjs --output/,
+    published > 0 &&
+      workflow.indexOf(
+        'node scripts/release/universal.mjs --output "$RUNNER_TEMP/universal-pack"',
+      ) > published,
+    "Fetch the published recorder's source before packing the kit",
   );
   const current = workflow.indexOf(
     "- name: Verify the standalone recorder from this checkout",
@@ -166,7 +150,7 @@ test("the matrix tests the PR recorder installation separately from the verified
   );
   assert.match(
     candidate,
-    /npm install --prefix "\$live"[^\n]*universal-https\/daedlo-universal-0\.1\.0-alpha\.7\.tgz" "\$archive"/,
+    /npm install --prefix "\$live"[^\n]*universal-https\/daedlo-universal-0\.1\.0-alpha\.8\.tgz" "\$archive"/,
   );
   assert.match(
     candidate.slice(recording),

@@ -6,18 +6,18 @@ Universal adds target history, imported report archives, evidence files, manuall
 reviewed findings, target knowledge, full backup and safe restore in its own
 workspace. Closed journals can be compressed through an explicit schema-4 opt-in.
 It opens
-ordinary Daedlo live sessions only when requested. It is an unreleased source
-candidate; no current customer installation is migrated automatically.
+ordinary Daedlo live sessions only when requested. It is a prerelease; no current
+customer installation is migrated automatically.
 
 Live sessions require an already prepared, journal-compatible Daedlo runtime/engine
 installation for each target. The standalone archive provides the workspace and control
 tools; it does not install a browser/engine bundle or silently upgrade an existing
 basic installation. Existing published runtimes are not assumed journal-compatible.
-The optional [container delivery guide](../../docs/universal-container.md) covers Linux runner execution and persistent history; managed native live-viewer launch remains unavailable in container mode.
+With `serve --container-origin`, managed native live-viewer launch is unavailable.
 
 Use Node 24.22.2 or the supported Node 22.23.4 lane. SQLite is supplied by Node;
 Node 22 emits its own experimental SQLite warning. No registry dependency or
-separate SQLite binary is installed. The Universal artifact bundles exact Daedlo
+separate SQLite binary is installed. The Universal artifact bundles Daedlo
 tools with their source receipt and licenses; it does not depend on a changing
 source checkout or overwrite basic Daedlo's command.
 
@@ -25,14 +25,14 @@ Build and install the separate candidate:
 
 ```sh
 node scripts/release/universal.mjs --output /absolute/new-output
-npm install --prefix /absolute/universal-install --offline --ignore-scripts /absolute/new-output/daedlo-universal-0.1.0-alpha.7.tgz
+npm install --prefix /absolute/universal-install --offline --ignore-scripts /absolute/new-output/daedlo-universal-0.1.0-alpha.8.tgz
 export PATH="/absolute/universal-install/node_modules/.bin:$PATH"
 daedlo-universal --help
 ```
 
-Build from a clean reviewed source checkpoint. A maintainer-only `--allow-dirty`
-flag can build a local development candidate; its receipt discloses that state.
-Exact release identity, platform acceptance and publication remain release gates.
+Build in a full clone, because the script takes the recording runtime from the
+commit that released it. The script stops when a package's bytes differ from the
+recorded ones. Platform acceptance and publication remain release gates.
 
 Each target uses its accepted managed configuration with explicit bootstrap schema
 2 and `workspace.journal: 1`. All targets in one Universal workspace share the

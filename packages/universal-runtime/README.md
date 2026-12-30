@@ -1,6 +1,6 @@
 # Daedlo Universal runtime
 
-This standalone recorder for the Universal alpha.7 workspace provides
+This standalone recorder for the Universal alpha.8 workspace provides
 guarded browser sessions and version-1 live run journals. A healthy slow status
 read keeps Save usable. Stop requires fresh status for the current run.
 
@@ -18,7 +18,7 @@ npm install --prefix ./recorder-consumer --workspaces=false --ignore-scripts --n
 ```
 
 To run a project, supply its accepted Rust model, browser adapter and the
-Chromium build for Playwright 1.65.0. The published Universal alpha.7 kit
+Chromium build for Playwright 1.65.0. The published Universal alpha.8 kit
 includes recorder alpha.6. The standalone recorder uses its own archive.
 
 ```js

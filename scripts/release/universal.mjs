@@ -9,10 +9,13 @@ import { readArchive } from "./public-kit.mjs";
 
 // These two frozen distributions are independent of the basic kit and its feed.
 const packages = fileURLToPath(new URL("../../packages/", import.meta.url));
-const workspaceVersion = "0.1.0-alpha.7";
+const workspaceVersion = "0.1.0-alpha.8";
 const runtimeVersion = "0.1.0-alpha.6";
+// The commit of tag universal-v0.1.0-alpha.7. It holds the files of the
+// published recorder and of the workspace before this version.
+const publishedCommit = "dddcecc37a7b5823c3d46b260b2b2fb73bd55679";
 const workspaceSha =
-  "7cda746ce1b5e31bb5a558d330dd29b453f81a47d7ee6d185ffb7c60bd2414b4";
+  "fef87ff27596a79d64782956cf5ba5d7593786ffdd75c1ba9d637840625187ef";
 const runtimeSha =
   "40c49a9152870bd31a0df87354f0ef55c00830f6a6d41da9c4e1155d09cc261a";
 const referenceRuntimeSha =
@@ -34,14 +37,12 @@ const executableMembers = new Set([
 const sharedRuntimeMember = (name, member) =>
   name === "universal-runtime" &&
   (member === "src" || member.startsWith("src/"));
-const memberSource = (name, member) =>
-  join(packages, sharedRuntimeMember(name, member) ? "runtime" : name, member);
 
 // Git preserves the executable bit but checkout permissions depend on umask.
 // npm includes regular-file permissions in the tar headers. Set the original
 // release modes on our private staging copy without chmod'ing the source tree.
-async function stagePackage(name, temporary) {
-  const source = join(packages, name);
+async function stagePackage(name, temporary, published) {
+  const source = join(published ?? packages, name);
   const destination = join(temporary, name);
   const manifest = JSON.parse(
     await fs.readFile(join(source, "package.json"), "utf8"),
@@ -49,7 +50,10 @@ async function stagePackage(name, temporary) {
   const regularMode = name === "universal-runtime" ? 0o600 : 0o644;
   await fs.mkdir(destination);
   async function copy(member) {
-    const path = memberSource(name, member);
+    const path =
+      !published && sharedRuntimeMember(name, member)
+        ? join(packages, "runtime", member)
+        : join(source, member);
     const output = join(destination, member);
     const stat = await fs.lstat(path);
     if (stat.isDirectory()) {
@@ -68,8 +72,8 @@ async function stagePackage(name, temporary) {
   return destination;
 }
 
-async function pack(name, version, temporary, expectedSha) {
-  const directory = await stagePackage(name, temporary);
+async function pack(name, version, temporary, expectedSha, published) {
+  const directory = await stagePackage(name, temporary, published);
   const environment = Object.fromEntries(
     Object.entries(process.env).filter(([key]) => !/^npm_config_/i.test(key)),
   );
@@ -214,26 +218,13 @@ async function build(output, recorderOnly) {
     await fs.writeFile(join(temporary, "npmrc"), "");
     await fs.writeFile(join(temporary, "global-npmrc"), "");
     if (recorderOnly) return await buildRecorder(temporary, output);
-    // The published kit pairs this workspace with an older recorder. A checkout
-    // whose recorder has moved on cannot reproduce it, so say what can.
-    const recorder = JSON.parse(
-      await fs.readFile(
-        join(packages, "universal-runtime/package.json"),
-        "utf8",
-      ),
-    );
-    if (recorder.version !== runtimeVersion)
-      throw Error(
-        "The Universal " +
-          workspaceVersion +
-          " kit bundles recorder " +
-          runtimeVersion +
-          ", but this checkout holds recorder " +
-          recorder.version +
-          ". Rebuild the published kit from its tag universal-v" +
-          workspaceVersion +
-          ", or pack this checkout's recorder with --recorder-only.",
-      );
+    const git = (...args) =>
+      execFileSync("git", args, { cwd: packages, maxBuffer: 4 * 1024 * 1024 });
+    const published = join(temporary, "published");
+    await fs.mkdir(published);
+    execFileSync("tar", ["-x", "-C", published], {
+      input: git("archive", publishedCommit, "universal-runtime"),
+    });
     const universal = await pack(
       "universal",
       workspaceVersion,
@@ -247,6 +238,21 @@ async function build(output, recorderOnly) {
     assert.equal(
       reference.source.commit,
       "3587be1cb084720656e1682ef46d8bc02cb2f93a",
+    );
+    // The package of the published commit was made from the commit that
+    // SOURCE.json names, so these files are the ones that changed since.
+    assert.deepEqual(
+      git(
+        "diff",
+        "--name-only",
+        "--relative=packages/universal/",
+        publishedCommit,
+      )
+        .toString()
+        .split("\n")
+        .filter((file) => file && file !== "SOURCE.json"),
+      reference.changedSinceSource,
+      "SOURCE.json names other changed files than Git",
     );
     const files = universal.files.filter(
       (entry) => entry.file !== "SOURCE.json",
@@ -270,6 +276,7 @@ async function build(output, recorderOnly) {
       runtimeVersion,
       temporary,
       runtimeSha,
+      published,
     );
     const unchanged = runtime.files.filter(
       ({ file }) => file !== "package.json" && file !== "README.md",

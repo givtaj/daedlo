@@ -94,7 +94,7 @@ guarded test issue in a private repository.
 For product scope and tested environments, see [alpha delivery](docs/alpha-release.md)
 and the [verification record](docs/verification.md).
 
-[Daedlo Universal alpha.7](docs/universal-alpha7-release.md) is a separate local installation for durable multi-target history and live recording.
+[Daedlo Universal alpha.8](docs/universal-alpha8-release.md) is a separate local installation for durable multi-target history and live recording.
 Alpha.7 runs help, history, backup and restore through the installed `daedlo-universal` command. Existing alpha.6 installations can use the [alpha.6 CLI instructions](docs/universal-alpha6-cli.md).
 The [standalone Universal recorder alpha.7](docs/standalone-recorder-alpha7.md) includes the Save and Stop checks, a verified tarball installation and the contributor handoff.
 

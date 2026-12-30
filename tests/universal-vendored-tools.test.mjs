@@ -9,50 +9,65 @@ import { fileURLToPath } from "node:url";
 // scripts/release do not reach it, and it must not be edited in place: a
 // change is a separate, reviewed re-vendoring with a new inventory. One guide
 // differs from the commit that SOURCE.json names: two lines of
-// docs/ninja-update.md have other words.
-const tools = fileURLToPath(
-  new URL("../packages/universal/vendor/tools/", import.meta.url),
+// docs/ninja-update.md have other words. The package around the tools has an
+// inventory of its own.
+const universal = fileURLToPath(
+  new URL("../packages/universal/", import.meta.url),
 );
 
-async function listFiles(directory) {
+async function listFiles(root, directory = root) {
   const files = [];
   for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name);
     assert.ok(
       entry.isDirectory() || entry.isFile(),
-      "Unexpected vendored member type: " + relative(tools, path),
+      "Unexpected member type: " + relative(root, path),
     );
-    if (entry.isDirectory()) files.push(...(await listFiles(path)));
-    else files.push(relative(tools, path).replaceAll("\\", "/"));
+    if (entry.isDirectory()) files.push(...(await listFiles(root, path)));
+    else files.push(relative(root, path).replaceAll("\\", "/"));
   }
   return files;
 }
 
-test("the vendored release tools match their frozen alpha.9 inventory byte for byte", async () => {
+async function readInventory(root) {
   const inventory = JSON.parse(
-    await fs.readFile(join(tools, "SOURCE.json"), "utf8"),
+    await fs.readFile(join(root, "SOURCE.json"), "utf8"),
   );
-  assert.equal(inventory.kind, "browser-driver-release-tools");
-  assert.equal(inventory.version, "0.1.4-alpha.9");
   assert.equal(
     inventory.source.commit,
     "3587be1cb084720656e1682ef46d8bc02cb2f93a",
   );
   assert.equal(inventory.source.dirty, false);
-  assert.deepEqual(inventory.changedSinceSource, ["docs/ninja-update.md"]);
-  const listed = inventory.files.map(({ file }) => file).sort();
   assert.deepEqual(
-    (await listFiles(tools)).filter((file) => file !== "SOURCE.json").sort(),
-    listed,
-    "Vendored tools gained or lost a file without a new inventory",
+    (await listFiles(root)).filter((file) => file !== "SOURCE.json").sort(),
+    inventory.files.map(({ file }) => file).sort(),
+    "A file was added or removed without a new inventory",
   );
   for (const { file, bytes, sha256 } of inventory.files) {
-    const contents = await fs.readFile(join(tools, file));
+    const contents = await fs.readFile(join(root, file));
     assert.equal(contents.length, bytes, file);
     assert.equal(
       createHash("sha256").update(contents).digest("hex"),
       sha256,
-      "Vendored tools are frozen; do not edit in place: " + file,
+      "Changed without a new inventory: " + file,
     );
   }
+  return inventory;
+}
+
+test("the vendored release tools match their frozen alpha.9 inventory byte for byte", async () => {
+  const inventory = await readInventory(join(universal, "vendor/tools"));
+  assert.equal(inventory.kind, "browser-driver-release-tools");
+  assert.equal(inventory.version, "0.1.4-alpha.9");
+  assert.deepEqual(inventory.changedSinceSource, ["docs/ninja-update.md"]);
+});
+
+test("the Universal package matches its own inventory byte for byte", async () => {
+  const inventory = await readInventory(universal);
+  const { name, version } = JSON.parse(
+    await fs.readFile(join(universal, "package.json"), "utf8"),
+  );
+  assert.equal(inventory.kind, "daedlo-universal");
+  assert.equal(inventory.name, name);
+  assert.equal(inventory.version, version);
 });

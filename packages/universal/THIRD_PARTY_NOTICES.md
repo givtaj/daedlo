@@ -1,7 +1,7 @@
 # Daedlo Universal notices
 
 Daedlo Universal's original source is licensed under Apache-2.0; see `LICENSE`.
-The packaged `vendor/tools` directory contains an exact Daedlo tools kit and
+The packaged `vendor/tools` directory contains a Daedlo tools kit and
 retains that kit's `LICENSE`, `THIRD_PARTY_NOTICES.md`, component notices and
 `SOURCE.json`. Consult those files for its historical and third-party grants.
 
