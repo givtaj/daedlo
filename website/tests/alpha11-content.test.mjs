@@ -37,8 +37,8 @@ test("alpha14 homepage identifies the new release without relabelling the record
   assert.match(text(record), /Roots/i);
   assert.match(text(record), /recorded/i);
   const evidence = JSON.parse(await read("public/checkin-evidence.json"));
-  assert.equal(evidence.runtime.version, "0.1.4-alpha.13");
-  assert.match(text(record), /alpha\.13 source/i);
+  assert.equal(evidence.runtime.version, "0.1.4-alpha.14");
+  assert.match(text(record), /alpha\.14 source/i);
   assert.ok(record.includes('datetime="' + evidence.recordedOn + '"'));
   assert.match(record, /href="\/checkin\.html"/);
   assert.match(record, /href="\/checkin-evidence\.json"/);

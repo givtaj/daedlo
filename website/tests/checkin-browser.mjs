@@ -65,7 +65,7 @@ try {
     );
     assert.ok(
       await capture.isVisible(),
-      "The homepage must feature the illustrated Today capture",
+      "The homepage must feature the recorded Today capture",
     );
     await capture.evaluate((img) => img.decode());
     assert.match(await record.innerText(), /2 identical requests/i);

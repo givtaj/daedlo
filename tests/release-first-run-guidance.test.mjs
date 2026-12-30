@@ -260,7 +260,7 @@ test("the first flow starts without the managed layer", async () => {
   );
 });
 
-test("the plain CLI report is written on Ctrl+C and keeps every completed run", async () => {
+test("the plain CLI report is written on Ctrl+C and keeps the launch's runs", async () => {
   const readme = await read("README.md");
   assert.match(
     readme,
@@ -268,7 +268,7 @@ test("the plain CLI report is written on Ctrl+C and keeps every completed run", 
   );
   assert.match(
     readme,
-    /each\s+report keeps every completed run of that launch/,
+    /each\s+report keeps up to 1,000 completed runs of that launch/,
   );
   assert.doesNotMatch(readme, /holds only the last run/);
   assert.match(readme, /use a new report file for every launch/);
@@ -293,8 +293,8 @@ test("the plain CLI report is written on Ctrl+C and keeps every completed run", 
   );
   assert.match(trouble, /report directory existed before launch/);
   assert.ok(
-    trouble.includes("and it keeps every completed run of that launch."),
-    "Say that the report keeps every completed run of that launch.",
+    trouble.includes("and it keeps up to 1,000 completed runs of that launch."),
+    "Say how many runs of that launch the report keeps.",
   );
   assert.match(
     trouble,
@@ -314,7 +314,7 @@ test("the plain CLI report is written on Ctrl+C and keeps every completed run", 
   assert.ok(!guide.includes("[Get started](https://daedlo.com/install#agent)"));
   assert.match(
     section(guide, "## Complete the first onboarding"),
-    /The report file keeps every\s+completed run in `runs`, so the flow and the negative case can share one\s+report file/,
+    /The report file keeps up to\s+1,000 completed runs in `runs`, so the flow and the negative case can share one\s+report file/,
   );
 });
 
