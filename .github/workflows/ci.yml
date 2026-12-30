@@ -7,31 +7,31 @@ permissions: {}
 
 jobs:
   first-try:
-    name: The README's first steps / ${{ matrix.machine }}
+    name: The sample download, as the Docs page says / ${{ matrix.machine }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - machine: a bare Ubuntu 26.04, a new user
-            key: bare-26
+          - machine: a bare Ubuntu 24.04, a new user
+            key: zip-bare
             runner: ubuntu-24.04
-            lines: linux.txt
-            press: Discard draft|Save an example note
-            prepare: |
-              docker run -d --name bare --network host ubuntu:26.04 sleep infinity > /dev/null
-              docker exec bare bash -ec "apt-get update -qq; apt-get install -y -qq sudo > /dev/null 2>&1; rm -rf /var/lib/apt/lists/*; useradd -m -s /bin/bash newcomer; echo 'newcomer ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/newcomer"
-            second: docker exec -u newcomer -e HOME=/home/newcomer bare bash -lc
-            terminal: docker exec -it -u newcomer -w /home/newcomer -e HOME=/home/newcomer -e USER=newcomer -e SHELL=/bin/bash -e TERM=xterm-256color bare bash -l
-          - machine: a bare Ubuntu 24.04, a new user, Node 26
-            key: bare-node-26
-            runner: ubuntu-24.04
-            lines: linux-node-26.txt
-            press: Discard draft|Save an example note
+            lines: linux-zip.txt
             prepare: |
               docker run -d --name bare --network host ubuntu:24.04 sleep infinity > /dev/null
               docker exec bare bash -ec "apt-get update -qq; apt-get install -y -qq sudo > /dev/null 2>&1; rm -rf /var/lib/apt/lists/*; useradd -m -s /bin/bash newcomer; echo 'newcomer ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/newcomer"
             second: docker exec -u newcomer -e HOME=/home/newcomer bare bash -lc
             terminal: docker exec -it -u newcomer -w /home/newcomer -e HOME=/home/newcomer -e USER=newcomer -e SHELL=/bin/bash -e TERM=xterm-256color bare bash -l
+          - machine: a Mac as GitHub gives it, its own tools set aside
+            key: zip-mac
+            runner: macos-15
+            lines: mac-zip.txt
+            prepare: |
+              sw_vers -productVersion; uname -m; mkdir ~/aside ~/aside/Caches
+              for f in .cargo .rustup .nvm .npm .npmrc .zshrc .zshenv .zprofile .zlogin .bashrc .bash_profile .profile Library/Caches/ms-playwright; do
+                if [ -e ~/"$f" ]; then mv ~/"$f" ~/aside/; echo "aside: $f"; fi
+              done
+            second: env -i HOME=/Users/runner USER=runner SHELL=/bin/zsh TERM=xterm-256color PATH=/usr/bin:/bin:/usr/sbin:/sbin zsh -lc
+            terminal: env -i HOME=/Users/runner USER=runner SHELL=/bin/zsh TERM=xterm-256color PATH=/usr/bin:/bin:/usr/sbin:/sbin zsh -l
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
@@ -45,8 +45,6 @@ jobs:
       - name: A new user on this machine
         run: ${{ matrix.prepare }}
       - name: The newcomer's lines, typed into a terminal
-        env:
-          PRESS: ${{ matrix.press }}
         run: python3 try/terminal.py try/${{ matrix.lines }} out "${{ matrix.second }}" ${{ matrix.terminal }}
       - name: Keep the terminal's text, the picture and both reports
         if: always()

@@ -125,7 +125,7 @@ if reached:
     print("=== Both reports, after Ctrl+C\n" + other("ls -l " + quoted)[1])
 
 print("=== What it takes on the disk\n" + other(
-    "cd; du -sh daedlo .rustup .cargo .nvm .npm .cache/ms-playwright Library/Caches/ms-playwright 2>/dev/null; true")[1])
+    "cd; du -sh daedlo* .rustup .cargo .nvm .npm .cache/ms-playwright Library/Caches/ms-playwright 2>/dev/null; true")[1])
 print("=== The steps")
 for line, end, took in table:
     print(f"{took:7.1f} s  {end:8}  {line}")
