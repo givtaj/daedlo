@@ -1459,7 +1459,7 @@ test("post-activation availability has one bounded window across different missi
   };
   await assert.rejects(
     verifyAvailable(f),
-    /deadline|budget|window|timed out|timeout|exhaust/i,
+    /deadline_exceeded after waiting for \/guide\.html$/,
   );
   assert.ok(misses > 1 && misses <= 25);
   assert.ok(
@@ -1493,7 +1493,7 @@ test("post-activation availability has an independent attempt cap", async (t) =>
     verifyAvailable(f, {
       sleep: async (milliseconds) => f.live.sleeps.push(milliseconds),
     }),
-    /attempt_limit_exceeded/,
+    /attempt_limit_exceeded after waiting for \/compose\.html$/,
   );
   assert.equal(misses, 25);
   assert.equal(f.live.sleeps.length, 24);
@@ -1532,16 +1532,14 @@ test("post-activation availability rechecks earlier assets rather than combining
       return new Response("", { status: 404 });
     }
   };
-  await assert.rejects(verifyAvailable(f), /differs from prepared manifest/);
-  assert.deepEqual(f.live.sleeps, [5000]);
-  assert.equal(
-    f.live.requests.filter(({ url }) => url === origin + "/404.html").length,
-    2,
+  await assert.rejects(
+    verifyAvailable(f),
+    /deadline_exceeded after waiting for \/404\.html$/,
   );
   const [receipt] = await liveAvailabilityEvents(f);
   assert.deepEqual(
     receipt.events.map((event) => event.event),
-    ["started", "not_ready", "fail"],
+    ["started", "not_ready", ...Array(23).fill("stale"), "fail"],
   );
 });
 
@@ -1578,17 +1576,15 @@ test("post-activation availability rechecks signature expiry at the end of a com
   assert.equal(receipt.events.at(-1).attempts, 1);
 });
 
-test("post-activation availability never retries transport, integrity or security failures", async (t) => {
+test("post-activation availability never retries transport or security failures", async (t) => {
   for (const mode of [
     "status",
     "challenge",
     "network",
-    "hash",
     "nosniff",
     "cache",
     "private",
     "redirect",
-    "size",
   ]) {
     await t.test(mode, async (t) => {
       const f = await liveAvailabilityFixture(t);
@@ -1623,20 +1619,10 @@ test("post-activation availability never retries transport, integrity or securit
             },
           });
         const response = f.live.exact(url);
-        if (mode === "hash") {
-          const altered = Buffer.from(f.live.served.get(url));
-          altered[0] ^= 1;
-          return new Response(altered, {
-            status: 200,
-            headers: response.headers,
-          });
-        }
         if (mode === "nosniff")
           response.headers.delete("x-content-type-options");
         if (mode === "cache")
           response.headers.set("cache-control", "public, max-age=3600");
-        if (mode === "size")
-          response.headers.set("content-length", "999999999");
         return response;
       };
       await assert.rejects(verifyAvailable(f));
@@ -1765,8 +1751,8 @@ test("post-activation availability rejects a changed prepared signature before a
 });
 
 // Cloudflare can keep answering from the previous Worker version for a few
-// seconds after activation. Only the exact feed that the pre-activation check
-// confirmed is live identifies such a response as the previous deployment.
+// seconds after activation, page by page: the feed can be new already while
+// another page still has its previous bytes.
 function serveBytes(f, url, bytes) {
   const response = f.live.exact(url);
   response.headers.set("content-length", String(bytes.length));
@@ -1806,7 +1792,7 @@ test("post-activation availability waits while the edge still serves the exact p
   assert.doesNotMatch(receipt.text, /signature|daedlo-signed-catalog/);
 });
 
-test("post-activation availability waits for a changed asset while the feed proves the previous deployment", async (t) => {
+test("post-activation availability waits for a changed asset, also when the feed is already new", async (t) => {
   for (const variant of ["same size", "larger"]) {
     await t.test(variant, async (t) => {
       const f = await liveAvailabilityFixture(t);
@@ -1819,7 +1805,6 @@ test("post-activation availability waits for a changed asset while the feed prov
       f.live.intercept = (url) => {
         if (f.live.elapsed > 0) return;
         if (url === page) return serveBytes(f, url, previous);
-        if (url === feed) return serveBytes(f, url, f.baseline);
       };
       const result = await verifyAvailable(f);
       assert.equal(result.status, "PASS");
@@ -1839,64 +1824,37 @@ test("post-activation availability waits for a changed asset while the feed prov
   }
 });
 
-test("post-activation availability fails a changed asset at once when the feed is already new", async (t) => {
-  for (const variant of ["same size", "larger"]) {
+test("post-activation availability still fails and names an asset that never becomes right", async (t) => {
+  for (const variant of ["same size", "larger", "unrecognized feed"]) {
     await t.test(variant, async (t) => {
       const f = await liveAvailabilityFixture(t);
-      const page = origin + "/compose.html";
-      const changed =
+      const path =
+        variant === "unrecognized feed"
+          ? "/updates/preview.json"
+          : "/compose.html";
+      const wrong =
         variant === "larger"
-          ? previousPage(f, page)
-          : Buffer.from(f.live.served.get(page)).fill(0x20, 0, 1);
-      let pageReads = 0;
+          ? previousPage(f, origin + path)
+          : Buffer.from(f.live.served.get(origin + path)).fill(0x20, 0, 1);
+      let reads = 0;
       f.live.intercept = (url) => {
-        if (url === page) {
-          pageReads++;
-          return serveBytes(f, url, changed);
-        }
+        if (url !== origin + path) return;
+        reads++;
+        return serveBytes(f, url, wrong);
       };
       await assert.rejects(verifyAvailable(f), {
-        message:
-          "Live public asset differs from prepared manifest: /compose.html",
+        message: `Live asset availability failed: deadline_exceeded after waiting for ${path}`,
       });
-      assert.equal(pageReads, 1);
-      assert.deepEqual(f.live.sleeps, []);
+      assert.equal(reads, 24, "One read every five seconds for two minutes");
+      assert.equal(f.live.elapsed, 120000);
       const [receipt] = await liveAvailabilityEvents(f);
       assert.deepEqual(
         receipt.events.map((event) => event.event),
-        ["started", "fail"],
+        ["started", ...Array(24).fill("stale"), "fail"],
       );
       assert.deepEqual(receipt.events.at(-1).failure, {
-        code: "asset_mismatch",
-        path: "/compose.html",
+        code: "deadline_exceeded",
       });
-    });
-  }
-});
-
-test("post-activation availability never mistakes an unrecognized feed for the previous deployment", async (t) => {
-  for (const variant of ["feed", "changed asset witness"]) {
-    await t.test(variant, async (t) => {
-      const f = await liveAvailabilityFixture(t);
-      const unknown = Buffer.from(f.baseline);
-      unknown[unknown.length - 2] ^= 1;
-      const page = origin + "/compose.html";
-      f.live.intercept = (url) => {
-        if (url === feed) return serveBytes(f, url, unknown);
-        if (variant === "changed asset witness" && url === page)
-          return serveBytes(f, url, previousPage(f, page));
-      };
-      await assert.rejects(
-        verifyAvailable(f),
-        /differs from prepared manifest/,
-      );
-      assert.deepEqual(f.live.sleeps, []);
-      const [receipt] = await liveAvailabilityEvents(f);
-      assert.deepEqual(
-        receipt.events.map((event) => event.event),
-        ["started", "fail"],
-      );
-      assert.equal(receipt.events.at(-1).failure.code, "asset_mismatch");
     });
   }
 });
