@@ -156,7 +156,23 @@ export async function attachOpenChrome({
     if (!context)
       throw Error("Open Chrome did not provide its default browser context.");
     resources.attach(context, { label: "user's Chrome context" });
-    const page = await selectTab(context, origin, ask, waitForEnter);
+    let page;
+    // The user answers dialogs. In the selected tab only "Leave site?" waits; any
+    // other dialog there is dismissed, unless the adapter listens.
+    context.on("dialog", (dialog) => {
+      if (
+        dialog.page() !== page ||
+        page.listenerCount("dialog") ||
+        context.listenerCount("dialog") > 1
+      )
+        return;
+      if (dialog.type() === "beforeunload")
+        output.write(
+          'Chrome asks "Leave site?" in the selected tab. Answer it there to go on.\n',
+        );
+      else dialog.dismiss().catch(() => {});
+    });
+    page = await selectTab(context, origin, ask, waitForEnter);
     signal.throwIfAborted();
     if (disconnected || !browser.isConnected())
       throw Error("Chrome disconnected during tab selection.");
