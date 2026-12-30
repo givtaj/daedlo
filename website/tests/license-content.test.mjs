@@ -33,7 +33,10 @@ async function licenseParagraphs() {
 test("the homepage and the README say that Daedlo is free and open source", async () => {
   const home = await readFile(resolve(website, "public/index.html"), "utf8");
   const intro = home.match(/<p class="intro">([\s\S]*?)<\/p>/)?.[1];
-  assert.match(intro, /\.\s+Free and open source\.\s*$/);
+  assert.match(
+    intro.replace(/<[^>]*>/g, ""),
+    /\.\s+Free and open source\.\s*$/,
+  );
   const readme = await readFile(resolve(sourceWebsite, "../README.md"), "utf8");
   assert.match(readme.split("\n## ")[0], /\*\* Free and open source\.\n/);
 });
