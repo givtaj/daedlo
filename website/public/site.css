@@ -583,6 +583,9 @@ code.nowrap {
   flex-wrap: wrap;
   gap: 12px 22px;
 }
+.invite .actions p {
+  text-wrap: balance;
+}
 .button.ghost {
   background: transparent;
   color: var(--ink);
