@@ -152,6 +152,9 @@ If the user wants their already-open desktop Chrome, check the installed CLI's
 interactive terminal. The user enables remote debugging in Chrome 144+, signs
 in at the project origin, presses Enter in the terminal and approves Chrome's
 connection prompt. Ask the user to confirm the intended tab if several match.
+If `--help` also lists `--chrome-tab`, ask the user for a part of the tab's title
+and pass it, for example `--use-my-open-chrome --chrome-tab "Orders"`. Daedlo then
+asks nothing in the terminal, and the user only chooses **Allow** in Chrome.
 The viewer's **Disconnect** button returns control with the tab still open.
 
 To preserve an existing controlled Playwright page/context, use the public API:

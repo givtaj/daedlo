@@ -38,7 +38,8 @@ function collectVisibleText({ limit, skipped }) {
   return { text: parts.join(" "), truncated: false };
 }
 
-async function bounded(promise, timeoutMs) {
+/** The promise's value, or null when it takes longer than `timeoutMs`. */
+export async function bounded(promise, timeoutMs) {
   let timer;
   try {
     return await Promise.race([
