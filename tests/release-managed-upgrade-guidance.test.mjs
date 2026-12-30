@@ -30,11 +30,11 @@ for (const path of [
     assert.match(guide, /docs\/model-migration\.md/);
   });
 
-  test(`${path} says the CLI report keeps every completed run`, async () => {
+  test(`${path} says what the CLI report holds`, async () => {
     const guide = (
       await fs.readFile(new URL("../" + path, import.meta.url), "utf8")
     ).replace(/\s+/g, " ");
-    assert.match(guide, /final session view and every completed run/);
+    assert.match(guide, /final session view and up to 1,000 completed runs/);
     assert.match(guide, /private persistence evidence/);
   });
 
@@ -50,6 +50,33 @@ for (const path of [
       (await read(path)).replace(/\s+/g, " "),
       /struct literal adds `writes: None`\. In a managed installation, .*registered model source .*\*\*Install update\*\*/,
     );
+  });
+}
+
+for (const [path, guide] of [
+  ["README.md", "docs/public-downloads/START_HERE.md"],
+  ["docs/alpha-release.md", "public-downloads/START_HERE.md"],
+  // Ships in the tools package, which does not carry the kit's guides. The
+  // alpha.14 kit has no order yet, so the link leads to the current guide.
+  [
+    "docs/releases.md",
+    "https://github.com/givtaj/daedlo/blob/main/docs/public-downloads/START_HERE.md",
+  ],
+]) {
+  test(`${path} sends a managed installation to the order in START_HERE.md`, async () => {
+    const root = new URL("../", import.meta.url);
+    const text = (await fs.readFile(new URL(path, root), "utf8")).replace(
+      /\s+/g,
+      " ",
+    );
+    assert.ok(
+      text.includes(
+        `A managed installation must follow the order in [\`START_HERE.md\`](${guide}).`,
+      ),
+      `${path} must not give \`writes: None\` without saying where the order is`,
+    );
+    const file = guide.replace(/^https:.*\/blob\/main\//, "../");
+    await fs.access(new URL(file, new URL(path, root)));
   });
 }
 

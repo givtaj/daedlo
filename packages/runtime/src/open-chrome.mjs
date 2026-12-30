@@ -1,6 +1,5 @@
 import { createInterface } from "node:readline";
 import { chromeTabOrigin } from "./chrome-tab-origin.mjs";
-import { bounded } from "./page-evidence.mjs";
 
 export function chromeEndpointFromAddress(address) {
   const match = /^(127\.0\.0\.1|\[::1\]):([1-9]\d{0,4})$/.exec(address);
@@ -64,54 +63,9 @@ async function selectTab(context, origin, ask, waitForEnter) {
   }
 }
 
-// A name takes a tab only when exactly one open tab at the origin has it in its
-// title. No other site's title is read. `page.title()` would not do: for a page
-// that is still loading it can answer with the address.
-async function selectNamedTab({ browser, context, origin, tabName, output }) {
-  if (!(parseInt(browser.version(), 10) >= 144))
-    throw Error(
-      "--chrome-tab needs Chrome 144 or later. An older Chrome would let Daedlo in without asking you.",
-    );
-  const tabs = await Promise.all(
-    context
-      .pages()
-      .filter((page) => matchesChromeOrigin(page, origin))
-      .map(async (page) => ({
-        page,
-        title: await bounded(
-          page.evaluate(() => document.title).catch(() => null),
-          5000,
-        ),
-      })),
-  );
-  const open = tabs.filter(({ page }) => matchesChromeOrigin(page, origin));
-  if (open.some(({ title }) => typeof title !== "string"))
-    throw Error(
-      `Could not read the title of every tab at ${origin}, so Daedlo chose none. Reload or close the tab that does not respond and start again.`,
-    );
-  const named = open.filter(({ title }) =>
-    title.toLowerCase().includes(tabName.toLowerCase()),
-  );
-  if (!named.length)
-    throw Error(
-      `No open tab at ${origin} has "${tabName}" in its title. Open the app in Chrome, finish signing in and start again.`,
-    );
-  if (named.length > 1)
-    throw Error(
-      `${named.length} open tabs at ${origin} have "${tabName}" in their titles. Give more of the title, or leave out --chrome-tab to choose in the terminal.`,
-    );
-  const [{ page, title }] = named;
-  await page.bringToFront();
-  output.write(
-    `Using the tab "${title.replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ")}" at ${origin}.\n`,
-  );
-  return page;
-}
-
 export async function attachOpenChrome({
   chromium,
   endpoint = "chrome",
-  tabName,
   projectUrl,
   resources,
   signal,
@@ -165,10 +119,9 @@ export async function attachOpenChrome({
     output.write(
       "Use my open Chrome requires desktop Chrome 144 or later. Enable remote debugging at chrome://inspect/#remote-debugging. Chrome will ask you to allow browser-wide debugging.\n",
     );
-    if (tabName === undefined)
-      await waitForEnter(
-        `Open ${origin} in Chrome and finish signing in. Press Enter to request permission and select a matching tab, or type q to cancel.`,
-      );
+    await waitForEnter(
+      `Open ${origin} in Chrome and finish signing in. Press Enter to request permission and select a matching tab, or type q to cancel.`,
+    );
     signal.throwIfAborted();
     output.write("Choose Allow in Chrome when prompted.\n");
     waitingForPermission = true;
@@ -203,10 +156,7 @@ export async function attachOpenChrome({
     if (!context)
       throw Error("Open Chrome did not provide its default browser context.");
     resources.attach(context, { label: "user's Chrome context" });
-    const page =
-      tabName === undefined
-        ? await selectTab(context, origin, ask, waitForEnter)
-        : await selectNamedTab({ browser, context, origin, tabName, output });
+    const page = await selectTab(context, origin, ask, waitForEnter);
     signal.throwIfAborted();
     if (disconnected || !browser.isConnected())
       throw Error("Chrome disconnected during tab selection.");

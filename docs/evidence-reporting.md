@@ -10,9 +10,8 @@ failed or stopped execution can still have a confirmed saved effect.
 `ok:true` means the step ran to the end. It does not mean the step worked: a
 throttled or unrecognised page gives `ok:true`, `execution:"completed"` and
 outcome `unknown`. Every result also carries `passed`, which is true only for a
-completed step with the expected outcome and complete cleanup. That outcome is
-`success`, unless [the flow names another](#name-the-result-that-a-flow-expects).
-Scripts and project checks should test `passed` (or `outcome.kind`):
+completed step with outcome `success` and complete cleanup. Scripts and project
+checks should test `passed` (or `outcome.kind`):
 
 ```js
 const result = await session.execute(id, params, revision);
@@ -23,52 +22,39 @@ if (!result.passed)
 `passed` is about the application outcome only. Whether a write was saved stays
 in `effect`.
 
-## Name the result that a flow expects
-
-A flow that checks a refusal has worked when the application refuses. Say so in
-the model, as the [starter](../examples/starter/README.md) does for its empty note:
-
-```rust
-fn expected_outcome(&self, recipe: &str) -> OutcomeKind {
-    match recipe {
-        "refuse_empty_note" => OutcomeKind::Validation,
-        _ => OutcomeKind::Success,
-    }
-}
-```
-
-The flow then passes only when its last step ends with that outcome and every
-earlier step with `success`. The viewer says **Refused, as expected**. When the
-application accepts the input, the run does not pass and the viewer says **Not as
-expected**. Use `RecoverableError` for a flow that expects an error. `Unknown`
-cannot be expected, because it says that nobody could tell.
-
-A refusal on the screen does not show that nothing was written. Let `verify`
-return `Validation` only with evidence for that. The starter's adapter reports
-whether the page sent a save, and its model asks for that proof.
-
-One command runs such flows without a viewer:
-
-```sh
-daedlo --project ./project.mjs --run save_example --run refuse_empty_note
-```
-
-It prints PASS or FAIL for each flow, stops after the first one that does not
-pass, and exits with 0 only when all of them passed. Nothing is reset between two
-flows, so put what a flow needs into its earlier steps.
-
 ## See the page when a step did not pass
 
-Create the session with `pageEvidence:true` (the CLI does this for
-`createAdapter` projects) and a step that did not pass keeps
-`lastResult.page.text`: up to 500 characters of the page's visible text, such as
-"Lots of people are trying the demo. Wait 5 seconds, then try again." Its
-completed report keeps a screenshot as `screenshot:{type:"image/jpeg",data}`, and
-the viewer shows both beside the result. Text in form fields and editable regions
-is never read and those fields are masked in the screenshot, so typed values and
-passwords stay out. The page's own text can still be customer data: treat reports
-with page evidence as private local evidence, not shareable metadata. Leave
-`pageEvidence` off where even visible page text must not be kept.
+With `pageEvidence` on, the report of a step that did not pass keeps two things
+from the page, and the viewer shows both beside the result:
+
+- **Text.** `lastResult.page.text` holds the first 500 characters of the page's
+  visible text, such as "Lots of people are trying the demo. Wait 5 seconds, then
+  try again." It starts at the top of the page, so the header and the menu often
+  come first, and text meant only for screen readers counts too. Text inside form
+  fields and editable regions is not read.
+- **A picture.** The completed report holds the part of the page that was in view
+  as `screenshot:{type:"image/jpeg",data}`. Daedlo masks the form fields that it
+  finds, but it can miss one, so look at the picture before you share it. A picture
+  larger than 512 KiB is left out.
+
+Nothing else is masked: names and amounts are kept as the page shows them, and so
+is what someone typed or chose when the page repeats it outside a form field, such
+as in a preview or a message. Treat a report with page evidence as private. To share
+one, check every `lastResult.page` and `screenshot` in it, or delete them.
+
+Nothing is kept from the page in three cases: the step's outcome was `success`,
+even if its cleanup failed afterwards; the step was stopped before its outcome was
+known; or the page could not be read within a few seconds.
+
+The CLI turns `pageEvidence` on for `createAdapter` projects; `pageEvidence: false`
+in the project turns it off. A project with its own `createSession`, such as the
+Swagger integration, and a managed launcher keep neither unless they pass
+`pageEvidence: true` to `createDriverSession`. Keep it off where even visible page
+text must not be kept.
+
+Every report, also of a step that passed, holds the texts that your own model and
+adapter write, such as outcome labels, `DriverError` messages and the observed value
+of a failed check. Put no page content into them.
 
 This guide accompanies the shipped [starter](../examples/starter/README.md) and
 [managed integration reference](managed-integration.md). They are independent
@@ -178,7 +164,8 @@ does not establish complete coverage between snapshots.
 | Retention                                        | Contract                                                                       |
 | ------------------------------------------------ | ------------------------------------------------------------------------------ |
 | Completed reports in memory                      | Latest **16** finished active runs; `completedRunsEvicted` counts the rest     |
-| Every completed run, as it finishes              | `session.onRunCompleted(listener)`; the CLI's `--report` file keeps them all   |
+| Every completed run, as it finishes              | `session.onRunCompleted(listener)`                                             |
+| The CLI's `--report` file                        | Up to 1,000 completed runs; `runsOmitted` counts any that are missing          |
 | Events in a session view or one completed report | At most **200** events                                                         |
 | Frozen per-run values                            | Identity, result, run events and resource snapshot do not change after capture |
 | Missing early events                             | `eventRange.truncated` is true and `retainedFirst` exceeds `first`             |

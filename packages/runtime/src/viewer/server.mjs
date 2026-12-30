@@ -74,7 +74,6 @@ function completedResult(session) {
       "runId",
       "command",
       "recipe",
-      "expected",
       "startedAt",
       "finishedAt",
       "error_code",

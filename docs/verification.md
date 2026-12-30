@@ -1,5 +1,31 @@
 # Verification record
 
+## Roots lounge recording · December 28, 2026
+
+**PASS locally.** On `codex/roots-lounge`, the [homepage capture](../website/public/checkin-today.png)
+and [replay](../website/public/checkin.html) use a new [recording](../website/public/checkin-evidence.json).
+Daedlo source `2df4c3a` (alpha.14) drove Roots `2666df35` with Chromium 151,
+a local Worker and disposable D1 data. The seeded recording uses the simulation
+fixture. The public demo entry is tested separately by Roots.
+
+- **PASS** for a normal save, a dropped reply followed by the identical retry,
+  and a comparison with the note removed. Each left one active row and made
+  zero writes on reload. The altered comparison returned unknown. Both Rust
+  model tests passed. The fixture cleaned up. Only the four reviewed PNGs
+  and the sanitized receipt are in the website.
+- **PASS** for all 140 staged website tests, both release content checks,
+  site acceptance, onboarding, public launch, site styles and the interactive
+  replay, including 320, 390 and 1366 px, keyboard and JavaScript disabled.
+  The new version assertion first caught alpha.13 in the previous recording.
+  The homepage now uses the 1366 × 900 capture. The date on the receipt,
+  replay and run index matches the new recording. The November Journal
+  recording remains in the archive with its original provenance.
+- **PASS** for `npm run check`, public metadata and local manifest generation.
+  The release stager verified the 13 existing archives and signed preview
+  catalog. The site acceptance inventory has 102 entries.
+- **NOT RUN** for remote CI or publication. This candidate runs only on
+  loopback. Keep the existing hosted Roots link for eventual deployment.
+
 ## Alpha.14 release checks · December 23, 2026
 
 **The alpha.14 kit passed its installed checks on macOS arm64, and a signed

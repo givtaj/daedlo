@@ -105,14 +105,6 @@ export function validateDescriptor(d, adapter) {
   for (const r of d.recipes) {
     if (!Array.isArray(r.steps) || !r.steps.length)
       reject("invalid_descriptor", "A recipe needs explicit steps.");
-    if (
-      r.expects !== undefined &&
-      !["success", "validation", "recoverable_error"].includes(r.expects)
-    )
-      reject(
-        "invalid_descriptor",
-        "A recipe can expect success, validation or recoverable_error.",
-      );
     for (const step of r.steps) {
       const c = d.commands.find((c) => c.id === step.command);
       if (!c) reject("missing_handler", "Recipe command is unavailable.");

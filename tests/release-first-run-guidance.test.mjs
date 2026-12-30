@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
@@ -15,11 +16,32 @@ const section = (text, heading) => {
   return text.slice(start, end === -1 ? undefined : end);
 };
 
+test("no public text can delete another project's browsers", async () => {
+  // Playwright removes the builds it thinks unused, other projects' included,
+  // unless install is told not to. Nothing stops uninstall.
+  const texts = execFileSync("git", ["ls-files", "*.md", "*.html", "*.txt"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  // Dated records say what was run. Universal carries a fixed older copy.
+  const fixed =
+    /^(docs\/(plan|verification)\.md|packages\/universal\/vendor\/)/;
+  const found = [];
+  for (const path of texts.trim().split("\n"))
+    if (!fixed.test(path))
+      for (const [index, line] of (await read(path)).split("\n").entries())
+        for (const [command] of line.matchAll(
+          /(?:playwright|cli\.js)["']? +(?:install\b(?! +--no-remove)|uninstall\b)/g,
+        ))
+          found.push(`${path}:${index + 1} ${command}`);
+  assert.deepEqual(found, []);
+});
+
 test("a new reader meets the sample save before the agent route", async () => {
   const readme = await read("README.md");
   const commands = position(
     readme,
-    "npm ci\nnpx playwright install chromium\nnpm run sample:save",
+    "npm ci\nnpx playwright install --no-remove chromium\nnpm run sample:save",
     "The README must show the three sample commands themselves.",
   );
   const agentRoute = position(
@@ -238,7 +260,7 @@ test("the first flow starts without the managed layer", async () => {
   );
 });
 
-test("the plain CLI report is written on Ctrl+C and keeps every completed run", async () => {
+test("the plain CLI report is written on Ctrl+C and keeps the launch's runs", async () => {
   const readme = await read("README.md");
   assert.match(
     readme,
@@ -246,7 +268,7 @@ test("the plain CLI report is written on Ctrl+C and keeps every completed run", 
   );
   assert.match(
     readme,
-    /each\s+report keeps every completed run of that launch/,
+    /each\s+report keeps up to 1,000 completed runs of that launch/,
   );
   assert.doesNotMatch(readme, /holds only the last run/);
   assert.match(readme, /use a new report file for every launch/);
@@ -271,8 +293,8 @@ test("the plain CLI report is written on Ctrl+C and keeps every completed run", 
   );
   assert.match(trouble, /report directory existed before launch/);
   assert.ok(
-    trouble.includes("and it keeps every completed run of that launch."),
-    "Say that the report keeps every completed run of that launch.",
+    trouble.includes("and it keeps up to 1,000 completed runs of that launch."),
+    "Say how many runs of that launch the report keeps.",
   );
   assert.match(
     trouble,
@@ -292,7 +314,7 @@ test("the plain CLI report is written on Ctrl+C and keeps every completed run", 
   assert.ok(!guide.includes("[Get started](https://daedlo.com/install#agent)"));
   assert.match(
     section(guide, "## Complete the first onboarding"),
-    /The report file keeps every\s+completed run in `runs`, so the flow and the negative case can share one\s+report file/,
+    /The report file keeps up to\s+1,000 completed runs in `runs`, so the flow and the negative case can share one\s+report file/,
   );
 });
 
@@ -377,7 +399,7 @@ test("the tester guide times each step and records every request for help", asyn
     "If the app needs a sign-in, use a throwaway test account and keep its login in a git-ignored file or in environment variables.",
     "Each time your agent starts Daedlo (for the flow, the refused case and the repeat) it should give you the viewer's address and wait until you say you are watching; a run can be over in a few seconds.",
     "Open the new address each time: an earlier viewer tab does not reconnect.",
-    "After the flow it should tell you where to check the result yourself and wait again.",
+    "After the flow and the refusal it should wait again. Check the result yourself where it says.",
     "In the viewer a refused case shows as Rejected, or stops early with its last step marked Needs attention. Either is the expected result.",
     "You are done when you watched the flow run, checked the result yourself, read your agent's check that the refused case wrote nothing and got its final report.",
     "If you stop early, ask your agent to stop Daedlo and anything else it started.",
@@ -484,7 +506,7 @@ test("the README, the pages and the tester guide tell the same story", async () 
 
   const commands = [
     "npm ci",
-    "npx playwright install chromium",
+    "npx playwright install --no-remove chromium",
     "npm run sample:save",
   ].join("\n");
   assert.ok(

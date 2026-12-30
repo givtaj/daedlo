@@ -103,15 +103,6 @@ test("open Chrome requests the user's browser and stops on denial without launch
     assert.doesNotMatch(explicit.stderr, /private diagnostic sentinel/);
   }
   assert.match(result.stderr, /--chrome-address/);
-  const named = run("", "--chrome-tab", "Orders");
-  assert.ifError(named.error);
-  assert.match(
-    named.stdout,
-    /"channel":"chrome"/,
-    "with a tab's name, Chrome's own prompt is the only question",
-  );
-  assert.match(named.stderr, /Choose Allow in Chrome/);
-  assert.doesNotMatch(named.stderr, /Press Enter|type q/i);
 });
 
 test("refuses other Chrome addresses and incompatible launch modes before loading the project", () => {
@@ -149,24 +140,6 @@ test("refuses other Chrome addresses and incompatible launch modes before loadin
         ? /loopback address/
         : /--chrome-address requires --use-my-open-chrome/,
     );
-  }
-});
-
-test("a tab's name needs a word and the open Chrome mode, before the project loads", () => {
-  const cli = fileURLToPath(new URL("../src/cli.mjs", import.meta.url));
-  for (const [args, message] of [
-    [["--chrome-tab", "Orders"], /--chrome-tab requires --use-my-open-chrome/],
-    [["--use-my-open-chrome", "--chrome-tab", " "], /part of the tab's title/],
-    [["--use-my-open-chrome", "--chrome-tab"], /Missing --chrome-tab value/],
-  ]) {
-    const result = spawnSync(
-      process.execPath,
-      [cli, "--project", "unloaded-project.mjs", ...args],
-      { encoding: "utf8" },
-    );
-    assert.ifError(result.error);
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, message);
   }
 });
 
@@ -242,11 +215,7 @@ test("a connection approved after cancellation is released before any tab is ins
   await resources.close();
   assert.equal(disconnects, 1);
 });
-async function selection(
-  pages,
-  respond,
-  { tabName, version = "158.0.8127.108", transcript = [] } = {},
-) {
+async function selection(pages, respond) {
   const { attachOpenChrome } = await import("../src/open-chrome.mjs");
   const input = new PassThrough();
   const output = new PassThrough();
@@ -259,11 +228,11 @@ async function selection(
   };
   browser.contexts = () => [context, hidden];
   browser.isConnected = () => true;
-  browser.version = () => version;
   browser.close = async () => {
     disconnects++;
   };
   const resources = createResourceScope();
+  const transcript = [];
   output.on("data", (chunk) => {
     const line = chunk.toString();
     transcript.push(line);
@@ -274,7 +243,6 @@ async function selection(
     connection = await attachOpenChrome({
       chromium: { connectOverCDP: async () => browser },
       projectUrl: "https://fixture.test/app?private-project-query",
-      tabName,
       resources,
       signal: controller.signal,
       input,
@@ -366,97 +334,3 @@ for (const stop of ["EOF", "user quit", "signal", "disconnect"]) {
     );
   });
 }
-
-function titled(address, title) {
-  return Object.assign(tab(address), {
-    evaluate: async () => (typeof title === "function" ? title() : title),
-  });
-}
-// A coding agent has nobody at its terminal, so a question there ends the start.
-const selectNamed = (pages, tabName, options) =>
-  selection(pages, (_, { input }) => input.end(), { tabName, ...options });
-
-test("takes the one tab that has the name in its title and says which", async () => {
-  const other = titled("https://fixture.test/private-notes", "private-notes");
-  const orders = titled("https://fixture.test/private-1", "Orders\u001b· Shop");
-  const elsewhere = titled("https://other.test/orders", () =>
-    assert.fail("must not read the title of a tab at another origin"),
-  );
-  const transcript = [];
-  const chosen = await selectNamed([other, elsewhere, orders], "orders", {
-    transcript,
-  });
-  assert.equal(chosen, orders);
-  assert.deepEqual([other.previews, orders.previews], [0, 1]);
-  assert.match(
-    transcript.join(""),
-    /Using the tab "Orders · Shop" at https:\/\/fixture\.test\.\n$/,
-  );
-  assert.doesNotMatch(transcript.join(""), /Press Enter|type q/i);
-});
-
-for (const [count, titles, message] of [
-  [
-    "no tab has",
-    ["private-notes", ""],
-    /No open tab at https:\/\/fixture\.test/,
-  ],
-  ["two tabs have", ["Orders", "private-orders"], /2 open tabs at/],
-]) {
-  test(`stops without touching a tab when ${count} the name`, async () => {
-    const pages = titles.map((title) =>
-      titled("https://fixture.test/private-page", title),
-    );
-    await assert.rejects(selectNamed(pages, "Orders"), (error) => {
-      assert.match(error.message, message);
-      assert.doesNotMatch(error.message, /private-/);
-      return true;
-    });
-    assert.deepEqual(
-      pages.map((page) => page.previews),
-      [0, 0],
-    );
-  });
-}
-
-for (const [problem, title] of [
-  ["fails", () => Promise.reject(Error("private-detail"))],
-  ["never ends", () => new Promise(() => {})],
-]) {
-  test(`stops when reading a title ${problem}, because the name may fit that tab too`, async (t) => {
-    t.mock.timers.enable({ apis: ["setTimeout"] });
-    const orders = titled("https://fixture.test/", "Orders");
-    const silent = titled("https://fixture.test/private-page", title);
-    const choice = assert.rejects(
-      selectNamed([orders, silent], "Orders"),
-      /Could not read the title of every tab at https:\/\/fixture\.test/,
-    );
-    await new Promise(setImmediate);
-    t.mock.timers.tick(5000);
-    await choice;
-    assert.equal(orders.previews, 0);
-  });
-}
-
-test("a tab that closes or leaves the site while titles are read does not count", async () => {
-  const orders = titled("https://fixture.test/", "Orders");
-  const closing = titled("https://fixture.test/private-1", () => {
-    closing.closed = true;
-    throw Error("private-closed");
-  });
-  const leaving = titled("https://fixture.test/private-2", () => {
-    leaving.address = "https://other.test/";
-    return "Orders";
-  });
-  assert.equal(await selectNamed([closing, orders, leaving], "Orders"), orders);
-});
-
-test("a tab's name is refused in a Chrome that lets a program in without asking", async () => {
-  const orders = titled("https://fixture.test/", () =>
-    assert.fail("must not read any tab"),
-  );
-  await assert.rejects(
-    selectNamed([orders], "Orders", { version: "143.0.7499.10" }),
-    /Chrome 144 or later/,
-  );
-});

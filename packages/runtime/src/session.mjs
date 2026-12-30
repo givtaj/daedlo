@@ -720,12 +720,6 @@ export async function createDriverSession({
     )
       ? id
       : null;
-    // How the last step must end for the run to pass. A flow can name another
-    // result than success, for example that the application refuses the input.
-    const expects =
-      (recipe && descriptor.recipes.find((r) => r.id === id)?.expects) ||
-      "success";
-    const named = expects === "success" ? {} : { expected: expects };
     const startedAt = new Date().toISOString();
     const refused = (code, message) => ({
       ok: false,
@@ -736,7 +730,6 @@ export async function createDriverSession({
       effect: { status: "not_attempted" },
       command,
       recipe,
-      ...named,
       startedAt,
       finishedAt: new Date().toISOString(),
     });
@@ -816,8 +809,7 @@ export async function createDriverSession({
         }
         if (adapter.beginRun)
           await adapter.beginRun({ runId, command: id, recipe });
-        let outcome,
-          passed = false;
+        let outcome;
         if (recipe) {
           const initial = await raw();
           const plan = checked(
@@ -863,9 +855,7 @@ export async function createDriverSession({
             // its active run until Resume or Stop decides whether it can finish.
             await boundary();
             outcome = result.outcome;
-            const last = index === plan.length - 1;
-            if (outcome.kind !== (last ? expects : "success")) break;
-            passed = last;
+            if (outcome.kind !== "success") break;
             progress.step = index + 1;
             expected = result.revision;
             if (profile) await holdStage(result);
@@ -888,11 +878,10 @@ export async function createDriverSession({
             onEffect,
           );
           outcome = result.outcome;
-          passed = outcome.kind === "success";
           progress.step = 1;
-          if (profile && passed) await holdStage(result);
+          if (profile && outcome.kind === "success") await holdStage(result);
         }
-        if (!passed) await capture();
+        if (outcome.kind !== "success") await capture();
         effect = await effectReport(dispatched, runInfo);
         // An awaited boundary can itself yield to Pause or Stop. Recheck each
         // return before fixing the execution result. Controls during endRun
@@ -906,7 +895,7 @@ export async function createDriverSession({
           reject("stopped", "Stopped after the current action was verified.");
         result = {
           ok: true,
-          passed,
+          passed: outcome.kind === "success",
           execution: "completed",
           runId,
           outcome,
@@ -969,7 +958,8 @@ export async function createDriverSession({
             finishPresentation("halted", result.cleanupError.error);
           else if (result.execution === "stopped")
             finishPresentation("stopped", result.error);
-          else if (result.passed) finishPresentation("completed");
+          else if (result.outcome?.kind === "success")
+            finishPresentation("completed");
           else
             finishPresentation("halted", result.error ?? result.outcome?.label);
           result.presentation = structuredClone(presentation);
@@ -999,7 +989,6 @@ export async function createDriverSession({
           };
         result.command = command;
         result.recipe = recipe;
-        Object.assign(result, named);
         result.startedAt = startedAt;
         result.finishedAt = new Date().toISOString();
         const runEvents = events.filter(
