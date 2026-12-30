@@ -9,12 +9,18 @@ const own = await chromium.launch({ channel: "chrome" }).then((browser) => ({ br
 const page = await own.browser.newPage({ viewport: { width: 1440, height: 1000 } });
 await page.goto(url);
 await page.waitForTimeout(2500);
-for (const click of clicks) {
+const keep = async (path) => {
+  await page.screenshot({ path: path + ".png" });
+  await writeFile(path + ".txt", await page.locator("body").innerText());
+};
+await keep(name);
+for (const [at, click] of clicks.entries()) {
   await page.getByRole("button", { name: click }).first().click({ timeout: 10000 });
-  await page.waitForTimeout(4000);
-  console.log("clicked: " + click);
+  await page.waitForTimeout(900);
+  await keep(`${name}-${at + 1}-just-after`);
+  await page.waitForTimeout(7000);
+  await keep(`${name}-${at + 1}`);
+  console.log("pressed: " + click);
 }
-await page.screenshot({ path: name + ".png" });
-await writeFile(name + ".txt", await page.locator("body").innerText());
 console.log(`opened ${own.which} ${own.browser.version()}, title: ${await page.title()}`);
 await own.browser.close();

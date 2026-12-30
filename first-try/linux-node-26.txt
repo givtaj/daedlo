@@ -1,0 +1,15 @@
+sudo apt-get update
+sudo apt-get install -y git curl build-essential
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+. "$HOME/.nvm/nvm.sh"
+nvm install 26
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+. "$HOME/.cargo/env"
+git clone https://github.com/givtaj/daedlo.git
+cd daedlo
+npm ci
+npx playwright install --no-remove chromium
+npm run sample:save
+# only when the sample did not get to its viewer
+npx playwright install --no-remove --with-deps chromium
+npm run sample:save

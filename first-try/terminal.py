@@ -107,7 +107,8 @@ if reached:
     url = reached.group(1)
     total = time.monotonic() - begun
     print(f"\n=== The address, opened in this machine's own Chrome: {url}", flush=True)
-    print(subprocess.run(["node", here + "/look.mjs", url, out + "/viewer"], capture_output=True, text=True).stdout)
+    print(subprocess.run(["node", here + "/look.mjs", url, out + "/viewer", *filter(None, os.environ.get("PRESS", "").split("|"))],
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout)
     quoted = " ".join(shlex.quote(path) for path in reports)
     print("=== Both reports, before Ctrl+C\n" + other("ls -l " + quoted)[1])
     for path in reports:
