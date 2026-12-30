@@ -177,8 +177,13 @@ export async function attachOpenChrome({
         noDefaults: true,
         timeout: 60000,
       });
-    } catch {
+    } catch (error) {
       signal.throwIfAborted();
+      // Chrome refuses at once. Only a missing answer or a stuck tab takes a minute.
+      if (error?.name === "TimeoutError")
+        throw Error(
+          "Could not connect to open Chrome within a minute. Choose Allow in Chrome when prompted. If you did, a tab holds up the connection: answer the question that is open in it, or close the tab that does not respond. Then start again.",
+        );
       throw Error(
         "Could not connect to open Chrome. Check chrome://inspect/#remote-debugging and choose Allow when prompted." +
           (endpoint === "chrome"

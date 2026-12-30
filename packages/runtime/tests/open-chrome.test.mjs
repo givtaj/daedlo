@@ -207,6 +207,28 @@ test("the selected tab must still have the exact HTTP origin and no embedded cre
   assert.equal(matchesChromeOrigin(closed, origin), false);
 });
 
+test("a connection that takes longer than a minute says what can hold it up", async () => {
+  const { attachOpenChrome } = await import("../src/open-chrome.mjs");
+  const late = Object.assign(Error("private diagnostic sentinel"), {
+    name: "TimeoutError",
+  });
+  await assert.rejects(
+    attachOpenChrome({
+      chromium: { connectOverCDP: () => Promise.reject(late) },
+      projectUrl: "https://fixture.test",
+      tabName: "Orders",
+      resources: createResourceScope(),
+      signal: new AbortController().signal,
+      input: new PassThrough(),
+      output: new PassThrough(),
+    }),
+    (error) =>
+      /Allow.*answer the question.*close the tab that does not respond/.test(
+        error.message,
+      ) && !/private/.test(error.message),
+  );
+});
+
 test("a connection approved after cancellation is released before any tab is inspected", async () => {
   const { attachOpenChrome } = await import("../src/open-chrome.mjs");
   const resources = createResourceScope();

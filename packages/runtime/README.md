@@ -146,8 +146,8 @@ selected page, preserving its draft and sign-in. Choose **Disconnect** in the
 viewer or press Ctrl+C in the terminal when finished. The tab and Chrome stay
 open. Closing the tab or navigating it to another site ends the attachment.
 
-When your coding agent starts Daedlo, name the tab in the command. Sign in and
-open the app in Chrome first:
+When your coding agent starts Daedlo, name the tab in the command. First sign in,
+open the app in Chrome and answer any question that is still open in a tab:
 
 ```sh
 daedlo --project ./project.mjs --use-my-open-chrome --chrome-tab "Orders"
