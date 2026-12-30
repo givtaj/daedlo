@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Reading list</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <h1>Reading list</h1>
+    <p id="count"></p>
+    <button id="open" type="button">Add a book</button>
+    <dialog aria-labelledby="dialog-title">
+      <form>
+        <h2 id="dialog-title">Add a book</h2>
+        <label>Title <input name="title" maxlength="120" /></label>
+        <label>Author <input name="author" maxlength="80" /></label>
+        <fieldset>
+          <legend>Status</legend>
+          <label><input type="radio" name="status" value="To read" checked /> To read</label>
+          <label><input type="radio" name="status" value="Reading" /> Reading</label>
+          <label><input type="radio" name="status" value="Done" /> Done</label>
+        </fieldset>
+        <p class="problem" role="alert"></p>
+        <button type="submit">Save</button> <button type="button" id="cancel">Cancel</button>
+      </form>
+    </dialog>
+    <ul id="books"></ul>
+  </body>
+</html>

@@ -36,5 +36,6 @@ a change detector, not an authorization token or anonymization mechanism. The
 Node runtime must also check model compatibility and handler coverage before
 actions, exclude concurrent runs and reobserve at action boundaries.
 
-Use AGENT_START.md in the surrounding Daedlo download kit for integration.
-The optional source repository's notebook fixture is not included in this crate.
+To integrate an application, use AGENT_START.md in the Daedlo download kit from
+https://daedlo.com. The source repository's notebook fixture is not included in
+this crate.

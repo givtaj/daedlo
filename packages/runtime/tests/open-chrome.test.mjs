@@ -360,7 +360,7 @@ test("dialogs stay with the user, except alerts and questions in the selected ta
       }
       await new Promise(setImmediate);
       assert.deepEqual(transcript.slice(said), [
-        'Chrome asks "Leave site?" in the selected tab. Answer it there to go on.\n',
+        "Chrome asks about unsaved changes in the selected tab. Answer there to go on.\n",
       ]);
     },
   );

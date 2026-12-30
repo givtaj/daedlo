@@ -270,7 +270,8 @@ test(
         await unrelated.locator("textarea").inputValue(),
         "Other draft",
       );
-      // "Leave site?" in the selected tab waits too, and the terminal says so.
+      // Chrome's question about unsaved changes waits in the selected tab too, and
+      // the terminal says so.
       await note.click();
       await note.fill("Draft in the selected tab");
       await target.evaluate(() => {
@@ -282,7 +283,12 @@ test(
         onbeforeunload = null;
       });
       assert.equal(await note.inputValue(), "Draft in the selected tab");
-      await waitForOutput(/Chrome asks "Leave site\?" in the selected tab/);
+      await waitForOutput(
+        /Chrome asks about unsaved changes in the selected tab/,
+      );
+      // Daedlo dismisses any other dialog there; this connection leaves it open.
+      const deleted = target.evaluate(() => confirm("Delete the note?"));
+      assert.equal(await Promise.race([deleted, delay(10000)]), false);
       const [afterLeavingSite] = await Promise.all([
         once(child, "close", { signal: AbortSignal.timeout(10000) }),
         target.goto(otherOrigin),
