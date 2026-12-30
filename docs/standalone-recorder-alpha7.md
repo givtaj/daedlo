@@ -51,7 +51,7 @@ Start with [AGENTS.md](../AGENTS.md), shared by Codex and Claude Code. The follo
 
 Without `--recorder-only`, the release script builds the Universal alpha.8 kit. It packs the workspace from the checkout and recorder alpha.6 from the commit that released it, so it needs a full clone.
 
-Publishing alpha.8 is a separate maintainer decision.
+Publishing recorder alpha.8 is a separate maintainer decision.
 
 ## Continuing work
 

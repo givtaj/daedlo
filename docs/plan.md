@@ -15,7 +15,7 @@ and standalone recorder alpha.7. Recorder `0.1.0-alpha.8` on `main` is
 an unreleased candidate. Its exact-package check records one notebook run into
 the alpha.8 workspace. Managed launch from the workspace,
 authenticated History, the target-scoped sample save and the isolated canary
-remain open. Publishing alpha.8 is a separate maintainer decision.
+remain open. Publishing recorder alpha.8 is a separate maintainer decision.
 
 ### Later acceptance gate for a Fargate runner
 
