@@ -6,7 +6,6 @@
     "packages/runtime"
   ],
   "scripts": {
-    "pretest": "bash try/run.sh",
     "test": "node --test packages/runtime/tests/*.test.mjs tests/container-health.test.mjs tests/compose-ci*.test.mjs",
     "test:compose": "node tests/compose-acceptance.mjs",
     "test:rust": "cargo test --workspace --locked",

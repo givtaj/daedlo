@@ -465,6 +465,11 @@ test("the homepage leads with the sample save and says what Roots is", async () 
     "3 commands · macOS or Linux · Node 22 or 24 · Rust · no account",
     "Say what the sample needs under the hero button.",
   );
+  assert.match(
+    text(hero.match(/<p class="intro">([\s\S]*?)<\/p>/)?.[1] ?? ""),
+    /\. For developers who build a web app with a coding agent\. Free and open source\.$/,
+    "Say who Daedlo is for and that it is free.",
+  );
   const record = section(home, "record");
   assert.match(
     text(record),
@@ -589,6 +594,11 @@ test("the homepage asks testers to say where they stopped", async () => {
   const invite = run.slice(at);
   assert.match(text(invite), /first outside testers/);
   assert.match(text(invite), /the step you reached and how long it took/);
+  assert.match(
+    text(invite),
+    /Open an issue on GitHub ?\. Everyone can read it, so leave out passwords and private data\. We read every message, but we can’t promise an answer or a date\./,
+    "Say what others can see and what to expect.",
+  );
   const mail = links(invite).find(({ href }) => href.startsWith("mailto:"));
   assert.ok(mail, "Testers need a mail link.");
   const url = new URL(mail.href.replaceAll("&amp;", "&"));

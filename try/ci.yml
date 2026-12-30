@@ -1,0 +1,25 @@
+# A try on GitHub's runner, not for merge. It stands in for the usual workflow on
+# this branch only: one lane, only the part to try, red only for a real failure.
+name: CI
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  try:
+    name: Try
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24.22.2"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm install --global npm@11.21.2 --ignore-scripts --no-audit --no-fund
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: bash try/run.sh

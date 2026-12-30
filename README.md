@@ -2,11 +2,11 @@
 
 [Website](https://daedlo.com/) · [Case study](https://givtaj.github.io/projects/daedlo/)
 
-**Make “it works” something you can show.**
+**Make “it works” something you can show.** Free and open source.
 
-Daedlo is a local browser QA workbench for teams building with coding agents.
-You can watch a browser flow run, see what the application reported, and check
-what it kept. Authored flows run without an AI agent or model API key.
+Daedlo is a local browser QA workbench for developers who build a web app with a
+coding agent. You can watch a browser flow run, see what the application reported,
+and check what it kept. Authored flows run without an AI agent or model API key.
 For setup, evidence and troubleshooting, see the [Technical docs](https://daedlo.com/docs).
 
 <a id="the-first-alpha-journey"></a>
@@ -284,3 +284,10 @@ alpha.3 installation can use the renamed tools. Source naming does not imply a n
 registry publication or customer dependency promotion. The repository is public
 and welcomes community contributions. The [public-launch record](docs/public-launch.md)
 records the retained-history decision, exposure review and repository protections.
+
+## Questions and problems
+
+[Open an issue on GitHub](https://github.com/givtaj/daedlo/issues/new). Everyone
+can read it, so leave out passwords and private data.
+
+We read every message, but we can't promise an answer or a date.

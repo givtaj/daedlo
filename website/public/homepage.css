@@ -58,6 +58,9 @@ h1 i {
   margin: 26px 0 28px;
   color: #c1cfca;
 }
+.intro .nowrap {
+  white-space: nowrap;
+}
 .hero .actions {
   flex-wrap: wrap;
   gap: 14px 26px;

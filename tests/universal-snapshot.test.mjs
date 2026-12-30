@@ -356,7 +356,7 @@ test("killing a snapshot releases its writer barrier without modifying the sourc
   const f = await fixture(t, 3),
     destination = join(f.base, "killed-copy.sqlite"),
     before = await fs.readFile(f.path);
-  const source = `import {pause} from ${JSON.stringify(new URL("./fixtures/pause.mjs", import.meta.url).href)};import {withCatalogSnapshot} from ${JSON.stringify(new URL("../packages/universal/src/catalog.mjs", import.meta.url).href)};await withCatalogSnapshot({root:${JSON.stringify(f.root)}},async snapshot=>{await snapshot.copyDatabase(${JSON.stringify(destination)});await snapshot.databaseSnapshot();await pause();});`;
+  const source = `import {withCatalogSnapshot} from ${JSON.stringify(new URL("../packages/universal/src/catalog.mjs", import.meta.url).href)};await withCatalogSnapshot({root:${JSON.stringify(f.root)}},async snapshot=>{await snapshot.copyDatabase(${JSON.stringify(destination)});await snapshot.databaseSnapshot();setInterval(()=>{},1000);process.stdout.write("READY\\n");await new Promise(()=>{});});`;
   const { child, exited } = await pausedChild(t, source);
   assert.equal(writerProbe(f.path).stdout, "LOCKED");
   child.kill("SIGKILL");
@@ -384,7 +384,7 @@ for (const phase of ["verified", "rebinding", "committed", "owner_rebound"])
       await fs.copyFile(f.journalPath, join(path, journal));
     };
     await stage(root);
-    const source = `import {pause} from ${JSON.stringify(new URL("./fixtures/pause.mjs", import.meta.url).href)};import {rebindRestoredCatalog} from ${JSON.stringify(new URL("../packages/universal/src/catalog-snapshot.mjs", import.meta.url).href)};await rebindRestoredCatalog({root:${JSON.stringify(root)},inventory:${JSON.stringify(inventory)},sourceOwnerBytes:Buffer.from(${JSON.stringify(sourceOwnerBytes.toString("base64"))},"base64"),onProgress:async value=>{if(value.phase===${JSON.stringify(phase)}){await pause();}}});`;
+    const source = `import {rebindRestoredCatalog} from ${JSON.stringify(new URL("../packages/universal/src/catalog-snapshot.mjs", import.meta.url).href)};await rebindRestoredCatalog({root:${JSON.stringify(root)},inventory:${JSON.stringify(inventory)},sourceOwnerBytes:Buffer.from(${JSON.stringify(sourceOwnerBytes.toString("base64"))},"base64"),onProgress:async value=>{if(value.phase===${JSON.stringify(phase)}){setInterval(()=>{},1000);process.stdout.write("READY\\n");await new Promise(()=>{});}}});`;
     const { child, exited } = await pausedChild(t, source);
     child.kill("SIGKILL");
     assert.equal((await exited).signal, "SIGKILL");

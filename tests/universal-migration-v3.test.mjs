@@ -113,7 +113,7 @@ async function prepareV2(t) {
 async function pauseV3(t, root, phase) {
   const { spawn } = await import("node:child_process");
   const source = `import fs from "node:fs/promises";import {upgradeCatalog} from ${JSON.stringify(new URL("../packages/universal/src/catalog.mjs", import.meta.url).href)};
- import {pause} from ${JSON.stringify(new URL("./fixtures/pause.mjs", import.meta.url).href)};const phase=${JSON.stringify(phase)};
+ const phase=${JSON.stringify(phase)},pause=async()=>{setInterval(()=>{},1000);process.stdout.write("READY\\n");await new Promise(()=>{});};
  if(phase.startsWith("linked:")){const original=fs.link;fs.link=async(...args)=>{const value=await original(...args);if(args[1].endsWith("/"+phase.slice(7)))await pause();return value;};}
  await upgradeCatalog({root:${JSON.stringify(root)},onProgress:async value=>{if(value.phase===phase)await pause();}});`;
   const child = spawn(process.execPath, ["--input-type=module", "-e", source], {
