@@ -70,7 +70,7 @@ test("explicit v1 upgrade preserves existing targets, revisions, history and ori
 async function pausedUpgrade(t, root, phase) {
   const { spawn } = await import("node:child_process");
   const source = `import fs from "node:fs/promises"; import {upgradeCatalog} from ${JSON.stringify(new URL("../packages/universal/src/catalog.mjs", import.meta.url).href)};
-  const pause=async()=>{setInterval(()=>{},1000);process.stdout.write('READY\\n');await new Promise(()=>{});};
+  import {pause} from ${JSON.stringify(new URL("./fixtures/pause.mjs", import.meta.url).href)};
   const checkpoint=${JSON.stringify(phase)};
   if(checkpoint.startsWith("linked:")){const original=fs.link;fs.link=async(...args)=>{const result=await original(...args);if(args[1].endsWith("/"+checkpoint.slice(7)))await pause();return result;};}
   await upgradeCatalog({root:${JSON.stringify(root)},toVersion:2,onProgress:async ({phase})=>{if(phase===checkpoint)await pause();}});`;
